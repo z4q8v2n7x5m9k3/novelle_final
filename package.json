@@ -16,6 +16,7 @@
     "db:types": "supabase gen types typescript --local > src/types/database.ts",
     "db:types:offline": "tsx scripts/gen-db-types.ts",
     "db:seed": "tsx scripts/seed.ts",
+    "db:seed:sql": "tsx scripts/seed-sql.ts",
     "test:db": "vitest run --config vitest.db.config.mts"
   },
   "dependencies": {

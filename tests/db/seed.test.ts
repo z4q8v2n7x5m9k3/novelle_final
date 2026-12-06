@@ -5,6 +5,7 @@
 import { beforeAll, expect, it } from 'vitest';
 import { buildSeedPlan } from '../../scripts/lib/seed-plan';
 import { PgSeedWriter, applySeedPlan } from '../../scripts/lib/seed-apply';
+import { buildSeedSql } from '../../scripts/lib/seed-sql';
 import { ANON, describeDb, getPool, sql, tryAs } from './support/db';
 
 const plan = buildSeedPlan();
@@ -122,5 +123,53 @@ describeDb('seed import', () => {
     const byKey = Object.fromEntries(res.rows.map((r) => [r.key, r.value]));
     expect(byKey['contact.whatsapp']).toBe('971507629543');
     expect(byKey['business.info']).toMatchObject({ legalName: 'Al Novelle Advanced Aesthetic Training LLC', addressConfirmed: false });
+  });
+
+  it('the SQL seed (db:seed:sql) writes exactly the same rows as the pg writer', async () => {
+    const snapshot = async (q: (text: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>) => {
+      const slugs = [plan.posts.map((p) => p.slug), plan.courses.map((c) => c.slug), plan.settings.map((s) => s.key)];
+      const posts = await q(
+        `select p.slug, p.title, p.excerpt, p.content_html, p.status, p.published_at, p.created_at, a.slug as author,
+                (select array_agg(c.slug order by c.slug) from post_categories pc join categories c on c.id = pc.category_id where pc.post_id = p.id) as cats
+           from posts p left join authors a on a.id = p.author_id where p.slug = any($1) order by p.slug`,
+        [slugs[0]],
+      );
+      const courses = await q(
+        `select c.slug, c.title, c.title_ar, c.category, c.sort_order, c.status, c.overview_html,
+                (select array_agg(t.slug order by ct.position) from course_trainers ct join trainers t on t.id = ct.trainer_id where ct.course_id = c.id) as trainers
+           from courses c where c.slug = any($1) order by c.slug`,
+        [slugs[1]],
+      );
+      const settings = await q(`select key, value from site_settings where key = any($1) order by key`, [slugs[2]]);
+      return { posts: posts.rows, courses: courses.rows, settings: settings.rows };
+    };
+
+    const client = await getPool().connect();
+    try {
+      await client.query('begin');
+      const q = (text: string, params?: unknown[]) => client.query(text, params);
+      // Start from the state the pg writer produces, minus the admin-edit test's leftovers.
+      await q(`delete from posts where slug = any($1)`, [plan.posts.map((p) => p.slug)]);
+      await q(`delete from courses where slug = any($1)`, [plan.courses.map((c) => c.slug)]);
+      await q(`delete from site_settings where key = any($1)`, [plan.settings.map((s) => s.key)]);
+      await applySeedPlan(plan, new PgSeedWriter(client), false);
+      const viaPg = await snapshot(q);
+
+      await q(`delete from posts where slug = any($1)`, [plan.posts.map((p) => p.slug)]);
+      await q(`delete from courses where slug = any($1)`, [plan.courses.map((c) => c.slug)]);
+      await q(`delete from site_settings where key = any($1)`, [plan.settings.map((s) => s.key)]);
+      // Strip the script's own begin/commit: we are already inside a transaction.
+      const body = buildSeedSql(plan).replace(/^begin;\n/, '').replace(/commit;\n$/, '');
+      await q(body);
+      const viaSql = await snapshot(q);
+      expect(viaSql).toEqual(viaPg);
+
+      // Re-running the SQL is a no-op.
+      await q(body);
+      expect(await snapshot(q)).toEqual(viaSql);
+    } finally {
+      await client.query('rollback');
+      client.release();
+    }
   });
 });
