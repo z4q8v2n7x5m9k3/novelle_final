@@ -126,7 +126,7 @@ Accounts are created from the command line. Public sign-up is off, so this (or t
 
 Prerequisites: §3 done, including `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`, and the email settings in §3a (otherwise the invitation email uses Supabase's default sender, which is rate-limited).
 
-1. Create the temporary owner admin (replace the placeholders):
+1. Create the temporary owner admin (replace the placeholders). **Done on 2026-12-06** (display name "Owner"); continue at step 2:
    ```bash
    npm run admin:create -- --email OWNER_EMAIL --name "OWNER NAME" --role admin
    ```

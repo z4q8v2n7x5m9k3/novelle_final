@@ -14,12 +14,15 @@ Updated after every task. The newest entry is at the top.
 - [x] Rate limiting: migration 0500/0510, `hit_rate_limit`; login 5/15 min per IP and email, reset 3/hour (A-08; DECISIONS #33, #34)
 - [x] `npm run admin:create` (idempotent, invite or reset email, no passwords printed) (A-01)
 - [x] Admin shell: sidebar, top bar, mobile drawer, 13 UI primitives, dashboard, "Coming in this build" placeholders; old admin removed; noindex
-- [x] Tests: 136 unit (incl. `requireRole`, `next` validation, password rules, limiter policy, admin args, passcode grep); 76 DB (+ rate limiter, profile self-service); auth e2e (10 account tests skip until the service-role key is set); 33 visual snapshots unchanged
+- [x] Tests: 136 unit (incl. `requireRole`, `next` validation, password rules, limiter policy, admin args, passcode grep); 76 DB (+ rate limiter, profile self-service); 18 auth e2e (incl. 10 account-based); 33 visual snapshots unchanged
 - [x] `npm run verify` green, e2e run twice, `npm run test:db` green
-- [x] Docs: `database.md`, DECISIONS #24–44, FINAL_RUNBOOK §3, §3a, §4, `docs/ADMIN_GUIDE.md`, `docs/screenshots/admin-login.png`
-- [ ] **Owner:** paste `SUPABASE_SERVICE_ROLE_KEY` into `.env.local`; apply the §3a dashboard auth settings; approve creating the temporary owner admin (DECISIONS #44). Then run the auth e2e and `CAPTURE_ADMIN_SCREENSHOTS=1` for the dashboard and users screenshots
+- [x] Docs: `database.md`, DECISIONS #24–47, FINAL_RUNBOOK §3, §3a, §4, `docs/ADMIN_GUIDE.md`, `docs/screenshots/admin-login.png`
+- [x] Service-role key added by the owner; temporary owner admin created with `admin:create` (DECISIONS #44)
+- [x] Account-based auth e2e green on two consecutive full runs (10 scenarios); fixes found by it: explicit profile role on user creation, per-user two-step status, desktop menu button (DECISIONS #45–47)
+- [x] Screenshots: `docs/screenshots/admin-login.png`, `admin-dashboard.png`, `admin-users.png` (real accounts masked)
+- [ ] **Owner:** accept the invite email and set a password; turn on two-step verification; apply the §3a dashboard auth settings (Site URL, redirect URLs, SMTP, templates)
 
-**Next:** P3, blog CMS. Needs the service-role key (uploads, user-backed tests).
+**Next:** P3, blog CMS.
 
 ## P1: Data layer (2026-12-06)
 - [x] Supabase CLI and `supabase init`; local config: sign-ups off, TOTP on, 8 MiB storage (A-01, A-05)
