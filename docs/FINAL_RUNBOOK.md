@@ -154,8 +154,52 @@ npm run admin:create -- --email CLIENT_EMAIL_3 --name "CLIENT NAME 3" --role con
 ```
 (Roles are an example; use the ones the client confirms.) To remove the owner account: sign in as one of the client admins, open **Users**, and click **Remove** on the owner row. A user can't remove themselves.
 
-## 5. Resend (filled in during P5)
-1. _Verify the `novelle.ae` domain in Resend, add DNS records, set `ENQUIRY_FROM_EMAIL`: added in P5._
+## 5. Resend: enquiry emails (D-02)
+The contact page form and the homepage “Book your visit” form email every enquiry to `ENQUIRY_TO_EMAIL` through Resend. Without a working key the forms show an error with WhatsApp and phone options; they never say “sent” when nothing was sent.
+
+**5.1 Interim setup (works today, before DNS):**
+1. Create a Resend account at https://resend.com (owner or client account) and open **API Keys → Create API key** (permission: *Sending access*, domain: *All domains*).
+2. Put the key in `.env.local` (and later in Vercel, §6):
+   ```bash
+   RESEND_API_KEY=re_...
+   ENQUIRY_TO_EMAIL=hello@novelle.ae
+   ENQUIRY_FROM_EMAIL=
+   ```
+   With `ENQUIRY_FROM_EMAIL` empty the site sends from Resend's shared address `Al Novelle Website <onboarding@resend.dev>`. **Limit:** Resend only delivers mail from that shared sender to the email address of the Resend account itself, so create the Resend account with the admissions inbox (`ENQUIRY_TO_EMAIL`), or finish 5.2 first.
+3. Test: open `/contact`, send an enquiry, check the inbox. Replying to the email answers the enquirer (reply-to is set to their address).
+
+**5.2 Verify novelle.ae (do this before launch):**
+1. Resend → **Domains → Add domain** → `novelle.ae`, region *Ireland (eu-west-1)* (closest to the UAE).
+2. Resend shows the DNS records. Add each one exactly as shown at the DNS host of `novelle.ae`:
+   - `MX` record on `send.novelle.ae` (feedback-smtp…amazonses.com, priority 10)
+   - `TXT` (SPF) record on `send.novelle.ae`: `v=spf1 include:amazonses.com ~all`
+   - `TXT` (DKIM) record on `resend._domainkey.novelle.ae`: the long `p=…` value
+   - Recommended: `TXT` (DMARC) on `_dmarc.novelle.ae`: `v=DMARC1; p=none; rua=mailto:hello@novelle.ae`
+   These sit on the `send.` subdomain, so they do not affect the existing mailboxes on `novelle.ae`.
+3. Click **Verify DNS records** in Resend (DNS can take up to 48 h; usually minutes).
+4. When the domain shows **Verified**, set the sender and redeploy:
+   ```bash
+   ENQUIRY_FROM_EMAIL="Al Novelle Website <website@novelle.ae>"
+   ```
+5. Send a test enquiry and confirm it arrives from `website@novelle.ae`, not in spam.
+
+**5.3 Abuse protection (nothing to configure):** each IP can send 5 enquiries per 10 minutes and each email address 3 per hour; a hidden honeypot field and a minimum fill time silently drop bots. Limits live in `src/lib/auth/rate-limit-policy.ts`.
+
+## 5a. Search engines: Rich Results and Search Console (S-05, S-06, S-07)
+Run after the production deployment is live on `https://novelle.ae`.
+
+**Rich Results Test (structured data):**
+1. Open https://search.google.com/test/rich-results.
+2. Test each URL: `https://novelle.ae/`, one course page (`/courses/<slug>`), one article (`/blog/<slug>`).
+3. Expected: no errors. Detected items: *Organization* (all pages), *FAQ* (home and any course with FAQs), *Breadcrumbs* (courses, articles), *Article* (articles), *Course* (course pages). Warnings about optional fields are acceptable.
+4. Local business details (address, opening hours, map position) are only published once **Admin → Site Settings → Business information → “Address … confirmed”** is switched on. Turn it on after the client confirms the address and hours.
+
+**Google Search Console:**
+1. Open https://search.google.com/search-console → **Add property → Domain** → `novelle.ae`.
+2. Add the `TXT` verification record it shows at the DNS host, then click **Verify**.
+3. **Sitemaps** → submit `https://novelle.ae/sitemap.xml`. Status should become *Success*.
+4. **URL Inspection** → `https://novelle.ae/` → **Request indexing**.
+5. Preview deployments (`*.vercel.app`) are never indexed: they serve `robots.txt` “Disallow: /” and an `X-Robots-Tag: noindex` header. Only the production deployment (`VERCEL_ENV=production`) is crawlable.
 
 ## 6. Vercel (filled in during P6)
 1. _Project settings, environment variables per environment, domain: added in P6._

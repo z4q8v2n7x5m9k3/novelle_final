@@ -138,14 +138,42 @@ Each course page has the banner with **Enquire now** and **Ask on WhatsApp**, th
 
 ![Course page on a phone](screenshots/course-page-mobile.png)
 
+## Site settings (admins only)
+Open **Site Settings**. Everything here appears on the website within a minute of saving, on every page that shows it (footer, contact page, homepage FAQ, enquiry forms and the information Google reads).
+
+![Site settings](screenshots/admin-site-settings.png)
+
+- **Contact details:** the phone number exactly as it should be shown, the WhatsApp number (digits only, with the country code, e.g. 971507629543), email, brand name, address (separate the parts with commas) and the Google Maps link behind "Open in Google Maps".
+- **Opening hours:** switch each day open or closed and set its times. Days with the same hours are grouped automatically ("Monday – Saturday · 9:00 AM – 6:00 PM").
+- **Social links:** paste the full address of each profile. Empty ones are hidden.
+- **Business information:** legal name, trade licence, structured address, logo and map position, used by Google. Switch on **"Address, opening hours and map position are confirmed"** only once the details are correct: from then on Google is told the academy is a local business at that address with those hours.
+- **Homepage:** the hero tagline, the two title lines (the second is shown in gold), the description, and the hero and statement images (chosen from the media library).
+
+Click **Save changes** at the bottom. A field with a problem is marked in red and nothing is saved until it's fixed. If another admin saved settings while you were editing, you're asked whether to load their version or overwrite it.
+
+## SEO settings
+Open **SEO Settings** (admins and content editors). This controls how the main pages look in Google and when shared on WhatsApp, Facebook or LinkedIn. Articles and courses have their own SEO panel in their editors.
+
+![SEO settings](screenshots/admin-seo-settings.png)
+
+- **Sitewide defaults:** the title template (how page names are combined with the brand, e.g. "Gallery | Al Novelle"; keep the `%s`), the default title and description, and the default social image (1200 × 630 px) used when a page, article or course has none.
+- **One card per page** (Home, About, Courses, Blog, Gallery, Contact): SEO title, meta description, an optional social image and **Show in search results**. Leave a field empty to keep the built-in text, shown greyed out. The counters turn red outside the recommended lengths (titles 50–60, descriptions 120–160 characters), and the Google preview under each card updates as you type. Switching **Show in search results** off hides the page from Google and from the sitemap.
+
+## Enquiries
+The contact page form and the homepage **Book a Visit** form email each enquiry to the admissions inbox. Reply to the email to answer the person directly. The subject says which course they asked about, e.g. "New enquiry: Dermaplaning — Layla Haddad".
+
+If an enquiry can't be sent (for example the email service is down), the visitor sees a message with WhatsApp and phone buttons instead; the form never pretends it worked. Spam protection is automatic: obvious bots are silently ignored, and one connection can send at most 5 enquiries in 10 minutes (one email address at most 3 per hour).
+
+![Contact form with errors](screenshots/contact-form-errors.png)
+
 ## Roles
 | | Admin | Content editor |
 |---|---|---|
-| Articles, courses, media, authors, categories and tags, SEO | Yes | Yes |
+| Articles, courses, media, authors, categories and tags, SEO settings | Yes | Yes |
 | Site settings | Yes | No |
 | Users (invite, roles, deactivate, remove) | Yes | No |
 
-A content editor doesn't see **Users** in the sidebar. Opening the address directly shows "You don't have access to this page."
+A content editor doesn't see **Users** or **Site Settings** in the sidebar. Opening the address directly shows "You don't have access to this page."
 
 ## Managing users (admins only)
 Open **Users**.

@@ -15,8 +15,9 @@ Supabase Postgres 17. Source of truth: `supabase/migrations/`.
 | `20261206000800_blog_cms.sql` | `media_assets.original_name`; `media_usage(url)` (where an image is referenced); `save_post(...)` (post plus category and tag links in one transaction, with an `updated_at` concurrency check). Both functions are SECURITY INVOKER, executable by authenticated and service role, not anon (B-01, B-02, B-11, M-04) |
 | `20261206000900_course_cms.sql` | `save_course(...)` (course plus modules, FAQs, batches and trainer links in one transaction, with an `updated_at` concurrency check; the publish cap still applies); `reorder_courses(ids)` (whole listing order in one statement); `courses_set_updated_at()` no longer bumps `updated_at` / `updated_by` for a pure reorder. SECURITY INVOKER, authenticated and service role only (C-02..C-11, S-01, S-02; DECISIONS #71) |
 | `20261206000910_course_updated_at_maintenance.sql` | `courses_set_updated_at()` keeps an explicit `updated_at` when the statement runs as `service_role` or `postgres` (exact restores, data repair); staff sessions still always get the server clock (C-11, S-04; DECISIONS #79) |
+| `20261206001000_save_settings.sql` | `save_settings(items jsonb)`: saves several `site_settings` keys in one transaction with an `updated_at` check per key. Checks the role before RLS (content editors `seo.*` only), so a forbidden key is `FORBIDDEN:<key>` (42501) rather than a silent no-op; a missing key is `MISSING:<key>` (P0002); a stale one `STALE:<key>` (P0001) and the whole save rolls back. SECURITY INVOKER, authenticated only (P5; DECISIONS #84) |
 
-**Cloud project:** `al-novelle` (ref `apabrtqzwtwzkdttqaiq`, region `ap-south-1`). All eleven migrations are applied, and `supabase_migrations.schema_migrations` carries the same versions as the files, so `supabase db push` sees nothing pending. Supabase security advisor: 0 findings. Performance advisor: only "unused index" notes (INFO), which are expected on an empty database. Those are the foreign-key and filter indexes and are kept on purpose.
+**Cloud project:** `al-novelle` (ref `apabrtqzwtwzkdttqaiq`, region `ap-south-1`). All twelve migrations are applied, and `supabase_migrations.schema_migrations` carries the same versions as the files, so `supabase db push` sees nothing pending. Supabase security advisor: 0 findings. Performance advisor: only "unused index" notes (INFO), which are expected on an empty database. Those are the foreign-key and filter indexes and are kept on purpose.
 
 Every migration is re-runnable (`IF NOT EXISTS`, `OR REPLACE`, `DROP … IF EXISTS`), and this is tested.
 
@@ -124,12 +125,16 @@ id, entity_type (`post` \| `course`), old_slug, entity_id, created_at. UNIQUE (e
 ### site_settings
 key (PK, dotted lowercase), value (jsonb), updated_by, updated_at.
 
-Seeded keys and their value shapes are defined in `src/lib/validation/settings.ts`:
+Every key and its value shape is defined (zod, one schema per key) in `src/lib/validation/settings.ts`; defaults (the values the site showed before P5) in `src/lib/settings/defaults.ts`. `npm run db:seed` inserts any missing key and never overwrites an edited one. Keys:
 - `brand.name`
-- `contact.phone`, `contact.whatsapp`, `contact.email`, `contact.address`
-- `social.links`
-- `business.info` (LocalBusiness data. `addressConfirmed: false` until the client confirms the address)
-- `seo.default_title`, `seo.default_description`
+- `contact.phone`, `contact.whatsapp` (digits), `contact.email`, `contact.address`, `contact.map_url`, `contact.hours` (seven days, Monday first: `{ day, closed, opens, closes }`, 24-hour times)
+- `social.links` (`instagram`, `facebook`, `linkedin`, `youtube`, `tiktok`; null = hidden)
+- `business.info` (legal name, trade licence, structured address, logo, latitude/longitude, `addressConfirmed`: LocalBusiness data, address and hours are published in JSON-LD only once this is true, S-09)
+- `homepage.content` (hero tagline, two title lines, description, background image; statement section image)
+- `seo.default_title`, `seo.default_description`, `seo.title_template` (contains `%s` once), `seo.default_og_image` (`{ url, alt }`)
+- `seo.page.home|about|courses|blog|gallery|contact` (`{ title, description, ogImage, index }`; blank fields fall back to the page's built-in title and description)
+
+Admins edit the non-`seo.` keys on **/admin/settings**; admins and content editors edit `seo.*` on **/admin/seo**. Both save through `save_settings`. Public pages read the settings through `getSiteSettings()` (cached with tag `settings`; every save expires the tag and revalidates the layout, sitemap and robots).
 
 ## Scheduling model (B-05)
 A post or course is **scheduled** when `status = 'published'` and `published_at > now()`.
@@ -151,6 +156,7 @@ Courses are publicly visible when `status = 'published'`, as the spec requires. 
 | `public.media_usage(url)` → (entity_type, entity_id, label, field) | INVOKER, STABLE | Every post featured/social/inline image, author photo and course image that uses the URL. The media library blocks deleting an image while this returns rows (409 `IN_USE`, M-04) |
 | `public.save_post(id, expected_updated_at, post jsonb, category_ids, tag_ids)` | INVOKER, VOLATILE | Inserts or updates a post and replaces its category and tag links in one transaction. Raises `STALE` when `updated_at` differs from the expected value (409 in the API) and `NOT_FOUND` for a missing id. RLS decides who may write (staff) |
 | `public.save_course(id, expected_updated_at, course jsonb, modules jsonb, faqs jsonb, batches jsonb, trainer_ids uuid[])` → (id, slug, updated_at, status, published_at) | INVOKER, VOLATILE | Inserts or updates a course and replaces its modules, FAQs, batches and trainer links (in display order) in one transaction. New courses go to the end of the list. Raises `STALE` (409), `NOT_FOUND`, `COURSE_LIMIT` from the cap trigger (409, nothing written), 23505 on a duplicate slug and 23503 for an unknown trainer. RLS decides who may write (staff) |
+| `public.save_settings(items jsonb)` → setof site_settings | INVOKER, VOLATILE | Updates each `{ key, value, expected_updated_at }` in one transaction. Errors: 42501 (not signed in, or an editor saving a non-`seo.` key), P0002 `MISSING:<key>`, P0001 `STALE:<key>` (409 in the API), 22023 malformed items. Authenticated only (P5) |
 | `public.reorder_courses(ids uuid[])` | INVOKER, VOLATILE | Sets `sort_order` = position × 10 for every course. The list must contain every course exactly once, otherwise `STALE` and nothing changes (C-10) |
 | `private.sync_profile_role_from_app_metadata()` | DEFINER | Trigger function for `on_auth_user_app_metadata_updated` |
 | `public.resolve_slug_redirect(entity_type, slug)` | DEFINER, STABLE | Permanent-redirect lookup (the page answers 308, DECISIONS #56). Returns the current slug only if the target is live; never errors on bad input. **Executable by `service_role` only**. The site calls it from server code (`src/lib/data/public.ts`) |
