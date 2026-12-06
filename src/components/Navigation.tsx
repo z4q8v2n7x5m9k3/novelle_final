@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
+import { withWhatsapp } from '@/lib/settings/format';
 
 const links = [
   ['01', 'Home', '/'],
@@ -14,6 +16,7 @@ const links = [
 ];
 
 export default function Navigation() {
+  const { whatsapp } = useSiteSettings();
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -99,7 +102,7 @@ export default function Navigation() {
         </nav>
         <div className="mobile-menu-footer">
           <Link href="/courses" onClick={() => setMobileMenuOpen(false)}>Explore Courses <span>→</span></Link>
-          <a href="https://wa.me/971507629543" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          <a href={withWhatsapp("https://wa.me/971507629543", whatsapp)} target="_blank" rel="noopener noreferrer">WhatsApp</a>
         </div>
       </aside>
     </header>

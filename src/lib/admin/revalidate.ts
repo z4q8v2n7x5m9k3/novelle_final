@@ -43,3 +43,15 @@ export function revalidateCourses(slugs: (string | null | undefined)[] = []) {
   revalidatePath('/api/courses');
   revalidatePath('/sitemap.xml');
 }
+
+/**
+ * Called after every settings or SEO save (P5). Settings feed the root layout (contact details,
+ * JSON-LD, default metadata), every page's metadata, the sitemap and robots, so the whole layout
+ * is revalidated and the cached settings read (tag `settings`) is expired.
+ */
+export function revalidateSettings() {
+  revalidateTag(CACHE_TAGS.settings, { expire: 0 });
+  revalidatePath('/', 'layout');
+  revalidatePath('/sitemap.xml');
+  revalidatePath('/robots.txt');
+}

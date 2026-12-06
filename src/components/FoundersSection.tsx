@@ -1,6 +1,8 @@
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
+import { withWhatsapp } from '@/lib/settings/format';
 
 interface Specialist {
   id: string;
@@ -73,6 +75,7 @@ const WhatsAppIcon = () => (
 );
 
 export default function FoundersSection() {
+  const { whatsapp } = useSiteSettings();
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -423,7 +426,7 @@ export default function FoundersSection() {
             {/* Actions: Signature Novelle Buttons with Spinning Icon */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap', marginTop: '10px' }}>
               <a
-                href={active.consultUrl}
+                href={withWhatsapp(active.consultUrl, whatsapp)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-premium"

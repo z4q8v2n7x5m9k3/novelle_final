@@ -1,36 +1,16 @@
 'use client';
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
+import { withWhatsapp } from '@/lib/settings/format';
+import { homeFaqs } from '@/lib/content/home-faqs';
 
 export default function FAQs() {
+  const settings = useSiteSettings();
   const [activeIndex, setActiveIndex] = useState<number | null>(0);
 
-  const faqItems = [
-    {
-      q: "Where is Al Novelle located?",
-      a: "Al Novelle is located at Unit 1001, LAVG Building, Al Zahiyah (16), Abu Dhabi, UAE."
-    },
-    {
-      q: "What types of courses does Al Novelle offer?",
-      a: "Al Novelle offers approved training across Facial Skin Care, Electrical Facials, Dermaplaning, Body Treatments, Massage Therapy, Beauty Therapy, Skincare Science, and related aesthetic disciplines."
-    },
-    {
-      q: "What accreditations does Al Novelle hold?",
-      a: "Al Novelle is a CIBTAC Accredited Centre and NCLC Certified (USA). Practical training collaborations are held with partner clinical facilities in Abu Dhabi."
-    },
-    {
-      q: "How can I enquire about admissions or fees?",
-      a: "You can reach our admissions desk on WhatsApp or by phone at +971 50 762 9543, or by emailing hello@novelle.ae."
-    },
-    {
-      q: "Are the courses hands-on and practical?",
-      a: "Yes. Al Novelle focuses on supervised practical learning in dedicated clinical workstations, supported by rigorous underpinning skin science and hygiene protocols."
-    },
-    {
-      q: "What are your academy opening hours?",
-      a: "Our current operating schedule is Monday to Saturday, 9:00 AM to 6:00 PM (Closed on Sundays). Please contact admissions to confirm specific workshop and intake schedules."
-    }
-  ];
+  // Same list as the homepage FAQPage JSON-LD (S-10); contact details and hours from settings.
+  const faqItems = homeFaqs(settings);
 
   const handleToggle = (index: number) => {
     setActiveIndex(prevIndex => (prevIndex === index ? null : index));
@@ -150,7 +130,7 @@ export default function FAQs() {
                 </div>
 
                 <a 
-                  href="https://wa.me/971507629543?text=Hello%20Al%20Novelle%2C%20I%20have%20a%20question%20about%20your%20programmes."
+                  href={withWhatsapp("https://wa.me/971507629543?text=Hello%20Al%20Novelle%2C%20I%20have%20a%20question%20about%20your%20programmes.", settings.whatsapp)}
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="faq-contact-btn"

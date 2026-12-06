@@ -2,11 +2,17 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 
-const WA_URL = 'https://wa.me/971507629543?text=Hello%20Al%20Novelle%20Academy%2C%20I%20would%20like%20to%20know%20more%20about%20your%20courses.';
+import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
+import { whatsappUrl } from '@/lib/settings/format';
+import { DEFAULT_SETTINGS } from '@/lib/settings/defaults';
+import type { HomepageContent } from '@/lib/validation/settings';
+
+export const GENERAL_WA_TEXT = 'Hello Al Novelle Academy, I would like to know more about your courses.';
 
 export type HeroCourse = { slug: string; title: string; pill_label: string | null; hero_image_url: string | null };
 
-export default function Hero({ content, courses = [] }: { content?: any; courses?: HeroCourse[] }) {
+export default function Hero({ content = DEFAULT_SETTINGS['homepage.content'].hero, courses = [] }: { content?: HomepageContent['hero']; courses?: HeroCourse[] }) {
+  const WA_URL = whatsappUrl(useSiteSettings().whatsapp, GENERAL_WA_TEXT);
   const [scrollY, setScrollY] = useState(0);
 
   useEffect(() => {
@@ -88,7 +94,7 @@ export default function Hero({ content, courses = [] }: { content?: any; courses
           left: 0;
           width: 100%;
           height: 120%;
-          background-image: url('${content?.backgroundImage || "/academy-images/al-novelle-training-centre-interior.png"}');
+          background-image: url('${content.backgroundImage}');
           background-size: cover;
           background-position: center;
           z-index: 0;
@@ -489,14 +495,17 @@ export default function Hero({ content, courses = [] }: { content?: any; courses
 
         {/* CENTERED HEADER CONTENT */}
         <div className="hero-content-top">
-          <span className="hero-tagline">ABU DHABI · UAE · EST. 2026</span>
+          <span className="hero-tagline">{content.tagline}</span>
           <h1 className="hero-title">
-            Build Your Future<br />
-            <span style={{ display: 'block', fontSize: '0.94em', opacity: 0.96 }}>in Aesthetic Education</span>
+            {content.titleLine1}
+            {content.titleLine2 && (
+              <>
+                <br />
+                <span style={{ display: 'block', fontSize: '0.94em', opacity: 0.96 }}>{content.titleLine2}</span>
+              </>
+            )}
           </h1>
-          <p className="hero-description">
-            Abu Dhabi’s training academy for beauty therapy, clinical aesthetics, and laser technologies — delivering structured science, supervised practice, and professional confidence.
-          </p>
+          <p className="hero-description">{content.description}</p>
 
           {/* SIGNATURE NOVELLE BUTTONS WITH ROTATING LOGOMARK */}
           <div className="hero-btn-container" style={{ display: 'flex', gap: '16px', justifyContent: 'center', flexWrap: 'wrap', marginBottom: '24px', zIndex: 10 }}>
@@ -523,7 +532,7 @@ export default function Hero({ content, courses = [] }: { content?: any; courses
                   style={{ transform: `rotate(${angle}deg)` } as React.CSSProperties}
                 >
                   <Link href={`/courses/${cat.slug}`} className="hero-treatment-pill" aria-label={`Explore ${cat.title}`}>
-                    <img src={cat.hero_image_url ?? ''} alt={cat.title} className="hero-pill-img" />
+                    <img src={cat.hero_image_url ?? ''} alt="" className="hero-pill-img" />
                     <span className="hero-pill-text">{cat.pill_label}</span>
                   </Link>
                 </div>

@@ -2,7 +2,10 @@
 import React from 'react';
 import Link from 'next/link';
 
-export default function BigStatement({ content }: { content?: any }) {
+import { DEFAULT_SETTINGS } from '@/lib/settings/defaults';
+import type { HomepageContent } from '@/lib/validation/settings';
+
+export default function BigStatement({ content = DEFAULT_SETTINGS['homepage.content'].bigStatement }: { content?: HomepageContent['bigStatement'] }) {
   const stats = [
     { value: '10+', label: 'Years clinical experience' },
     { value: '16', label: 'Approved qualifications' },
@@ -203,7 +206,7 @@ export default function BigStatement({ content }: { content?: any }) {
             height: '280px'
           }}>
             <img 
-              src={content?.image2 || "/academy-images/laser-device-training.png"} 
+              src={content.image} 
               alt="Al Novelle practical clinical laser training in Abu Dhabi"
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />

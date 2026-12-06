@@ -1,6 +1,8 @@
 'use client';
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
+import { withWhatsapp } from '@/lib/settings/format';
 
 /**
  * Course card from the /courses listing (pre-CMS design, unchanged), shared with the related
@@ -54,6 +56,7 @@ export const WhatsAppIcon = () => (
 
 export function CourseCard({ course, index }: { course: CourseCardData; index: number }) {
   const { ref, visible } = useInView();
+  const { whatsapp } = useSiteSettings();
 
   const isPendingIntake = course.availability === 'Coming Soon (Register Interest)';
   const ctaLabel = courseCtaLabel(course.availability);
@@ -62,7 +65,7 @@ export function CourseCard({ course, index }: { course: CourseCardData; index: n
   const waMessage = encodeURIComponent(
     `Hello Al Novelle, I would like to enquire about the ${course.title} programme.`
   );
-  const waUrl = `${WA_BASE_URL}?text=${waMessage}`;
+  const waUrl = `${withWhatsapp(WA_BASE_URL, whatsapp)}?text=${waMessage}`;
 
   return (
     <div

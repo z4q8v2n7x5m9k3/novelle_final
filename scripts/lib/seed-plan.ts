@@ -11,12 +11,14 @@ import {
   categoryInputSchema,
   courseInputSchema,
   parseSetting,
+  SETTINGS_KEYS,
   postInputSchema,
   slugify,
   trainerInputSchema,
   type SettingsKey,
 } from '../../src/lib/validation';
 import { legacyMarkdownToHtml } from './legacy-markdown';
+import { DEFAULT_SETTINGS } from '../../src/lib/settings/defaults';
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -41,6 +43,11 @@ type ContentJson = {
   address: string;
   legalName?: string;
   tradeLicence?: string;
+  /** Legacy /api/settings homepage block (P5 inventory, DECISIONS #82). */
+  homepage?: {
+    hero?: { title?: string; subtitle?: string; description?: string; backgroundImage?: string };
+    bigStatement?: { image1?: string; image2?: string };
+  };
 };
 
 export type SeedAuthor = { slug: string; name: string; bio: string | null; photo_url: string | null; photo_alt: string | null };
@@ -138,9 +145,16 @@ function readJson<T>(rel: string): T {
 
 const LEGACY_EXTRA_CATEGORIES = ['Beauty Education'];
 
+/** "Build Your Future in Aesthetic Education" → ["Build Your Future", "in Aesthetic Education"] (the hero's two lines). */
+export function splitHeroTitle(title: string | undefined): [string | undefined, string | undefined] {
+  if (!title) return [undefined, undefined];
+  const i = title.indexOf(' in ');
+  return i > 0 ? [title.slice(0, i).trim(), title.slice(i + 1).trim()] : [title.trim(), ''];
+}
+
 export function buildSeedPlan(): SeedPlan {
   const blogs = readJson<LegacyBlog[]>('data/blogs.json');
-  const content = readJson<ContentJson>('src/content.json');
+  const content = readJson<ContentJson>('scripts/seed-data/content.json');
 
   // Authors + categories from the legacy posts.
   const authors = new Map<string, SeedAuthor>();
@@ -235,30 +249,34 @@ export function buildSeedPlan(): SeedPlan {
   });
 
   const setting = <K extends SettingsKey>(key: K, value: unknown): SeedSetting => ({ key, value: parseSetting(key, value) });
-  const settings: SeedSetting[] = [
-    setting('brand.name', content.brandName),
-    setting('contact.phone', content.phone),
-    setting('contact.whatsapp', content.phone.replace(/\D/g, '')),
-    setting('contact.email', content.email),
-    setting('contact.address', content.address),
-    // The current footer links only to the networks' home pages; real profiles are an open client input.
-    setting('social.links', { instagram: null, facebook: null, linkedin: null, youtube: null, tiktok: null }),
-    setting('business.info', {
+  // Legacy keys come from the old content.json; keys added in P5 start from the site's current
+  // values (DEFAULT_SETTINGS). Seeding never overwrites an existing key unless --overwrite.
+  const hero = content.homepage?.hero;
+  const [titleLine1, titleLine2] = splitHeroTitle(hero?.title);
+  const legacy: Partial<Record<SettingsKey, unknown>> = {
+    'brand.name': content.brandName,
+    'contact.phone': content.phone,
+    'contact.whatsapp': content.phone.replace(/\D/g, ''),
+    'contact.email': content.email,
+    'contact.address': content.address,
+    'business.info': {
+      ...DEFAULT_SETTINGS['business.info'],
       legalName: content.legalName ?? content.brandName,
       tradeLicence: content.tradeLicence ?? null,
-      streetAddress: 'Unit 1001, LAVG Building, Al Zahiyah (16)',
-      addressLocality: 'Abu Dhabi',
-      addressRegion: 'Abu Dhabi',
-      addressCountry: 'AE',
-      openingHours: [],
-      addressConfirmed: false,
-    }),
-    setting('seo.default_title', 'Al Novelle | Aesthetic Training Academy in Abu Dhabi'),
-    setting(
-      'seo.default_description',
-      'Al Novelle is an aesthetic training academy in Abu Dhabi offering structured education in beauty therapy, clinical aesthetics, and laser technologies.',
-    ),
-  ];
+    },
+    'homepage.content': {
+      hero: {
+        tagline: hero?.subtitle ?? DEFAULT_SETTINGS['homepage.content'].hero.tagline,
+        titleLine1: titleLine1 ?? DEFAULT_SETTINGS['homepage.content'].hero.titleLine1,
+        titleLine2: titleLine2 ?? DEFAULT_SETTINGS['homepage.content'].hero.titleLine2,
+        description: hero?.description ?? DEFAULT_SETTINGS['homepage.content'].hero.description,
+        backgroundImage: hero?.backgroundImage ?? DEFAULT_SETTINGS['homepage.content'].hero.backgroundImage,
+      },
+      // Only image2 was ever rendered (BigStatement); image1 and academyApproach were unused.
+      bigStatement: { image: content.homepage?.bigStatement?.image2 ?? DEFAULT_SETTINGS['homepage.content'].bigStatement.image },
+    },
+  };
+  const settings: SeedSetting[] = SETTINGS_KEYS.map((key) => setting(key, key in legacy ? legacy[key] : DEFAULT_SETTINGS[key]));
 
   return {
     authors: [...authors.values()],

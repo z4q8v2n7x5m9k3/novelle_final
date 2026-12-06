@@ -1,10 +1,13 @@
 'use client';
 import React from 'react';
 import Link from 'next/link';
+import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
+import { withWhatsapp } from '@/lib/settings/format';
 
 const WA_URL = 'https://wa.me/971507629543?text=Hello%20Al%20Novelle%2C%20I%20would%20like%20to%20know%20more%20about%20your%20clinical%20training%20facilities.';
 
 export default function VisionMission() {
+  const { whatsapp } = useSiteSettings();
   return (
     <section 
       className="scroll-reveal"
@@ -115,7 +118,7 @@ export default function VisionMission() {
             {/* Action CTAs */}
             <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
               <a 
-                href={WA_URL} 
+                href={withWhatsapp(WA_URL, whatsapp)} 
                 target="_blank" 
                 rel="noopener noreferrer" 
                 className="btn-premium"

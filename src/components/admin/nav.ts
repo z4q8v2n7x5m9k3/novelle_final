@@ -25,7 +25,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     label: 'Settings',
     items: [
       { href: '/admin/seo', label: 'SEO Settings', icon: 'seo' },
-      { href: '/admin/settings', label: 'Site Settings', icon: 'settings' },
+      { href: '/admin/settings', label: 'Site Settings', icon: 'settings', roles: ['admin'] },
       { href: '/admin/users', label: 'Users', icon: 'users', roles: ['admin'] },
       { href: '/admin/account', label: 'Account', icon: 'account' },
     ],

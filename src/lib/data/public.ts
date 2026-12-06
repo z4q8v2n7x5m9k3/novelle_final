@@ -5,6 +5,7 @@ import type { Tables } from '@/types/database';
 import { createSupabaseAnonClient } from '@/lib/supabase/anon';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { dubaiToday, upcomingBatches } from '@/lib/courses/batches';
+import { DEFAULT_SETTINGS } from '@/lib/settings/defaults';
 import { SETTINGS_KEYS, isSettingsKey, settingsSchemas, type SettingsValues } from '@/lib/validation/settings';
 
 /**
@@ -17,7 +18,8 @@ import { SETTINGS_KEYS, isSettingsKey, settingsSchemas, type SettingsValues } fr
  *    every page regeneration read the previous regeneration's data, which delayed scheduled posts
  *    by several minutes in production (DECISIONS #65). React cache() dedupes within one render.
  *    Admin writes call revalidatePath / revalidateTag for immediate updates (src/lib/admin/revalidate.ts).
- *  - Course reads follow the same rule since P4. Settings keep unstable_cache until P6.
+ *  - Course reads follow the same rule since P4. Settings keep unstable_cache (tagged `settings`):
+ *    the root layout reads them on every page, and every settings save expires the tag (P5).
  */
 export const PUBLIC_REVALIDATE_SECONDS = 300;
 /** Blog pages regenerate at least every 60 s, so a scheduled post is public within about a minute (B-05). */
@@ -281,3 +283,23 @@ export const getSettings = unstable_cache(
   ['public:getSettings'],
   { revalidate: PUBLIC_REVALIDATE_SECONDS, tags: [CACHE_TAGS.settings] },
 );
+
+/**
+ * Every setting, with the site's defaults filling any key that is missing or invalid, so a bad row
+ * or an unreachable database never breaks a public page (P5). Settings saves expire the
+ * `settings` tag and revalidate the whole layout (src/lib/admin/revalidate.ts).
+ */
+export const getSiteSettings = cache(async (): Promise<SettingsValues> => {
+  try {
+    return { ...DEFAULT_SETTINGS, ...(await getSettings()) };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+});
+
+/** updated_at per settings key, for the sitemap's lastmod (S-04). Uncached: the sitemap is ISR. */
+export async function getSettingsUpdatedAt(): Promise<Partial<Record<string, string>>> {
+  const { data, error } = await createSupabaseAnonClient().from('site_settings').select('key, updated_at').in('key', SETTINGS_KEYS);
+  if (error) fail('getSettingsUpdatedAt', error.message);
+  return Object.fromEntries((data ?? []).map((r) => [r.key, r.updated_at]));
+}

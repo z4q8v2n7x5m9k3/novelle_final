@@ -3,8 +3,10 @@ import React, { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import PageTransition from './PageTransition';
 import LoadingScreen from './LoadingScreen';
+import { SiteSettingsProvider } from './settings/SiteSettingsProvider';
+import type { PublicSettings } from '@/lib/settings/format';
 
-export default function ClientProviders({ children }: { children: React.ReactNode }) {
+export default function ClientProviders({ children, settings }: { children: React.ReactNode; settings: PublicSettings }) {
   const pathname = usePathname();
   // The admin area has its own shell: no loading screen, page transition or scroll reveal.
   const isAdmin = pathname === '/admin' || pathname?.startsWith('/admin/');
@@ -69,14 +71,14 @@ export default function ClientProviders({ children }: { children: React.ReactNod
     };
   }, [pathname, isAdmin]);
 
-  if (isAdmin) return <>{children}</>;
+  if (isAdmin) return <SiteSettingsProvider value={settings}>{children}</SiteSettingsProvider>;
 
   return (
-    <>
+    <SiteSettingsProvider value={settings}>
       <LoadingScreen />
       <PageTransition>
         {children}
       </PageTransition>
-    </>
+    </SiteSettingsProvider>
   );
 }

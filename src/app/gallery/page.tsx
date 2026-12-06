@@ -1,17 +1,9 @@
-import type { Metadata } from 'next';
 import React from 'react';
 import Navigation from '@/components/Navigation';
 import BookConsultation from '@/components/BookConsultation';
 import Footer from '@/components/Footer';
 import WhatsAppButton from '@/components/WhatsAppButton';
 
-export const metadata: Metadata = {
-  title: { absolute: 'Gallery | Al Novelle Aesthetic Training Academy Abu Dhabi' }, // already branded: skip the root '%s | Al Novelle' template
-  description: 'View Al Novelle\'s training facilities, practical clinical suites, and aesthetic education atmosphere in Abu Dhabi.',
-  alternates: {
-    canonical: 'https://novelle.ae/gallery',
-  },
-};
 
 const GALLERY_IMAGES = [
   {

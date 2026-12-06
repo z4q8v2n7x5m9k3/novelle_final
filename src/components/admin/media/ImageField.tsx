@@ -13,11 +13,14 @@ export function ImageField({
   value,
   onChange,
   error,
+  removable = true,
 }: {
   label: string;
   value: ImageValue;
   onChange: (value: ImageValue, picked?: PickedImage) => void;
   error?: string | null;
+  /** False for required images (replace only). */
+  removable?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -35,7 +38,7 @@ export function ImageField({
         <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>
           {value ? 'Replace image' : 'Choose image'}
         </Button>
-        {value && (
+        {value && removable && (
           <Button size="sm" variant="ghost" onClick={() => onChange(null)}>
             Remove
           </Button>

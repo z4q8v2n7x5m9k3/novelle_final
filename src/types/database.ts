@@ -728,6 +728,10 @@ export type Database = {
         Args: { p_id: string; p_expected_updated_at: string; p_post: Json; p_category_ids: string[]; p_tag_ids: string[] }
         Returns: { id: string; slug: string; updated_at: string; status: string; published_at: string }[]
       }
+      save_settings: {
+        Args: { items: Json }
+        Returns: unknown[]
+      }
     }
     Enums: {
       [_ in never]: never

@@ -1,13 +1,16 @@
 'use client';
 import React from 'react';
+import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
+import { withWhatsapp } from '@/lib/settings/format';
 
 const WA_URL = 'https://wa.me/971507629543?text=Hello%20Al%20Novelle%20Academy%2C%20I%20would%20like%20to%20know%20more%20about%20your%20courses.';
 
 export default function WhatsAppButton() {
+  const { whatsapp } = useSiteSettings();
   return (
     <>
       <a
-        href={WA_URL}
+        href={withWhatsapp(WA_URL, whatsapp)}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Chat on WhatsApp"

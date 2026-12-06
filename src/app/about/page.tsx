@@ -6,6 +6,8 @@ import Navigation from '@/components/Navigation';
 import BookConsultation from '@/components/BookConsultation';
 import Footer from '@/components/Footer';
 import WhatsAppButton from '@/components/WhatsAppButton';
+import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
+import { withWhatsapp } from '@/lib/settings/format';
 
 const WA_URL = 'https://wa.me/971507629543?text=Hello%20Al%20Novelle%2C%20I%20would%20like%20to%20know%20more%20about%20your%20courses.';
 
@@ -17,6 +19,7 @@ const standards = [
 ];
 
 export default function AboutPage() {
+  const { whatsapp } = useSiteSettings();
   return (
     <main style={{ background: '#FAF8F5' }}>
       <Navigation />
@@ -79,7 +82,7 @@ export default function AboutPage() {
                 <span className="btn-icon-wrapper"><img src="/logos/gold-logomark.png" alt="" /></span>
                 Explore Courses
               </Link>
-              <a href={WA_URL} target="_blank" rel="noopener noreferrer" className="editorial-link">
+              <a href={withWhatsapp(WA_URL, whatsapp)} target="_blank" rel="noopener noreferrer" className="editorial-link">
                 Speak to Admissions <span aria-hidden="true">&#8594;</span>
               </a>
             </div>

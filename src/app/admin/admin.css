@@ -601,3 +601,9 @@ a.adm-tab[aria-current='page'] { color: var(--adm-brown); border-bottom-color: v
 .adm-repeater-empty p { margin: 0 0 10px; }
 .adm-inline-panel { border: 1px solid var(--adm-line); border-radius: var(--adm-radius-sm); padding: 16px; background: var(--adm-surface-2); }
 .adm-date-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+
+/* Settings (P5) */
+.adm-hours-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 44px; }
+.adm-hours-day { width: 110px; font-weight: 600; }
+.adm-hours-time .adm-input { width: 130px; }
+.adm-settings-save { position: sticky; bottom: 0; z-index: 5; background: var(--adm-bg); padding: 12px 0; border-top: 1px solid var(--adm-line-strong); }

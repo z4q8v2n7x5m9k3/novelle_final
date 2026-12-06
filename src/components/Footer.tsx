@@ -1,7 +1,14 @@
+'use client';
 import React from 'react';
 import Link from 'next/link';
+import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
+import { addressLines, hoursLines, telHref } from '@/lib/settings/format';
 
+/** Contact details, hours and social links come from site settings (P5). */
 export default function Footer() {
+  const s = useSiteSettings();
+  const [addressLine1, addressLine2] = addressLines(s.address);
+  const social = Object.entries(s.social).filter((e): e is [string, string] => Boolean(e[1]));
   return (
     <footer className="site-footer" style={{ borderTop: '1px solid rgba(197, 160, 89, 0.2)' }}>
       <div className="container">
@@ -28,15 +35,25 @@ export default function Footer() {
 
           <div className="footer-contact">
             <h3>Get in Touch</h3>
-            <p>Unit 1001, LAVG Building,<br />Al Zahiyah (16), Abu Dhabi, UAE</p>
-            <a href="tel:+971507629543">+971 50 762 9543</a>
-            <a href="mailto:hello@novelle.ae" style={{ color: '#845E35', fontWeight: 600 }}>hello@novelle.ae</a>
+            <p>{addressLine1}{addressLine2 && <><br />{addressLine2}</>}</p>
+            <a href={telHref(s.phone)}>{s.phone}</a>
+            <a href={`mailto:${s.email}`} style={{ color: '#845E35', fontWeight: 600 }}>{s.email}</a>
+            {social.length > 0 && (
+              <p className="footer-social" aria-label="Social profiles">
+                {social.map(([network, url]) => (
+                  <a key={network} href={url} target="_blank" rel="noopener noreferrer me" style={{ marginRight: '12px', textTransform: 'capitalize' }}>
+                    {network === 'tiktok' ? 'TikTok' : network === 'linkedin' ? 'LinkedIn' : network === 'youtube' ? 'YouTube' : network}
+                  </a>
+                ))}
+              </p>
+            )}
           </div>
 
           <div className="footer-hours">
             <h3>Academy Hours</h3>
-            <p>Monday – Saturday<br /><strong>9:00 AM – 6:00 PM</strong></p>
-            <p>Sunday<br /><strong>Closed</strong></p>
+            {hoursLines(s.hours).map((line) => (
+              <p key={line.days}>{line.days}<br /><strong>{line.time}</strong></p>
+            ))}
           </div>
         </div>
 
