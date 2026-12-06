@@ -51,7 +51,10 @@ export const imageUrlSchema = z
   .max(2048)
   .refine((v) => v.startsWith('/') || /^https:\/\/[^\s]+$/.test(v), 'Must be a /path or an https:// URL');
 
-export const optionalImageUrl = imageUrlSchema.nullish().transform((v) => v || null);
+/** Blank form fields ("" or spaces) mean "not set". */
+const blankToNull = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? null : v);
+
+export const optionalImageUrl = z.preprocess(blankToNull, imageUrlSchema.nullish()).transform((v) => v || null);
 
 export const httpUrlSchema = z
   .string()
@@ -67,7 +70,7 @@ export const timestampSchema = z.iso.datetime({ offset: true });
 export const seoFieldsSchema = z.object({
   seo_title: optionalText(SEO_LIMITS.title.hardMax),
   seo_description: optionalText(SEO_LIMITS.description.hardMax),
-  canonical_url: httpUrlSchema.nullish().transform((v) => v || null),
+  canonical_url: z.preprocess(blankToNull, httpUrlSchema.nullish()).transform((v) => v || null),
   og_image_url: optionalImageUrl,
   robots_index: z.boolean().default(true),
   robots_follow: z.boolean().default(true),

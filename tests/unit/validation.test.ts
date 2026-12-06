@@ -67,6 +67,13 @@ describe('postInputSchema (B-01, B-10, B-11)', () => {
     expect(postInputSchema.safeParse({ ...base, canonical_url: 'javascript:alert(1)' }).success).toBe(false);
   });
 
+  it('treats blank URL fields from the editor form as not set', () => {
+    const p = postInputSchema.parse({ ...base, canonical_url: '', og_image_url: '  ', featured_image_url: '' });
+    expect(p.canonical_url).toBeNull();
+    expect(p.og_image_url).toBeNull();
+    expect(p.featured_image_url).toBeNull();
+  });
+
   it('accepts multiple categories and tags', () => {
     const p = postInputSchema.parse({ ...base, category_ids: [uuid], tag_ids: [uuid] });
     expect(p.category_ids).toHaveLength(1);

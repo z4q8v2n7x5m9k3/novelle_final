@@ -166,7 +166,7 @@ body.loaded .adm-root main {
 .adm-input-group .adm-input { padding-right: 76px; }
 .adm-input-addon { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); }
 
-.adm-switch { display: inline-flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; font: inherit; color: inherit; }
+.adm-switch { display: inline-flex; align-items: center; gap: 10px; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: inherit; }
 .adm-switch-track {
   width: 42px; height: 24px; border-radius: 100px; background: rgba(99, 59, 44, 0.3); position: relative; transition: background 0.15s;
 }

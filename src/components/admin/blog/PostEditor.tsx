@@ -143,10 +143,13 @@ export function PostEditor({
     return () => window.clearInterval(t);
   }, []);
 
+  const createdShown = useRef(false);
   useEffect(() => {
-    if (justCreated) toast.show('Post created.');
+    if (!justCreated || createdShown.current) return; // once, even when effects run twice (Strict Mode)
+    createdShown.current = true;
+    toast.show('Post created.');
     // Drop ?created=1 so a reload does not show the message again.
-    if (justCreated) router.replace(`/admin/blog/${post?.id}`, { scroll: false });
+    router.replace(`/admin/blog/${post?.id}`, { scroll: false });
   }, [justCreated, post?.id, router, toast]);
 
   const set = useCallback(<K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => ({ ...f, [key]: value })), []);

@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
 import type { Tables } from '@/types/database';
 import { createSupabaseAnonClient } from '@/lib/supabase/anon';
@@ -9,12 +10,16 @@ import { SETTINGS_KEYS, isSettingsKey, settingsSchemas, type SettingsValues } fr
  * Cached reads for public pages. Every query runs with the anon key, so RLS guarantees only
  * live content is returned; the explicit status/date filters are a second guard.
  *
- * Freshness: blog entries revalidate every POSTS_REVALIDATE_SECONDS (60 s), so a scheduled post
- * goes live without a redeploy (B-05, S-04); other entries every PUBLIC_REVALIDATE_SECONDS. Admin
- * writes call revalidateTag(tag, { expire: 0 }) for immediate updates (src/lib/admin/revalidate.ts).
+ * Freshness:
+ *  - Blog reads are NOT wrapped in unstable_cache. They run only inside ISR pages (revalidate = 60),
+ *    so the page cache is the one cache layer. Stacking a second stale-while-revalidate layer made
+ *    every page regeneration read the previous regeneration's data, which delayed scheduled posts
+ *    by several minutes in production (DECISIONS #65). React cache() dedupes within one render.
+ *    Admin writes call revalidatePath / revalidateTag for immediate updates (src/lib/admin/revalidate.ts).
+ *  - Courses and settings keep unstable_cache with PUBLIC_REVALIDATE_SECONDS until P4/P6.
  */
 export const PUBLIC_REVALIDATE_SECONDS = 300;
-/** Blog data refreshes at least every 60 s, so a scheduled post is public within a minute (B-05). */
+/** Blog pages regenerate at least every 60 s, so a scheduled post is public within about a minute (B-05). */
 export const POSTS_REVALIDATE_SECONDS = 60;
 
 export const CACHE_TAGS = {
@@ -83,7 +88,7 @@ function fail(context: string, message: string): never {
 // Posts
 // ---------------------------------------------------------------------------
 
-export const getPublishedPosts = unstable_cache(
+export const getPublishedPosts = cache(
   async ({ page = 1, pageSize = 12 }: { page?: number; pageSize?: number } = {}): Promise<Paginated<PublicPost>> => {
     const safePage = Math.max(1, Math.floor(page));
     const safeSize = Math.min(50, Math.max(1, Math.floor(pageSize)));
@@ -107,27 +112,19 @@ export const getPublishedPosts = unstable_cache(
       pageCount: Math.max(1, Math.ceil(total / safeSize)),
     };
   },
-  ['public:getPublishedPosts'],
-  { revalidate: POSTS_REVALIDATE_SECONDS, tags: [CACHE_TAGS.posts] },
 );
 
-export async function getPostBySlug(slug: string): Promise<PublicPost | null> {
-  return unstable_cache(
-    async () => {
-      const { data, error } = await createSupabaseAnonClient()
-        .from('posts')
-        .select(POST_SELECT)
-        .eq('slug', slug)
-        .eq('status', 'published')
-        .lte('published_at', nowIso())
-        .maybeSingle();
-      if (error) fail('getPostBySlug', error.message);
-      return data ? toPublicPost(data as unknown as PostRowWithRelations) : null;
-    },
-    ['public:getPostBySlug', slug],
-    { revalidate: POSTS_REVALIDATE_SECONDS, tags: [CACHE_TAGS.posts, CACHE_TAGS.post(slug)] },
-  )();
-}
+export const getPostBySlug = cache(async (slug: string): Promise<PublicPost | null> => {
+  const { data, error } = await createSupabaseAnonClient()
+    .from('posts')
+    .select(POST_SELECT)
+    .eq('slug', slug)
+    .eq('status', 'published')
+    .lte('published_at', nowIso())
+    .maybeSingle();
+  if (error) fail('getPostBySlug', error.message);
+  return data ? toPublicPost(data as unknown as PostRowWithRelations) : null;
+});
 
 /** Card data for /blog, the homepage preview and related posts: no article body. */
 export type PostSummary = Pick<
@@ -144,7 +141,7 @@ type SummaryRow = Omit<PostSummary, 'categories'> & { post_categories: { categor
  * Every live article, newest first (the blog has tens of posts, not thousands; /blog paginates
  * on the client so the page itself stays ISR). Capped at 500 as a safety net.
  */
-export const getPostSummaries = unstable_cache(
+export const getPostSummaries = cache(
   async (): Promise<PostSummary[]> => {
     const { data, error } = await createSupabaseAnonClient()
       .from('posts')
@@ -160,19 +157,15 @@ export const getPostSummaries = unstable_cache(
       categories: post_categories.map((pc) => pc.category).filter((c): c is PostSummary['categories'][number] => c !== null),
     }));
   },
-  ['public:getPostSummaries'],
-  { revalidate: POSTS_REVALIDATE_SECONDS, tags: [CACHE_TAGS.posts] },
 );
 
 /** All categories (for the /blog filter tabs), alphabetical. */
-export const getPublicCategories = unstable_cache(
+export const getPublicCategories = cache(
   async (): Promise<Pick<Category, 'id' | 'name' | 'slug'>[]> => {
     const { data, error } = await createSupabaseAnonClient().from('categories').select('id, name, slug').order('name');
     if (error) fail('getPublicCategories', error.message);
     return data ?? [];
   },
-  ['public:getPublicCategories'],
-  { revalidate: POSTS_REVALIDATE_SECONDS, tags: [CACHE_TAGS.posts] },
 );
 
 // ---------------------------------------------------------------------------
@@ -243,20 +236,15 @@ export async function getCourseBySlug(slug: string): Promise<PublicCourseDetail 
  * resolve_slug_redirect is executable by service_role only (migration 0400), so this server-only
  * read uses the service-role client. The function itself only ever returns a live slug.
  */
-export async function resolveSlugRedirect(entityType: 'post' | 'course', oldSlug: string): Promise<string | null> {
-  return unstable_cache(
-    async () => {
-      const { data, error } = await createSupabaseAdminClient().rpc('resolve_slug_redirect', {
-        p_entity_type: entityType,
-        p_slug: oldSlug,
-      });
-      if (error) fail('resolveSlugRedirect', error.message);
-      return typeof data === 'string' && data !== oldSlug ? data : null;
-    },
-    ['public:resolveSlugRedirect', entityType, oldSlug],
-    { revalidate: POSTS_REVALIDATE_SECONDS, tags: [CACHE_TAGS.redirects] },
-  )();
-}
+export const resolveSlugRedirect = cache(async (entityType: 'post' | 'course', oldSlug: string): Promise<string | null> => {
+  // Runs only when a slug is not live; the resulting page (redirect or 404) is ISR-cached.
+  const { data, error } = await createSupabaseAdminClient().rpc('resolve_slug_redirect', {
+    p_entity_type: entityType,
+    p_slug: oldSlug,
+  });
+  if (error) fail('resolveSlugRedirect', error.message);
+  return typeof data === 'string' && data !== oldSlug ? data : null;
+});
 
 // ---------------------------------------------------------------------------
 // Settings
