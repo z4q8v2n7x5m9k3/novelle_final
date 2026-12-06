@@ -3,6 +3,7 @@ import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import type { Database } from '@/types/database';
 import { getPublicEnv } from '@/lib/env';
+import { hardenCookieOptions } from './cookies';
 
 /**
  * Per-request Supabase client bound to the visitor's auth cookies (Server Components,
@@ -20,11 +21,11 @@ export async function createSupabaseServerClient() {
       setAll(cookiesToSet) {
         try {
           for (const { name, value, options } of cookiesToSet) {
-            cookieStore.set(name, value, options);
+            cookieStore.set(name, value, hardenCookieOptions(options));
           }
         } catch {
-          // Called from a Server Component, where cookies are read-only. Session refresh
-          // is handled by the proxy/middleware added in P2, so this is safe to ignore.
+          // Called from a Server Component, where cookies are read-only. src/proxy.ts refreshes
+          // the session on every /admin and /api/admin request, so this is safe to ignore.
         }
       },
     },
