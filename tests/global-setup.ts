@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { cleanupBlogFixtures } from './e2e/support/blog';
 import { generateSync } from 'otplib';
 import {
   E2E_EMAIL_DOMAIN,
@@ -26,6 +27,7 @@ export default async function globalSetup() {
     return;
   }
   const db = serviceClient();
+  await cleanupBlogFixtures(); // leftovers of an aborted earlier run
   await deleteE2EUsers(db);
 
   const run = crypto.randomBytes(4).toString('hex');

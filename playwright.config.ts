@@ -11,6 +11,9 @@ const width = (w: number, h: number) => ({
   deviceScaleFactor: 1,
 });
 
+// Blog CMS suites change /blog and the home page, so they must not overlap the visual baseline.
+const BLOG_CMS = ['e2e/blog.spec.ts', 'e2e/blog-api.spec.ts', 'e2e/blog-screenshots.spec.ts'];
+
 export default defineConfig({
   testDir: './tests',
   testMatch: ['e2e/**/*.spec.ts', 'visual/**/*.spec.ts'],
@@ -38,9 +41,11 @@ export default defineConfig({
     timezoneId: 'Asia/Dubai',
   },
   projects: [
-    { name: 'w375', use: width(375, 812) },
-    { name: 'w768', use: width(768, 1024) },
-    { name: 'w1440', use: width(1440, 900) },
+    { name: 'w375', use: width(375, 812), testIgnore: BLOG_CMS },
+    { name: 'w768', use: width(768, 1024), testIgnore: BLOG_CMS },
+    { name: 'w1440', use: width(1440, 900), testIgnore: BLOG_CMS },
+    // Publishes and deletes real (throwaway) posts, so it runs after every visual snapshot.
+    { name: 'blog-cms', use: width(1440, 900), testMatch: BLOG_CMS, dependencies: ['w375', 'w768', 'w1440'] },
   ],
   // When TEST_BASE_URL points at a running deployment, don't start a local server.
   webServer: externalBaseURL

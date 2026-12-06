@@ -91,3 +91,21 @@ describeDb('media_usage (M-04 delete guard)', () => {
     expect(none.rowCount).toBe(0);
   });
 });
+
+describeDb('role sync from app_metadata (migration 0700, A-01, A-07)', () => {
+  const roleOf = async (id: string) => (await sql('select role from profiles where id = $1', [id])).rows[0].role;
+
+  it('applies the role once Auth stores app_metadata after the insert', async () => {
+    const id = await createAuthUser({ appMeta: {} }); // as GoTrue: row first, metadata later
+    expect(await roleOf(id)).toBe('content_editor');
+    await sql(`update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"admin"}' where id = $1`, [id]);
+    expect(await roleOf(id)).toBe('admin');
+  });
+
+  it('ignores unknown roles and user_metadata', async () => {
+    const id = await createAuthUser({ appMeta: {} });
+    await sql(`update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"superuser"}' where id = $1`, [id]);
+    await sql(`update auth.users set raw_user_meta_data = '{"role":"admin"}' where id = $1`, [id]);
+    expect(await roleOf(id)).toBe('content_editor');
+  });
+});
