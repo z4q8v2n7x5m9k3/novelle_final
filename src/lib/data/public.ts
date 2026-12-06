@@ -4,6 +4,7 @@ import { unstable_cache } from 'next/cache';
 import type { Tables } from '@/types/database';
 import { createSupabaseAnonClient } from '@/lib/supabase/anon';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { dubaiToday, upcomingBatches } from '@/lib/courses/batches';
 import { SETTINGS_KEYS, isSettingsKey, settingsSchemas, type SettingsValues } from '@/lib/validation/settings';
 
 /**
@@ -16,7 +17,7 @@ import { SETTINGS_KEYS, isSettingsKey, settingsSchemas, type SettingsValues } fr
  *    every page regeneration read the previous regeneration's data, which delayed scheduled posts
  *    by several minutes in production (DECISIONS #65). React cache() dedupes within one render.
  *    Admin writes call revalidatePath / revalidateTag for immediate updates (src/lib/admin/revalidate.ts).
- *  - Courses and settings keep unstable_cache with PUBLIC_REVALIDATE_SECONDS until P4/P6.
+ *  - Course reads follow the same rule since P4. Settings keep unstable_cache until P6.
  */
 export const PUBLIC_REVALIDATE_SECONDS = 300;
 /** Blog pages regenerate at least every 60 s, so a scheduled post is public within about a minute (B-05). */
@@ -76,10 +77,6 @@ function nowIso() {
 }
 
 /** UTC calendar date; batches that have fully ended are hidden publicly (C-04). */
-function todayIso() {
-  return new Date().toISOString().slice(0, 10);
-}
-
 function fail(context: string, message: string): never {
   throw new Error(`[data/public] ${context}: ${message}`);
 }
@@ -172,20 +169,33 @@ export const getPublicCategories = cache(
 // Courses
 // ---------------------------------------------------------------------------
 
-export const getPublishedCourses = unstable_cache(
-  async (): Promise<PublicCourse[]> => {
-    const { data, error } = await createSupabaseAnonClient()
-      .from('courses')
-      .select('*')
-      .eq('status', 'published')
-      .order('sort_order', { ascending: true })
-      .order('title', { ascending: true });
-    if (error) fail('getPublishedCourses', error.message);
-    return data ?? [];
-  },
-  ['public:getPublishedCourses'],
-  { revalidate: PUBLIC_REVALIDATE_SECONDS, tags: [CACHE_TAGS.courses] },
-);
+/**
+ * Published courses in listing order (C-10, C-12). Same single-cache-layer rule as the blog
+ * (DECISIONS #65): no unstable_cache; the ISR pages that call this are the cache, and admin
+ * writes revalidate them (src/lib/admin/revalidate.ts). React cache() dedupes within a render.
+ */
+export const getPublishedCourses = cache(async (): Promise<PublicCourse[]> => {
+  const { data, error } = await createSupabaseAnonClient()
+    .from('courses')
+    .select('*')
+    .eq('status', 'published')
+    .order('sort_order', { ascending: true })
+    .order('title', { ascending: true });
+  if (error) fail('getPublishedCourses', error.message);
+  return data ?? [];
+});
+
+/** Slug + title of every published course, for the enquiry forms' course field (C-08). */
+export const getCourseOptions = cache(async (): Promise<{ slug: string; title: string }[]> => {
+  const { data, error } = await createSupabaseAnonClient()
+    .from('courses')
+    .select('slug, title')
+    .eq('status', 'published')
+    .order('sort_order', { ascending: true })
+    .order('title', { ascending: true });
+  if (error) fail('getCourseOptions', error.message);
+  return data ?? [];
+});
 
 type CourseRowWithRelations = PublicCourse & {
   course_modules: Tables<'course_modules'>[];
@@ -194,38 +204,39 @@ type CourseRowWithRelations = PublicCourse & {
   course_trainers: { position: number; trainer: Trainer | null }[];
 };
 
-export async function getCourseBySlug(slug: string): Promise<PublicCourseDetail | null> {
-  return unstable_cache(
-    async () => {
-      const { data, error } = await createSupabaseAnonClient()
-        .from('courses')
-        .select('*, course_modules(*), course_faqs(*), course_batches(*), course_trainers(position, trainer:trainers(*))')
-        .eq('slug', slug)
-        .eq('status', 'published')
-        .maybeSingle();
-      if (error) fail('getCourseBySlug', error.message);
-      if (!data) return null;
+export const COURSE_DETAIL_SELECT =
+  '*, course_modules(*), course_faqs(*), course_batches(*), course_trainers(position, trainer:trainers(*))' as const;
 
-      const row = data as unknown as CourseRowWithRelations;
-      const today = todayIso();
-      const { course_modules, course_faqs, course_batches, course_trainers, ...course } = row;
-      return {
-        ...course,
-        modules: [...course_modules].sort((a, b) => a.position - b.position),
-        faqs: [...course_faqs].sort((a, b) => a.position - b.position),
-        batches: course_batches
-          .filter((b) => (b.end_date ?? b.start_date) >= today)
-          .sort((a, b) => a.start_date.localeCompare(b.start_date) || a.position - b.position),
-        trainers: course_trainers
-          .filter((ct): ct is { position: number; trainer: Trainer } => ct.trainer !== null)
-          .sort((a, b) => a.position - b.position)
-          .map((ct) => ({ ...ct.trainer, position: ct.position })),
-      };
-    },
-    ['public:getCourseBySlug', slug],
-    { revalidate: PUBLIC_REVALIDATE_SECONDS, tags: [CACHE_TAGS.courses, CACHE_TAGS.course(slug)] },
-  )();
+/**
+ * Orders children by position and keeps only batches that have not ended (Dubai calendar, C-04).
+ * Shared with the staff preview so drafts render exactly like live pages.
+ */
+export function shapeCourseDetail(data: unknown, today: string = dubaiToday()): PublicCourseDetail {
+  const row = data as CourseRowWithRelations;
+  const { course_modules, course_faqs, course_batches, course_trainers, ...course } = row;
+  return {
+    ...course,
+    modules: [...course_modules].sort((a, b) => a.position - b.position),
+    faqs: [...course_faqs].sort((a, b) => a.position - b.position),
+    batches: upcomingBatches(course_batches, today),
+    trainers: course_trainers
+      .filter((ct): ct is { position: number; trainer: Trainer } => ct.trainer !== null)
+      .sort((a, b) => a.position - b.position)
+      .map((ct) => ({ ...ct.trainer, position: ct.position })),
+  };
 }
+
+/** One published course with its modules, FAQs, upcoming batches and trainers (C-01..C-07). */
+export const getCourseBySlug = cache(async (slug: string): Promise<PublicCourseDetail | null> => {
+  const { data, error } = await createSupabaseAnonClient()
+    .from('courses')
+    .select(COURSE_DETAIL_SELECT)
+    .eq('slug', slug)
+    .eq('status', 'published')
+    .maybeSingle();
+  if (error) fail('getCourseBySlug', error.message);
+  return data ? shapeCourseDetail(data) : null;
+});
 
 // ---------------------------------------------------------------------------
 // Redirects (B-14)

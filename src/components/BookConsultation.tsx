@@ -1,6 +1,6 @@
 'use client';
 import React, { useState } from 'react';
-import { COURSE_CATALOGUE } from '@/data/courses';
+import { useCourseOptions } from '@/lib/courses/useCourseOptions';
 
 const WA_URL = 'https://wa.me/971507629543?text=Hello%20Al%20Novelle%2C%20I%20would%20like%20to%20book%20an%20academy%20visit.';
 
@@ -31,6 +31,7 @@ const MailIcon = () => (
 );
 
 export default function BookConsultation() {
+  const courseOptions = useCourseOptions();
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
@@ -218,8 +219,8 @@ export default function BookConsultation() {
                       style={{ ...inputStyle, cursor: 'pointer' }}
                     >
                       <option value="">Select a programme</option>
-                      {COURSE_CATALOGUE.map(c => (
-                        <option key={c.id} value={c.title}>{c.title}</option>
+                      {courseOptions.map(c => (
+                        <option key={c.slug} value={c.title}>{c.title}</option>
                       ))}
                     </select>
                   </div>

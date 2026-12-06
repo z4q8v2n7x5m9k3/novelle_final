@@ -2,7 +2,8 @@
 import React, { useRef } from 'react';
 import Link from 'next/link';
 
-interface CourseTrack {
+/** One card in the strip: the first published courses in listing order (C-12). */
+export interface CourseTrack {
   id: string;
   badge: string;
   title: string;
@@ -10,38 +11,7 @@ interface CourseTrack {
   image: string;
 }
 
-const tracks: CourseTrack[] = [
-  {
-    id: 'facial-skin-care-treatments',
-    badge: 'CIBTAC Core · Abu Dhabi',
-    title: 'Facial Skin Care & Clinical Analysis',
-    meta: 'Supervised Workstations',
-    image: '/academy-images/training-consultation.png'
-  },
-  {
-    id: 'laser-therapies',
-    badge: 'Device Track · Abu Dhabi',
-    title: 'Laser & Aesthetic Light Therapies',
-    meta: 'Hands-on Device Suites',
-    image: '/academy-images/laser-device-training.png'
-  },
-  {
-    id: 'chemical-peels-science',
-    badge: 'Clinical Science · Abu Dhabi',
-    title: 'Chemical Peels & Barrier Repair',
-    meta: 'Dermatological Protocols',
-    image: '/academy-images/academy-approach-session.png'
-  },
-  {
-    id: 'beauty-therapy',
-    badge: 'Flagship Diploma · Abu Dhabi',
-    title: 'Diploma in Beauty Therapy (CIBTAC)',
-    meta: 'Face, Body & Massage',
-    image: '/about/professional-learning-session.jpeg'
-  }
-];
-
-export default function HomeCoursesStrip() {
+export default function HomeCoursesStrip({ tracks = [] }: { tracks?: CourseTrack[] }) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const scrollLeft = () => {
@@ -254,7 +224,7 @@ export default function HomeCoursesStrip() {
             {tracks.map((t) => (
               <Link
                 key={t.id}
-                href={`/courses#${t.id}`}
+                href={`/courses/${t.id}`}
                 style={{
                   flex: '0 0 250px',
                   height: '370px',

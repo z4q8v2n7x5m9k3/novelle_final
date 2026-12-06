@@ -1,9 +1,9 @@
 import { MetadataRoute } from 'next';
-import { getPostSummaries } from '@/lib/data/public';
+import { getPostSummaries, getPublishedCourses } from '@/lib/data/public';
 
 /**
- * Static pages plus every live, indexable article with lastmod from updated_at (S-04, blog part;
- * courses join in P4). Drafts, scheduled and noindex posts are excluded. Revalidates every 60 s
+ * Static pages plus every live, indexable article and course with lastmod from updated_at (S-04).
+ * Drafts, scheduled and noindex items are excluded. Revalidates every 60 s
  * so new and scheduled posts appear without a redeploy (B-05).
  */
 export const revalidate = 60;
@@ -19,9 +19,20 @@ async function postEntries(baseUrl: string): Promise<MetadataRoute.Sitemap> {
   }
 }
 
+async function courseEntries(baseUrl: string): Promise<MetadataRoute.Sitemap> {
+  try {
+    const courses = await getPublishedCourses();
+    return courses
+      .filter((c) => c.robots_index !== false)
+      .map((c) => ({ url: `${baseUrl}/courses/${c.slug}`, lastModified: new Date(c.updated_at), changeFrequency: 'weekly' as const, priority: 0.8 }));
+  } catch {
+    return []; // Database unreachable: still serve the static pages.
+  }
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://novelle.ae';
-  const posts = await postEntries(baseUrl);
+  const [posts, courses] = await Promise.all([postEntries(baseUrl), courseEntries(baseUrl)]);
   return [
     {
       url: baseUrl,
@@ -59,6 +70,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'weekly',
       priority: 0.85,
     },
+    ...courses,
     ...posts,
   ];
 }

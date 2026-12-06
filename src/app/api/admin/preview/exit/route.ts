@@ -5,11 +5,13 @@ import { requireRole } from '@/lib/auth/session';
 import { STAFF } from '@/lib/auth/roles';
 import { SLUG_PATTERN } from '@/lib/validation/common';
 
-/** Leaves preview mode and returns to the public article (or the blog list). Staff only. */
+/** Leaves preview mode and returns to the public article or course (or the admin list). Staff only. */
 export async function GET(req: NextRequest) {
   const auth = await requireRole(STAFF);
   if (!auth.ok) return auth.response;
   (await draftMode()).disable();
   const slug = req.nextUrl.searchParams.get('slug') ?? '';
-  redirect(SLUG_PATTERN.test(slug) ? `/blog/${slug}` : '/admin/blog');
+  const course = req.nextUrl.searchParams.get('type') === 'course';
+  if (!SLUG_PATTERN.test(slug)) redirect(course ? '/admin/courses' : '/admin/blog');
+  redirect(course ? `/courses/${slug}` : `/blog/${slug}`);
 }

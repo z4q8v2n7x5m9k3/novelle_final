@@ -1,11 +1,12 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { COURSE_CATALOGUE } from '@/data/courses';
 
 const WA_URL = 'https://wa.me/971507629543?text=Hello%20Al%20Novelle%20Academy%2C%20I%20would%20like%20to%20know%20more%20about%20your%20courses.';
 
-export default function Hero({ content }: { content?: any }) {
+export type HeroCourse = { slug: string; title: string; pill_label: string | null; hero_image_url: string | null };
+
+export default function Hero({ content, courses = [] }: { content?: any; courses?: HeroCourse[] }) {
   const [scrollY, setScrollY] = useState(0);
 
   useEffect(() => {
@@ -17,7 +18,7 @@ export default function Hero({ content }: { content?: any }) {
   }, []);
 
   // Display the approved catalogue courses in the orbital presentation (16 items)
-  const heroCourses = COURSE_CATALOGUE.slice(0, 16);
+  const heroCourses = courses.slice(0, 16); // published courses in listing order (C-12)
 
   return (
     <section className="framer-1bf1z5p-wrapper" style={{
@@ -513,17 +514,17 @@ export default function Hero({ content }: { content?: any }) {
         {/* RADIAL SPINNING TREATMENT PILLS CAROUSEL */}
         <div className="hero-carousel-wrapper">
           <div className="hero-carousel-spin">
-            {heroCourses.map((cat, idx) => {
+            {heroCourses.map((cat: HeroCourse, idx: number) => {
               const angle = idx * (360 / heroCourses.length);
               return (
                 <div 
-                  key={cat.id} 
+                  key={cat.slug} 
                   className="hero-orbit-item"
                   style={{ transform: `rotate(${angle}deg)` } as React.CSSProperties}
                 >
-                  <Link href={`/courses#${cat.id}`} className="hero-treatment-pill" aria-label={`Explore ${cat.title}`}>
-                    <img src={cat.image} alt={cat.title} className="hero-pill-img" />
-                    <span className="hero-pill-text">{cat.pillLabel}</span>
+                  <Link href={`/courses/${cat.slug}`} className="hero-treatment-pill" aria-label={`Explore ${cat.title}`}>
+                    <img src={cat.hero_image_url ?? ''} alt={cat.title} className="hero-pill-img" />
+                    <span className="hero-pill-text">{cat.pill_label}</span>
                   </Link>
                 </div>
               );

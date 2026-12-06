@@ -4,7 +4,7 @@ import Navigation from '@/components/Navigation';
 import BookConsultation from '@/components/BookConsultation';
 import Footer from '@/components/Footer';
 import WhatsAppButton from '@/components/WhatsAppButton';
-import { COURSE_CATALOGUE } from '@/data/courses';
+import { useCourseOptions, usePreselectCourse } from '@/lib/courses/useCourseOptions';
 
 const WA_URL = 'https://wa.me/971507629543?text=Hello%20Al%20Novelle%2C%20I%20would%20like%20to%20know%20more%20about%20your%20courses.';
 
@@ -20,6 +20,9 @@ export default function ContactPage() {
   });
   const [isPending, setIsPending] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  // C-08: course list from the database; /contact?course=<slug> pre-selects that course.
+  const courseOptions = useCourseOptions();
+  usePreselectCourse(courseOptions, (title) => setFormData(prev => (prev.course ? prev : { ...prev, course: title })), 'enquiry-form');
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value, type } = e.target;
@@ -298,7 +301,7 @@ export default function ContactPage() {
                     </p>
                   </div>
 
-                  <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                  <form id="enquiry-form" onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px', scrollMarginTop: '140px' }}>
                     <div className="form-double-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                         <label style={labelStyle}>Full Name*</label>
@@ -320,8 +323,8 @@ export default function ContactPage() {
                         <div style={{ position: 'relative', width: '100%' }}>
                           <select name="course" required value={formData.course} onChange={handleChange} className="admissions-input" style={{ ...inputStyle, appearance: 'none', cursor: 'pointer' }}>
                             <option value="" disabled>Select a course</option>
-                            {COURSE_CATALOGUE.map(c => (
-                              <option key={c.id} value={c.title}>{c.title}</option>
+                            {courseOptions.map(c => (
+                              <option key={c.slug} value={c.title}>{c.title}</option>
                             ))}
                             <option value="General Enquiry / Multiple Courses">General Enquiry / Multiple Courses</option>
                           </select>

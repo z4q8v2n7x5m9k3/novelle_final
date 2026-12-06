@@ -15,7 +15,7 @@ import FAQs from '@/components/FAQs';
 import BookConsultation from '@/components/BookConsultation';
 import Footer from '@/components/Footer';
 import WhatsAppButton from '@/components/WhatsAppButton';
-import { getPostSummaries } from '@/lib/data/public';
+import { getPostSummaries, getPublishedCourses } from '@/lib/data/public';
 import { toCard } from '@/lib/blog/public-view';
 
 export const metadata: Metadata = {
@@ -37,8 +37,25 @@ async function latestPosts() {
   }
 }
 
+/** Published courses for the hero pills and the courses strip (C-12). */
+async function homeCourses() {
+  try {
+    return await getPublishedCourses();
+  } catch {
+    return []; // Database unreachable: the hero and strip render without course items.
+  }
+}
+
 export default async function Home() {
-  const posts = await latestPosts();
+  const [posts, courses] = await Promise.all([latestPosts(), homeCourses()]);
+  const heroCourses = courses.map((c) => ({ slug: c.slug, title: c.title, pill_label: c.pill_label, hero_image_url: c.hero_image_url }));
+  const tracks = courses.slice(0, 4).map((c) => ({
+    id: c.slug,
+    badge: `${c.pill_label || c.category || 'Programme'} · Abu Dhabi`,
+    title: c.title,
+    meta: c.duration || c.badge || '',
+    image: c.hero_image_url || '/academy-images/training-consultation.png',
+  }));
   const contentPath = path.join(process.cwd(), 'src', 'content.json');
   let content = { homepage: null };
   try {
@@ -64,14 +81,14 @@ export default async function Home() {
     <main>
       <Navigation />
       
-      {/* Hero — 16 approved courses in orbital carousel with direct hash links & functional CTAs */}
-      <Hero content={homepageContent.hero} />
+      {/* Hero — published courses (max 16) in the orbital carousel, each linking to its course page */}
+      <Hero content={homepageContent.hero} courses={heroCourses} />
 
       {/* About the Academy / We deliver... + Numbers + Media Card (Image 2 Inspiration) */}
       <BigStatement content={homepageContent.bigStatement} />
 
       {/* Discover Our Signature Aesthetic Tracks (Image 3 Inspiration) */}
-      <HomeCoursesStrip />
+      <HomeCoursesStrip tracks={tracks} />
 
       {/* Clinical Leadership, One Academy — Specialists Switcher (Image 5 Inspiration) */}
       <FoundersSection />

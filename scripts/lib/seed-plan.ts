@@ -4,7 +4,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { COURSE_CATALOGUE } from '../../src/data/courses';
+import { COURSE_CATALOGUE } from '../seed-data/courses';
 import { sanitizeHtml } from '../../src/lib/sanitize';
 import {
   authorInputSchema,
