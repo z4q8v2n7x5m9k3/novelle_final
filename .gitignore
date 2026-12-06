@@ -45,3 +45,12 @@ next-env.d.ts
 /compare 1/
 /compare 1
 compare 1/
+
+# test artifacts
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# local env (explicit; also covered by .env*)
+.env.local
