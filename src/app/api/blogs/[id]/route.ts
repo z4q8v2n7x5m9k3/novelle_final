@@ -1,6 +1,9 @@
+// LEGACY: replaced in P3
+// Legacy file-based blog API kept until P3. GET stays public (public blog pages); PUT/DELETE require a staff session.
 import { NextRequest, NextResponse } from 'next/server';
 import { deleteBlog, getBlog, updateBlog } from '@/lib/blog-store';
-import { isAdminRequest } from '@/lib/admin-auth';
+import { requireRole } from '@/lib/auth/session';
+import { STAFF } from '@/lib/auth/roles';
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -16,9 +19,8 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
 }
 
 export async function PUT(req: NextRequest, { params }: RouteContext) {
-  if (!isAdminRequest(req)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireRole(STAFF);
+  if (!auth.ok) return auth.response;
 
   try {
     const { id } = await params;
@@ -31,9 +33,8 @@ export async function PUT(req: NextRequest, { params }: RouteContext) {
 }
 
 export async function DELETE(req: NextRequest, { params }: RouteContext) {
-  if (!isAdminRequest(req)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireRole(STAFF);
+  if (!auth.ok) return auth.response;
 
   try {
     const { id } = await params;

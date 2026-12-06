@@ -1,11 +1,13 @@
+// LEGACY: replaced in P3
+// Legacy filesystem upload kept until the media pipeline (P3). Staff session required.
 import { NextRequest, NextResponse } from 'next/server';
-import { isAdminRequest } from '@/lib/admin-auth';
+import { requireRole } from '@/lib/auth/session';
+import { STAFF } from '@/lib/auth/roles';
 import { uploadImage } from '@/lib/blog-store';
 
 export async function POST(req: NextRequest) {
-  if (!isAdminRequest(req)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireRole(STAFF);
+  if (!auth.ok) return auth.response;
 
   try {
     const formData = await req.formData();

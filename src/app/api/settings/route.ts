@@ -1,7 +1,10 @@
+// LEGACY: replaced in P3
+// Legacy content.json settings API kept until site settings move to Supabase. Admin session required.
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
-import { isAdminRequest } from '@/lib/admin-auth';
+import { requireRole } from '@/lib/auth/session';
+import { ADMIN_ONLY } from '@/lib/auth/roles';
 
 const CONFIG_PATH = path.join(process.cwd(), 'src', 'content.json');
 
@@ -43,13 +46,15 @@ function writeConfig(config: Record<string, unknown>) {
 }
 
 export async function GET() {
+  // Only the old admin read this; no public page does.
+  const auth = await requireRole(ADMIN_ONLY);
+  if (!auth.ok) return auth.response;
   return NextResponse.json(readConfig());
 }
 
 export async function POST(req: NextRequest) {
-  if (!isAdminRequest(req)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireRole(ADMIN_ONLY);
+  if (!auth.ok) return auth.response;
 
   const config = readConfig();
   const updatedConfig = {

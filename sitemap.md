@@ -150,11 +150,8 @@ For medical spa / clinic clients looking for services.
 
 ---
 
-## 7. Dynamic Admin CMS Portal (`/admin`)
-An isolated administration dashboard guarded by a passcode gate.
+## 7. Admin (`/admin`)
+Staff-only admin area secured by Supabase Auth (email and password, optional two-step verification, roles `admin` and `content_editor`). See `docs/ADMIN_GUIDE.md`.
 
-- **Passcode Gate URL**: `http://localhost:3000/admin` (Passcode: `novelle2026`)
-- **Dashboard Tabs**:
-  1. **Blog Posts**: Create, edit, and publish dynamic articles.
-  2. **General Settings**: Adjust brand name, global email, telephone numbers, and addresses.
-  3. **Homepage Content**: Real-time content editor to change Hero elements, Statement images, and Academy Approach assets instantly without rebuilding code.
+- **Sign in**: `/admin/login` (accounts are created by an admin; there is no public sign-up)
+- **Modules**: Dashboard, Blog, Courses, Media, Authors & Trainers, Categories & Tags, SEO Settings, Site Settings, Users (admins only), Account
