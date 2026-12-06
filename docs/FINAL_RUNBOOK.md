@@ -48,40 +48,78 @@ The DB tests run without Docker (embedded Postgres). Installing Docker additiona
    ```
 
 ## 3. Supabase cloud project
-1. Create a project at https://supabase.com/dashboard. Choose the region closest to the UAE (e.g. Mumbai `ap-south-1` or Frankfurt `eu-central-1`) and save the database password in your password manager.
-2. In **Project Settings → API**, copy the Project URL, the `anon` key and the `service_role` key into `.env.local` as `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`.
-3. Log the CLI in (this opens a browser):
-   ```bash
-   npx supabase login
-   ```
-4. Link this repo to the project. The project ref is the `xxxx` in `https://xxxx.supabase.co`. The CLI asks for the database password.
-   ```bash
-   npx supabase link --project-ref YOUR_PROJECT_REF
-   ```
-5. Preview, then apply, the migrations:
-   ```bash
-   npx supabase db push --dry-run
-   ```
-   ```bash
-   npx supabase db push
-   ```
-6. Seed the existing content (4 posts, the course catalogue as drafts, trainers, settings). This uses the service-role key from `.env.local`, is safe to re-run, and never overwrites edits.
+**Status (P2):** project `al-novelle` (ref `apabrtqzwtwzkdttqaiq`, region `ap-south-1`) exists. All migrations in `supabase/migrations/` are applied, the content is seeded, and the security advisor reports 0 findings. `.env.local` already holds the project URL and anon key.
+
+Owner steps still needed:
+1. In the dashboard, open **Project Settings → API Keys** and copy the `service_role` key (legacy tab) or a new **Secret** key. Paste it into `.env.local` as `SUPABASE_SERVICE_ROLE_KEY=`. Never commit it, and never paste it into chat or a ticket.
+2. Check the key works. This inserts nothing because the data is already there:
    ```bash
    npm run db:seed
    ```
-7. Regenerate types against the linked project and commit the result if it differs:
+3. To apply future migrations from your machine, log the CLI in and link the repo. The CLI asks for the database password; reset it under **Project Settings → Database** if you don't have it.
+   ```bash
+   npx supabase login
+   ```
+   ```bash
+   npx supabase link --project-ref apabrtqzwtwzkdttqaiq
+   ```
+   ```bash
+   npx supabase db push --dry-run
+   ```
+   The dry run must report that the remote database is up to date. The migration history already matches the files (DECISIONS #25).
+4. Regenerate types after any schema change and commit the result if it differs:
    ```bash
    npx supabase gen types typescript --linked > src/types/database.ts
    ```
-8. Check in the dashboard:
+5. Check in the dashboard:
    - **Storage:** bucket `media` exists, is public, has an 8 MB limit and accepts `image/webp` only. Do **not** add any policies to it.
    - **Database → Tables:** all 16 tables show "RLS enabled".
-9. Auth settings (dashboard → **Authentication**):
-   1. **Sign In / Providers → Email:** turn **off** "Allow new users to sign up" (A-01).
-   2. **Multi-Factor:** enable **TOTP** (Authenticator app), both enrolment and verification (A-05).
-   3. **URL Configuration:** set the Site URL and Redirect URLs. _Exact values added in P2._
-   4. **SMTP:** set a custom SMTP sender for password-reset emails. _Added in P2/P5._
-10. Publish the approved courses from the admin once P4 is live. Only 16 can be published; the database enforces this.
+   - **Advisors → Security Advisor:** no findings.
+6. Without a service-role key, you can seed from the SQL editor: run the command below, then paste the output into **SQL Editor** and run it. It only inserts missing rows.
+   ```bash
+   npm run db:seed:sql
+   ```
+7. Auth settings: see §3a.
+8. Publish the approved courses from the admin once P4 is live. Only 16 can be published; the database enforces this.
+
+## 3a. Supabase Auth settings (A-01 to A-05)
+The Supabase MCP cannot change Auth settings, so these are dashboard steps. Open https://supabase.com/dashboard/project/apabrtqzwtwzkdttqaiq and go to **Authentication**. `supabase/config.jsonc` holds the same values for the local stack.
+
+1. **Sign In / Providers → User Signups:** turn **off** "Allow new users to sign up". Staff accounts are created only with `npm run admin:create` (§4). Leave "Confirm email" **on**.
+2. **Sign In / Providers → Email:**
+   - "Secure password change": **on**.
+   - "Minimum password length": `10`.
+   - "Password requirements": **Letters and digits**.
+3. **Multi-Factor:** set "TOTP (App Authenticator)" to **Enabled** (enrol and verify). Leave Phone off.
+4. **URL Configuration:**
+   - **Site URL:** the value of `NEXT_PUBLIC_SITE_URL` for the environment the project serves. Use `https://novelle.ae` once production is live. Until then use `http://localhost:3100`.
+   - **Redirect URLs:** add each of these:
+     ```
+     http://localhost:3100/**
+     https://novelle.ae/**
+     https://www.novelle.ae/**
+     https://*-YOUR_VERCEL_TEAM_SLUG.vercel.app/**
+     ```
+     Replace `YOUR_VERCEL_TEAM_SLUG` with the team slug shown in your Vercel preview URLs (P6). The wildcard covers every preview deployment.
+5. **Emails → SMTP Settings:** turn on "Enable custom SMTP". The default Supabase sender is limited to a few emails an hour and is not branded. Fill in:
+   | Field | Value |
+   |---|---|
+   | Sender email | `website@novelle.ae` (the domain must be verified in Resend, §5) |
+   | Sender name | `Al Novelle` |
+   | Host | `smtp.resend.com` |
+   | Port | `465` |
+   | Username | `resend` |
+   | Password | a Resend API key with "Sending access" (create it in Resend → API Keys; never commit it) |
+
+   Then go to **Rate Limits** and raise "Rate limit for sending emails" to `30` per hour.
+6. **Emails → Templates:** for each template below, paste the subject and the HTML from the repo file:
+   | Template | Subject | Body file |
+   |---|---|---|
+   | Invite user | `You have been invited to the Al Novelle admin` | `supabase/templates/invite.html` |
+   | Reset password | `Reset your Al Novelle admin password` | `supabase/templates/recovery.html` |
+
+   Both links point to `/admin/auth/confirm` (token-hash flow), so they work on any domain in the redirect list.
+7. Check the result: on `/admin/forgot-password`, request a reset for your own account. The email should come from `website@novelle.ae`, carry the Al Novelle design, and open `/admin/reset-password`.
 
 ## 4. Admin accounts (filled in during P2)
 1. _Create the three staff accounts and assign roles: added in P2._
