@@ -40,6 +40,10 @@ export default async function globalSetup() {
       user_metadata: { full_name: `E2E ${label}` },
     });
     if (error || !data.user) throw new Error(`createUser(${label}) failed: ${error?.message}`);
+    // The profile trigger may run before Auth stores app_metadata, so set the role explicitly,
+    // exactly as admin:create and the Users page do (DECISIONS #45).
+    const { error: roleError } = await db.from('profiles').update({ role, full_name: `E2E ${label}` }).eq('id', data.user.id);
+    if (roleError) throw new Error(`set role (${label}) failed: ${roleError.message}`);
     return { id: data.user.id, email, password: pw, role };
   };
 

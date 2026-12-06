@@ -157,8 +157,13 @@ test.describe('with test accounts', () => {
   test('admin sees the users list', async ({ page }) => {
     const { admin, editor } = users();
     await signIn(page, admin);
+    await expect(page).toHaveURL(/\/admin$/);
     await page.goto('/admin/users');
-    await expect(page.getByRole('cell', { name: new RegExp(editor.email) })).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Staff accounts' }).getByText(editor.email, { exact: true })).toBeVisible();
+
+    // Two-step column reflects the MFA test account's verified factor.
+    const mfaRow = page.getByRole('table', { name: 'Staff accounts' }).locator('tbody tr').filter({ hasText: users().mfa.email });
+    await expect(mfaRow.getByText('On', { exact: true })).toBeVisible();
   });
 
   test('MFA: aal1 session is refused until the TOTP code is entered', async ({ page }) => {
@@ -227,6 +232,8 @@ test.describe('admin screenshots', () => {
     await page.screenshot({ path: path.join(dir, 'admin-dashboard.png'), fullPage: true });
     await page.goto('/admin/users');
     await expect(page.getByRole('heading', { name: 'Users', level: 1 })).toBeVisible();
-    await page.screenshot({ path: path.join(dir, 'admin-users.png'), fullPage: true });
+    // Mask every real (non-test) account so no personal email ends up in the repo.
+    const realRows = page.getByRole('table', { name: 'Staff accounts' }).locator('tbody tr').filter({ hasNotText: 'novelle-e2e-' });
+    await page.screenshot({ path: path.join(dir, 'admin-users.png'), fullPage: true, mask: [realRows], maskColor: '#f3e9dc' });
   });
 });
