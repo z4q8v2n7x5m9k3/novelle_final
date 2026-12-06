@@ -1,67 +1,26 @@
 'use client';
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 
-type Blog = {
+/**
+ * Homepage "Academy Insights" (B-13): the three newest live articles, passed in by the server
+ * page (src/app/page.tsx) from Supabase. Markup unchanged from the pre-CMS component.
+ */
+export type BlogPreviewItem = {
   id: string;
   slug: string;
   title: string;
   category: string;
   excerpt: string;
   coverImage: string;
+  coverAlt: string;
   date: string;
   readTime: string;
-  published: boolean;
 };
 
-const fallbackBlogs: Blog[] = [
-  {
-    id: "1",
-    slug: "understanding-laser-hair-removal-safety-skin-types",
-    title: "Understanding Laser Hair Removal: Safety, Skin Types & Protocols",
-    category: "Laser Therapy",
-    excerpt: "A comprehensive guide to how modern laser technology works, Fitzpatrick skin classification, and clinical safety protocols.",
-    coverImage: "/academy-images/laser-device-training.png",
-    date: "May 2025",
-    readTime: "6 min read",
-    published: true
-  },
-  {
-    id: "2",
-    slug: "skin-science-foundations-for-aesthetic-practice",
-    title: "Skin Science Foundations Every Aesthetic Practitioner Should Know",
-    category: "Skin Science",
-    excerpt: "A practical overview of barrier function, cellular skin analysis, and evidence-led consultation planning.",
-    coverImage: "/academy-images/training-consultation.png",
-    date: "Apr 2025",
-    readTime: "4 min read",
-    published: true
-  },
-  {
-    id: "3",
-    slug: "why-structured-training-opens-doors-globally",
-    title: "Why Structured Professional Training Opens Doors in the UAE",
-    category: "Career Guidance",
-    excerpt: "Discover how recognized CIBTAC qualifications and supervised workstation experience position practitioners for long-term success.",
-    coverImage: "/academy-images/al-novelle-training-centre-interior.png",
-    date: "May 2025",
-    readTime: "5 min read",
-    published: true
-  }
-];
-
-export default function BlogPreview() {
-  const [blogs, setBlogs] = useState<Blog[]>(fallbackBlogs);
-
-  useEffect(() => {
-    fetch('/api/blogs')
-      .then((res) => res.json())
-      .then((data: Blog[]) => {
-        const filtered = data.filter((b) => b.published).slice(0, 3);
-        if (filtered.length > 0) setBlogs(filtered);
-      })
-      .catch(() => {});
-  }, []);
+export default function BlogPreview({ blogs }: { blogs: BlogPreviewItem[] }) {
+  if (blogs.length === 0) return null;
 
   return (
     <section 
@@ -170,10 +129,12 @@ export default function BlogPreview() {
             >
               {/* Photo */}
               <div style={{ position: 'relative', height: '210px', background: '#F5EFE6', overflow: 'hidden' }}>
-                <img 
-                  src={blog.coverImage || '/academy-images/laser-device-training.png'} 
-                  alt={blog.title}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                <Image
+                  src={blog.coverImage || '/academy-images/laser-device-training.png'}
+                  alt={blog.coverAlt}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 400px"
+                  style={{ objectFit: 'cover' }}
                 />
                 
                 {/* Category Pill Tag */}

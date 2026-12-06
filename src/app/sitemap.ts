@@ -1,7 +1,27 @@
 import { MetadataRoute } from 'next';
+import { getPostSummaries } from '@/lib/data/public';
 
-export default function sitemap(): MetadataRoute.Sitemap {
+/**
+ * Static pages plus every live, indexable article with lastmod from updated_at (S-04, blog part;
+ * courses join in P4). Drafts, scheduled and noindex posts are excluded. Revalidates every 60 s
+ * so new and scheduled posts appear without a redeploy (B-05).
+ */
+export const revalidate = 60;
+
+async function postEntries(baseUrl: string): Promise<MetadataRoute.Sitemap> {
+  try {
+    const posts = await getPostSummaries();
+    return posts
+      .filter((p) => p.robots_index !== false)
+      .map((p) => ({ url: `${baseUrl}/blog/${p.slug}`, lastModified: new Date(p.updated_at), changeFrequency: 'monthly' as const, priority: 0.7 }));
+  } catch {
+    return []; // Database unreachable: still serve the static pages.
+  }
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://novelle.ae';
+  const posts = await postEntries(baseUrl);
   return [
     {
       url: baseUrl,
@@ -39,5 +59,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'weekly',
       priority: 0.85,
     },
+    ...posts,
   ];
 }

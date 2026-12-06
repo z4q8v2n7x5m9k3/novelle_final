@@ -136,6 +136,8 @@ function readJson<T>(rel: string): T {
   return JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf-8')) as T;
 }
 
+const LEGACY_EXTRA_CATEGORIES = ['Beauty Education'];
+
 export function buildSeedPlan(): SeedPlan {
   const blogs = readJson<LegacyBlog[]>('data/blogs.json');
   const content = readJson<ContentJson>('src/content.json');
@@ -148,6 +150,12 @@ export function buildSeedPlan(): SeedPlan {
     authors.set(a.slug, { slug: a.slug, name: a.name, bio: a.bio, photo_url: a.photo_url, photo_alt: a.photo_alt });
     const c = categoryInputSchema.parse({ name: b.category, slug: slugify(b.category) });
     categories.set(c.slug, c);
+  }
+  // The pre-CMS /blog page also offered a "Beauty Education" filter tab with no posts yet; the
+  // tabs now come from the categories table, so it is seeded to keep the page identical (B-13).
+  for (const name of LEGACY_EXTRA_CATEGORIES) {
+    const c = categoryInputSchema.parse({ name, slug: slugify(name) });
+    if (!categories.has(c.slug)) categories.set(c.slug, c);
   }
 
   const posts: SeedPost[] = blogs.map((b) => {

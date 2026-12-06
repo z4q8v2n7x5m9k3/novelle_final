@@ -9,11 +9,13 @@ import { SETTINGS_KEYS, isSettingsKey, settingsSchemas, type SettingsValues } fr
  * Cached reads for public pages. Every query runs with the anon key, so RLS guarantees only
  * live content is returned; the explicit status/date filters are a second guard.
  *
- * Freshness: entries revalidate at most every PUBLIC_REVALIDATE_SECONDS, so a scheduled post
- * goes live without a redeploy (B-05, S-04). Admin writes (P3/P4) call
- * revalidateTag(CACHE_TAGS.x, 'max') for immediate updates.
+ * Freshness: blog entries revalidate every POSTS_REVALIDATE_SECONDS (60 s), so a scheduled post
+ * goes live without a redeploy (B-05, S-04); other entries every PUBLIC_REVALIDATE_SECONDS. Admin
+ * writes call revalidateTag(tag, { expire: 0 }) for immediate updates (src/lib/admin/revalidate.ts).
  */
 export const PUBLIC_REVALIDATE_SECONDS = 300;
+/** Blog data refreshes at least every 60 s, so a scheduled post is public within a minute (B-05). */
+export const POSTS_REVALIDATE_SECONDS = 60;
 
 export const CACHE_TAGS = {
   posts: 'posts',
@@ -106,7 +108,7 @@ export const getPublishedPosts = unstable_cache(
     };
   },
   ['public:getPublishedPosts'],
-  { revalidate: PUBLIC_REVALIDATE_SECONDS, tags: [CACHE_TAGS.posts] },
+  { revalidate: POSTS_REVALIDATE_SECONDS, tags: [CACHE_TAGS.posts] },
 );
 
 export async function getPostBySlug(slug: string): Promise<PublicPost | null> {
@@ -123,9 +125,55 @@ export async function getPostBySlug(slug: string): Promise<PublicPost | null> {
       return data ? toPublicPost(data as unknown as PostRowWithRelations) : null;
     },
     ['public:getPostBySlug', slug],
-    { revalidate: PUBLIC_REVALIDATE_SECONDS, tags: [CACHE_TAGS.posts, CACHE_TAGS.post(slug)] },
+    { revalidate: POSTS_REVALIDATE_SECONDS, tags: [CACHE_TAGS.posts, CACHE_TAGS.post(slug)] },
   )();
 }
+
+/** Card data for /blog, the homepage preview and related posts: no article body. */
+export type PostSummary = Pick<
+  Tables<'posts'>,
+  'id' | 'slug' | 'title' | 'excerpt' | 'featured_image_url' | 'featured_image_alt' | 'published_at' | 'updated_at' | 'read_time' | 'robots_index'
+> & { author: Pick<Author, 'id' | 'name'> | null; categories: Pick<Category, 'id' | 'name' | 'slug'>[] };
+
+const SUMMARY_SELECT =
+  'id, slug, title, excerpt, featured_image_url, featured_image_alt, published_at, updated_at, read_time, robots_index, author:authors(id, name), post_categories(category:categories(id, name, slug))' as const;
+
+type SummaryRow = Omit<PostSummary, 'categories'> & { post_categories: { category: PostSummary['categories'][number] | null }[] };
+
+/**
+ * Every live article, newest first (the blog has tens of posts, not thousands; /blog paginates
+ * on the client so the page itself stays ISR). Capped at 500 as a safety net.
+ */
+export const getPostSummaries = unstable_cache(
+  async (): Promise<PostSummary[]> => {
+    const { data, error } = await createSupabaseAnonClient()
+      .from('posts')
+      .select(SUMMARY_SELECT)
+      .eq('status', 'published')
+      .lte('published_at', nowIso())
+      .order('published_at', { ascending: false })
+      .order('id')
+      .limit(500);
+    if (error) fail('getPostSummaries', error.message);
+    return ((data ?? []) as unknown as SummaryRow[]).map(({ post_categories, ...post }) => ({
+      ...post,
+      categories: post_categories.map((pc) => pc.category).filter((c): c is PostSummary['categories'][number] => c !== null),
+    }));
+  },
+  ['public:getPostSummaries'],
+  { revalidate: POSTS_REVALIDATE_SECONDS, tags: [CACHE_TAGS.posts] },
+);
+
+/** All categories (for the /blog filter tabs), alphabetical. */
+export const getPublicCategories = unstable_cache(
+  async (): Promise<Pick<Category, 'id' | 'name' | 'slug'>[]> => {
+    const { data, error } = await createSupabaseAnonClient().from('categories').select('id, name, slug').order('name');
+    if (error) fail('getPublicCategories', error.message);
+    return data ?? [];
+  },
+  ['public:getPublicCategories'],
+  { revalidate: POSTS_REVALIDATE_SECONDS, tags: [CACHE_TAGS.posts] },
+);
 
 // ---------------------------------------------------------------------------
 // Courses
@@ -206,7 +254,7 @@ export async function resolveSlugRedirect(entityType: 'post' | 'course', oldSlug
       return typeof data === 'string' && data !== oldSlug ? data : null;
     },
     ['public:resolveSlugRedirect', entityType, oldSlug],
-    { revalidate: PUBLIC_REVALIDATE_SECONDS, tags: [CACHE_TAGS.redirects] },
+    { revalidate: POSTS_REVALIDATE_SECONDS, tags: [CACHE_TAGS.redirects] },
   )();
 }
 

@@ -15,6 +15,8 @@ import FAQs from '@/components/FAQs';
 import BookConsultation from '@/components/BookConsultation';
 import Footer from '@/components/Footer';
 import WhatsAppButton from '@/components/WhatsAppButton';
+import { getPostSummaries } from '@/lib/data/public';
+import { toCard } from '@/lib/blog/public-view';
 
 export const metadata: Metadata = {
   title: 'Al Novelle | Aesthetic Training Academy in Abu Dhabi',
@@ -24,7 +26,19 @@ export const metadata: Metadata = {
   },
 };
 
-export default function Home() {
+/** The homepage blog preview reads live posts, so the page revalidates with the blog (B-05). */
+export const revalidate = 60;
+
+async function latestPosts() {
+  try {
+    return (await getPostSummaries()).slice(0, 3).map(toCard);
+  } catch {
+    return []; // Database unreachable: hide the preview rather than fail the homepage.
+  }
+}
+
+export default async function Home() {
+  const posts = await latestPosts();
   const contentPath = path.join(process.cwd(), 'src', 'content.json');
   let content = { homepage: null };
   try {
@@ -72,7 +86,7 @@ export default function Home() {
       <GalleryPreview />
 
       {/* Academy Insights — 3-card grid matching Inspiration notes */}
-      <BlogPreview />
+      <BlogPreview blogs={posts} />
 
       {/* FAQs — Questions, answered accordion */}
       <FAQs />

@@ -78,17 +78,20 @@ function adminRoutes(): { url: string; method: string }[] {
   return out;
 }
 
+test('the legacy blog API is gone (P3)', async ({ request }) => {
+  for (const url of ['/api/blogs', '/api/blogs/understanding-laser-hair-removal-safety-skin-types', '/api/admin/upload']) {
+    expect((await request.get(url)).status(), url).toBe(404);
+  }
+});
+
 test('every /api/admin route returns 401 without a session', async ({ request }) => {
   const routes = [
     ...adminRoutes(),
-    // Legacy routes guarded until P3.
+    // Legacy content.json settings route, guarded until site settings move to Supabase (P6).
     { url: '/api/settings', method: 'GET' },
     { url: '/api/settings', method: 'POST' },
-    { url: '/api/blogs', method: 'POST' },
-    { url: '/api/blogs/x', method: 'PUT' },
-    { url: '/api/blogs/x', method: 'DELETE' },
   ];
-  expect(routes.length).toBeGreaterThanOrEqual(6);
+  expect(routes.length).toBeGreaterThanOrEqual(20);
   for (const { url, method } of routes) {
     const res = await request.fetch(url, { method, headers: { 'Content-Type': 'application/json' }, data: method === 'GET' ? undefined : '{}' });
     expect(res.status(), `${method} ${url}`).toBe(401);
