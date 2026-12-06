@@ -76,6 +76,9 @@ export async function listStaff(): Promise<StaffMember[]> {
   ]);
   if (profiles.error) throw new UserAdminError('FAILED', 'Could not load profiles.', 502);
   const byId = new Map(users.map((u) => [u.id, u]));
+  const staffIds = (profiles.data ?? []).filter((p) => isRole(p.role) && byId.has(p.id)).map((p) => p.id);
+  // listUsers() on the hosted API does not include factors, so ask per user (a handful of staff).
+  const mfaById = new Map(await Promise.all(staffIds.map(async (id) => [id, await hasVerifiedTotp(id)] as const)));
 
   return (profiles.data ?? [])
     .filter((p) => isRole(p.role) && byId.has(p.id))
@@ -86,12 +89,18 @@ export async function listStaff(): Promise<StaffMember[]> {
         email: u.email ?? p.email,
         fullName: p.full_name,
         role: p.role as Role,
-        mfaEnabled: (u.factors ?? []).some((f) => f.factor_type === 'totp' && f.status === 'verified'),
+        mfaEnabled: mfaById.get(p.id) ?? false,
         lastSignInAt: u.last_sign_in_at ?? null,
         status: statusOf(u),
       };
     })
     .sort((a, b) => (a.role === b.role ? a.email.localeCompare(b.email) : a.role === 'admin' ? -1 : 1));
+}
+
+async function hasVerifiedTotp(userId: string): Promise<boolean> {
+  const { data, error } = await admin().auth.admin.mfa.listFactors({ userId });
+  if (error) throw new UserAdminError('FAILED', 'Could not load two-step verification status.', 502);
+  return data.factors.some((f) => f.factor_type === 'totp' && f.status === 'verified');
 }
 
 async function getStaff(id: string): Promise<StaffMember> {
