@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { cleanupBlogFixtures } from './e2e/support/blog';
+import { cleanupCourseFixtures, prepareSwap } from './e2e/support/courses';
 import { generateSync } from 'otplib';
 import {
   E2E_EMAIL_DOMAIN,
@@ -28,6 +29,10 @@ export default async function globalSetup() {
   }
   const db = serviceClient();
   await cleanupBlogFixtures(); // leftovers of an aborted earlier run
+  await cleanupCourseFixtures();
+  // Restores a real course left unpublished by an aborted run, then snapshots the course the
+  // publish-lifecycle test may swap out (only when all 16 slots are taken).
+  await prepareSwap();
   await deleteE2EUsers(db);
 
   const run = crypto.randomBytes(4).toString('hex');
@@ -52,6 +57,7 @@ export default async function globalSetup() {
   const state: E2EState = {
     admin: await make('admin', 'admin'),
     editor: await make('editor', 'content_editor'),
+    courseEditor: await make('course-editor', 'content_editor'),
     mfa: await make('mfa', 'admin'),
     reset: await make('reset', 'content_editor'),
   };

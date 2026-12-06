@@ -13,6 +13,8 @@ const width = (w: number, h: number) => ({
 
 // Blog CMS suites change /blog and the home page, so they must not overlap the visual baseline.
 const BLOG_CMS = ['e2e/blog.spec.ts', 'e2e/blog-api.spec.ts', 'e2e/blog-screenshots.spec.ts'];
+const COURSE_CMS = ['e2e/course-api.spec.ts', 'e2e/courses.spec.ts', 'e2e/course-screenshots.spec.ts'];
+const CMS = [...BLOG_CMS, ...COURSE_CMS];
 
 export default defineConfig({
   testDir: './tests',
@@ -41,11 +43,13 @@ export default defineConfig({
     timezoneId: 'Asia/Dubai',
   },
   projects: [
-    { name: 'w375', use: width(375, 812), testIgnore: BLOG_CMS },
-    { name: 'w768', use: width(768, 1024), testIgnore: BLOG_CMS },
-    { name: 'w1440', use: width(1440, 900), testIgnore: BLOG_CMS },
+    { name: 'w375', use: width(375, 812), testIgnore: CMS },
+    { name: 'w768', use: width(768, 1024), testIgnore: CMS },
+    { name: 'w1440', use: width(1440, 900), testIgnore: CMS },
     // Publishes and deletes real (throwaway) posts, so it runs after every visual snapshot.
     { name: 'blog-cms', use: width(1440, 900), testMatch: BLOG_CMS, dependencies: ['w375', 'w768', 'w1440'] },
+    { name: 'course-api', use: width(1440, 900), testMatch: ['e2e/course-api.spec.ts'], dependencies: ['w375', 'w768', 'w1440'] },
+    { name: 'course-ui', use: width(1440, 900), testMatch: ['e2e/courses.spec.ts', 'e2e/course-screenshots.spec.ts'], dependencies: ['course-api'] },
   ],
   // When TEST_BASE_URL points at a running deployment, don't start a local server.
   webServer: externalBaseURL

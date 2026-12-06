@@ -18,6 +18,7 @@ const routes: { name: string; path: string }[] = [
   { name: 'home', path: '/' },
   { name: 'about', path: '/about' },
   { name: 'courses', path: '/courses' },
+  { name: 'course-facial-skin-care-treatments', path: '/courses/facial-skin-care-treatments' },
   { name: 'gallery', path: '/gallery' },
   { name: 'contact', path: '/contact' },
   { name: 'blog', path: '/blog' },

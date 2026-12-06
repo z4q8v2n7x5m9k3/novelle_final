@@ -13,7 +13,8 @@ export const E2E_EMAIL_DOMAIN = 'example.com';
 export const STATE_FILE = path.resolve(__dirname, '..', '..', '..', 'node_modules', '.cache', 'novelle-e2e', 'users.json');
 
 export type E2EUser = { id: string; email: string; password: string; role: 'admin' | 'content_editor'; totpSecret?: string };
-export type E2EState = { admin: E2EUser; editor: E2EUser; mfa: E2EUser; reset: E2EUser };
+/** courseEditor is a second content editor for the course suites, so their sign-ins never share the per-email login limit (5 per 15 min) with the blog and auth suites. */
+export type E2EState = { admin: E2EUser; editor: E2EUser; courseEditor: E2EUser; mfa: E2EUser; reset: E2EUser };
 
 export function loadEnv() {
   const envFile = path.resolve(__dirname, '..', '..', '..', '.env.local');
