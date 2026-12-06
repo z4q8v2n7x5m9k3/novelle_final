@@ -2,6 +2,25 @@
 
 Updated after every task. The newest entry is at the top.
 
+## P2: Cloud, auth, roles, MFA, admin shell (2026-12-06)
+- [x] Cloud project `al-novelle` (ref `apabrtqzwtwzkdttqaiq`, `ap-south-1`); migrations 0100–0600 applied unchanged via MCP, versions aligned (DECISIONS #24, #25)
+- [x] Advisors: security 12 → 0 (migration 0400, private helper schema); performance: only INFO unused-index notes (DECISIONS #26, #27)
+- [x] Cloud seeded (`db:seed:sql`, md5 parity with the repo); types regenerated, no schema drift (DECISIONS #29, #30)
+- [x] Auth config in `supabase/config.jsonc` + branded invite/recovery templates; hosted dashboard steps in FINAL_RUNBOOK §3a (A-01, A-03, A-05)
+- [x] Passcode system removed: page, `/api/admin/auth`, `admin-auth.ts`; repo grep test (A-09). Legacy `/api/blogs`, `/api/settings`, `/api/admin/upload` guarded with `requireRole` (DECISIONS #35)
+- [x] `@supabase/ssr` httpOnly cookies, session refresh in `src/proxy.ts`, `next` validation (A-04, A-06; DECISIONS #32, #39)
+- [x] `src/lib/auth`: `getSession`, `getCurrentProfile`, `requireRole` (401/403, aal2), `requireAdminPage`; `forbidden()` 403 page (A-05, A-06, A-07; DECISIONS #31)
+- [x] Pages: login, forgot-password, reset-password, mfa, auth/confirm, account (name, password with re-auth, TOTP enrol/list/remove), users (admin only), logout (A-02, A-03, A-05, A-07; DECISIONS #36, #37)
+- [x] Rate limiting: migration 0500/0510, `hit_rate_limit`; login 5/15 min per IP and email, reset 3/hour (A-08; DECISIONS #33, #34)
+- [x] `npm run admin:create` (idempotent, invite or reset email, no passwords printed) (A-01)
+- [x] Admin shell: sidebar, top bar, mobile drawer, 13 UI primitives, dashboard, "Coming in this build" placeholders; old admin removed; noindex
+- [x] Tests: 136 unit (incl. `requireRole`, `next` validation, password rules, limiter policy, admin args, passcode grep); 76 DB (+ rate limiter, profile self-service); auth e2e (10 account tests skip until the service-role key is set); 33 visual snapshots unchanged
+- [x] `npm run verify` green, e2e run twice, `npm run test:db` green
+- [x] Docs: `database.md`, DECISIONS #24–44, FINAL_RUNBOOK §3, §3a, §4, `docs/ADMIN_GUIDE.md`, `docs/screenshots/admin-login.png`
+- [ ] **Owner:** paste `SUPABASE_SERVICE_ROLE_KEY` into `.env.local`; apply the §3a dashboard auth settings; approve creating the temporary owner admin (DECISIONS #44). Then run the auth e2e and `CAPTURE_ADMIN_SCREENSHOTS=1` for the dashboard and users screenshots
+
+**Next:** P3, blog CMS. Needs the service-role key (uploads, user-backed tests).
+
 ## P1: Data layer (2026-12-06)
 - [x] Supabase CLI and `supabase init`; local config: sign-ups off, TOTP on, 8 MiB storage (A-01, A-05)
 - [x] No Docker found, so embedded Postgres 17 plus a Supabase shim is used for DB tests (DECISIONS #16)

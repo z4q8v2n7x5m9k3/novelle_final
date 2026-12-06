@@ -121,8 +121,33 @@ The Supabase MCP cannot change Auth settings, so these are dashboard steps. Open
    Both links point to `/admin/auth/confirm` (token-hash flow), so they work on any domain in the redirect list.
 7. Check the result: on `/admin/forgot-password`, request a reset for your own account. The email should come from `website@novelle.ae`, carry the Al Novelle design, and open `/admin/reset-password`.
 
-## 4. Admin accounts (filled in during P2)
-1. _Create the three staff accounts and assign roles: added in P2._
+## 4. Admin accounts (A-01)
+Accounts are created from the command line. Public sign-up is off, so this (or the Users page) is the only way in. The command never creates or prints a password: Supabase emails the person a link to set their own.
+
+Prerequisites: §3 done, including `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`, and the email settings in §3a (otherwise the invitation email uses Supabase's default sender, which is rate-limited).
+
+1. Create the temporary owner admin (replace the placeholders):
+   ```bash
+   npm run admin:create -- --email OWNER_EMAIL --name "OWNER NAME" --role admin
+   ```
+   Expected output: `Invited OWNER_EMAIL as admin. They will receive an email to set their password.`
+2. Open the email, click the link, set a password on `/admin/reset-password` (at least 10 characters, letters and numbers). You land on `/admin`.
+3. Turn on two-step verification: **Account → Two-step verification → Set up**, scan the QR code, enter the 6-digit code.
+4. Running the command again for an existing email is safe: it updates the name and role and emails a password-reset link instead.
+5. Change a role later with the same command (`--role content_editor`) or on **Users** in the admin. The last active admin can't be demoted, deactivated or removed.
+
+**Before handover, create the 3 client accounts with admin:create and remove the temporary owner account if the client requires it.**
+
+```bash
+npm run admin:create -- --email CLIENT_EMAIL_1 --name "CLIENT NAME 1" --role admin
+```
+```bash
+npm run admin:create -- --email CLIENT_EMAIL_2 --name "CLIENT NAME 2" --role content_editor
+```
+```bash
+npm run admin:create -- --email CLIENT_EMAIL_3 --name "CLIENT NAME 3" --role content_editor
+```
+(Roles are an example; use the ones the client confirms.) To remove the owner account: sign in as one of the client admins, open **Users**, and click **Remove** on the owner row. A user can't remove themselves.
 
 ## 5. Resend (filled in during P5)
 1. _Verify the `novelle.ae` domain in Resend, add DNS records, set `ENQUIRY_FROM_EMAIL`: added in P5._
