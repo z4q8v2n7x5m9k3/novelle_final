@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'About Al Novelle | Advanced Aesthetic Training in Abu Dhabi',
+  title: { absolute: 'About Al Novelle | Advanced Aesthetic Training in Abu Dhabi' }, // already branded: skip the root '%s | Al Novelle' template
   description: 'Learn about Al Novelle\'s vision, mission, founders and commitment to professional aesthetic education in Abu Dhabi.',
   alternates: {
     canonical: 'https://novelle.ae/about',

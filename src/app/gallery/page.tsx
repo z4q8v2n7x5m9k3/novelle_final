@@ -6,7 +6,7 @@ import Footer from '@/components/Footer';
 import WhatsAppButton from '@/components/WhatsAppButton';
 
 export const metadata: Metadata = {
-  title: 'Gallery | Al Novelle Aesthetic Training Academy Abu Dhabi',
+  title: { absolute: 'Gallery | Al Novelle Aesthetic Training Academy Abu Dhabi' }, // already branded: skip the root '%s | Al Novelle' template
   description: 'View Al Novelle\'s training facilities, practical clinical suites, and aesthetic education atmosphere in Abu Dhabi.',
   alternates: {
     canonical: 'https://novelle.ae/gallery',
