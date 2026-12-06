@@ -12,7 +12,9 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:visual": "playwright test tests/visual",
-    "verify": "npm run build && npm run lint && npm run typecheck && npm run test && npm run test:e2e"
+    "verify": "npm run build && npm run lint && npm run typecheck && npm run test && npm run test:e2e",
+    "db:types": "supabase gen types typescript --local > src/types/database.ts",
+    "db:types:offline": "tsx scripts/gen-db-types.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
