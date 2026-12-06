@@ -63,6 +63,7 @@ const TS_TYPES: Record<string, string> = {
   bool: 'boolean',
   json: 'Json',
   jsonb: 'Json',
+  void: 'undefined', // what supabase gen types emits for RETURNS void
 };
 
 function tsType(udt: string): string {

@@ -712,9 +712,17 @@ export type Database = {
         Args: { key: string; window_seconds: number }
         Returns: number
       }
+      reorder_courses: {
+        Args: { p_ids: string[] }
+        Returns: undefined
+      }
       resolve_slug_redirect: {
         Args: { p_entity_type: string; p_slug: string }
         Returns: string
+      }
+      save_course: {
+        Args: { p_id: string; p_expected_updated_at: string; p_course: Json; p_modules: Json; p_faqs: Json; p_batches: Json; p_trainer_ids: string[] }
+        Returns: { id: string; slug: string; updated_at: string; status: string; published_at: string }[]
       }
       save_post: {
         Args: { p_id: string; p_expected_updated_at: string; p_post: Json; p_category_ids: string[]; p_tag_ids: string[] }
