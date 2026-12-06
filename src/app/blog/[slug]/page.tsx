@@ -6,7 +6,9 @@ import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import ShareButtons from '@/components/blog/ShareButtons';
 import RelatedPosts from '@/components/blog/RelatedPosts';
-import { getPostBySlug, getPostSummaries, resolveSlugRedirect, type PublicPost } from '@/lib/data/public';
+import { getPostBySlug, getPostSummaries, getSiteSettings, resolveSlugRedirect, type PublicPost } from '@/lib/data/public';
+import { buildMetadata } from '@/lib/seo/metadata';
+import { blogPostingJsonLd, breadcrumbJsonLd, serializeJsonLd } from '@/lib/seo/jsonld';
 import { getPostPreview } from '@/lib/data/preview';
 import { htmlToText, sanitizeHtml } from '@/lib/sanitize';
 import { canonicalUrl, postPath, robotsOf, seoDescription, seoTitle, siteUrl } from '@/lib/seo/post';
@@ -24,7 +26,6 @@ export const revalidate = 60;
 type Props = { params: Promise<{ slug: string }> };
 
 const FALLBACK_COVER = '/uploads/blog-placeholder.svg';
-const DEFAULT_OG_IMAGE = '/og-novelle-academy.png';
 
 async function loadPost(slug: string): Promise<{ post: PublicPost; preview: boolean } | null> {
   if (!SLUG_PATTERN.test(slug)) return null;
@@ -45,41 +46,29 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const found = await loadPost(slug);
-  if (!found) return { title: 'Article not found', robots: { index: false, follow: true } };
+  if (!found) return { title: { absolute: 'Article not found | Al Novelle' }, robots: { index: false, follow: true } };
   const { post, preview } = found;
   const source = { ...post, body_text: htmlToText(post.content_html) };
   const title = seoTitle(source);
-  const description = seoDescription(source);
-  const canonical = canonicalUrl(source);
   const robots = robotsOf(source);
-  const image = post.og_image_url || post.featured_image_url || DEFAULT_OG_IMAGE;
-  const imageAlt = post.og_image_url ? title : post.featured_image_alt || title;
-  return {
-    // blog/layout.tsx sets a plain string title, which stops the root template, so add the brand here.
-    title: { absolute: `${title} | Al Novelle` },
-    description,
-    alternates: { canonical },
-    robots: preview ? { index: false, follow: false } : robots,
-    openGraph: {
-      type: 'article',
-      title,
-      description,
-      url: `${siteUrl()}${postPath(post.slug)}`,
-      siteName: 'Al Novelle',
-      locale: 'en_AE',
-      publishedTime: post.published_at ?? undefined,
+  const ownImage = post.og_image_url || post.featured_image_url;
+  return buildMetadata(await getSiteSettings(), {
+    title,
+    description: seoDescription(source),
+    path: postPath(post.slug),
+    canonical: canonicalUrl(source),
+    image: ownImage ? { url: ownImage, alt: post.og_image_url ? title : post.featured_image_alt || title } : null,
+    index: preview ? false : robots.index,
+    follow: preview ? false : robots.follow,
+    type: 'article',
+    article: {
+      publishedTime: post.published_at,
       modifiedTime: post.updated_at,
       authors: post.author ? [post.author.name] : undefined,
       tags: post.tags.map((t) => t.name),
-      images: [{ url: image, alt: imageAlt }],
+      section: post.categories[0]?.name,
     },
-    twitter: { card: 'summary_large_image', title, description, images: [image] },
-  };
-}
-
-/** JSON-LD must never close its own <script>: escape "<". */
-function jsonLd(data: unknown): string {
-  return JSON.stringify(data).replace(/</g, '\\u003c');
+  });
 }
 
 export default async function BlogPostPage({ params }: Props) {
@@ -109,33 +98,36 @@ export default async function BlogPostPage({ params }: Props) {
       coverAlt: p.featured_image_alt ?? p.title,
     }));
 
+  const settings = await getSiteSettings();
   const structured = [
-    {
-      '@context': 'https://schema.org',
-      '@type': 'BlogPosting',
-      headline: post.title,
-      description: seoDescription({ ...post, body_text: htmlToText(html) }),
-      image: [new URL(post.featured_image_url || DEFAULT_OG_IMAGE, base).toString()],
-      datePublished: post.published_at,
-      dateModified: post.updated_at,
-      author: { '@type': post.author ? 'Person' : 'Organization', name: authorName },
-      publisher: { '@type': 'Organization', name: 'Al Novelle', logo: { '@type': 'ImageObject', url: `${base}/icon.png` } },
-      mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl(post) },
-    },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Home', item: `${base}/` },
-        { '@type': 'ListItem', position: 2, name: 'Blog', item: `${base}/blog` },
-        { '@type': 'ListItem', position: 3, name: post.title, item: url },
+    blogPostingJsonLd(
+      {
+        title: post.title,
+        description: seoDescription({ ...post, body_text: htmlToText(html) }),
+        url,
+        canonical: canonicalUrl(post),
+        image: post.featured_image_url || settings['seo.default_og_image'].url,
+        datePublished: post.published_at,
+        dateModified: post.updated_at,
+        author: post.author ? { name: authorName } : null,
+        categories,
+        tags: post.tags.map((t) => t.name),
+      },
+      base,
+    ),
+    breadcrumbJsonLd(
+      [
+        { name: 'Home', path: '/' },
+        { name: 'Blog', path: '/blog' },
+        { name: post.title, path: postPath(post.slug) },
       ],
-    },
+      base,
+    ),
   ];
 
   return (
     <main style={{ background: 'var(--bg-primary)' }}>
-      {!preview && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structured) }} />}
+      {!preview && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(structured) }} />}
       <Navigation />
 
       {preview && (
@@ -164,7 +156,7 @@ export default async function BlogPostPage({ params }: Props) {
                 display: 'inline-block',
                 background: 'var(--bg-secondary)',
                 border: '1px solid rgba(152,106,62,0.3)',
-                color: 'var(--deep-gold)',
+                color: '#8e6034', // P5 a11y: --deep-gold is 4.0:1 on this cream; this shade is 4.6:1
                 fontSize: '11px',
                 fontWeight: 700,
                 padding: '4px 14px',

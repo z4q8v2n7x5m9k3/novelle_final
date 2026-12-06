@@ -1,76 +1,69 @@
-import { MetadataRoute } from 'next';
-import { getPostSummaries, getPublishedCourses } from '@/lib/data/public';
+import type { MetadataRoute } from 'next';
+import { getPostSummaries, getPublishedCourses, getSettingsUpdatedAt, getSiteSettings } from '@/lib/data/public';
+import { siteUrl } from '@/lib/seo/post';
+import { canonicalFor } from '@/lib/seo/metadata';
+import { SEO_PAGES, SEO_PAGE_KEYS, type SeoPageKey } from '@/lib/validation/settings';
 
 /**
- * Static pages plus every live, indexable article and course with lastmod from updated_at (S-04).
- * Drafts, scheduled and noindex items are excluded. Revalidates every 60 s
- * so new and scheduled posts appear without a redeploy (B-05).
+ * sitemap.xml (S-04). Static pages, live articles and live courses, each with a real lastmod:
+ * items use their updated_at; a static page uses the newest of its own SEO settings, the sitewide
+ * settings it shows (contact details, hours, homepage content) and, for listings, the newest item
+ * listed. Drafts, scheduled posts and noindex items or pages are excluded. Regenerates every 60 s
+ * and on every content or settings save, so it updates without a redeploy (B-05).
  */
 export const revalidate = 60;
 
-async function postEntries(baseUrl: string): Promise<MetadataRoute.Sitemap> {
-  try {
-    const posts = await getPostSummaries();
-    return posts
-      .filter((p) => p.robots_index !== false)
-      .map((p) => ({ url: `${baseUrl}/blog/${p.slug}`, lastModified: new Date(p.updated_at), changeFrequency: 'monthly' as const, priority: 0.7 }));
-  } catch {
-    return []; // Database unreachable: still serve the static pages.
-  }
-}
+type Dated = { updated_at: string };
 
-async function courseEntries(baseUrl: string): Promise<MetadataRoute.Sitemap> {
+const newest = (...dates: (string | null | undefined)[]): Date | undefined => {
+  const times = dates.filter((d): d is string => Boolean(d)).map((d) => new Date(d).getTime()).filter(Number.isFinite);
+  return times.length ? new Date(Math.max(...times)) : undefined;
+};
+
+async function safe<T>(read: () => Promise<T>, fallback: T): Promise<T> {
   try {
-    const courses = await getPublishedCourses();
-    return courses
-      .filter((c) => c.robots_index !== false)
-      .map((c) => ({ url: `${baseUrl}/courses/${c.slug}`, lastModified: new Date(c.updated_at), changeFrequency: 'weekly' as const, priority: 0.8 }));
+    return await read();
   } catch {
-    return []; // Database unreachable: still serve the static pages.
+    return fallback; // Database unreachable: still serve what we can.
   }
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = 'https://novelle.ae';
-  const [posts, courses] = await Promise.all([postEntries(baseUrl), courseEntries(baseUrl)]);
+  const base = siteUrl();
+  const [posts, courses, stamps, settings] = await Promise.all([
+    safe(getPostSummaries, [] as Awaited<ReturnType<typeof getPostSummaries>>),
+    safe(getPublishedCourses, [] as Awaited<ReturnType<typeof getPublishedCourses>>),
+    safe(getSettingsUpdatedAt, {} as Partial<Record<string, string>>),
+    getSiteSettings(),
+  ]);
+
+  const liveCourses = courses.filter((c) => c.robots_index !== false);
+  const livePosts = posts.filter((p) => p.robots_index !== false);
+  const latest = (items: Dated[]) => items.map((i) => i.updated_at);
+  // Shown on every page (header, footer, contact blocks).
+  const sitewide = [stamps['brand.name'], stamps['contact.phone'], stamps['contact.email'], stamps['contact.address'], stamps['contact.hours'], stamps['contact.whatsapp']];
+
+  const extra: Record<SeoPageKey, (string | null | undefined)[]> = {
+    home: [stamps['homepage.content'], ...latest(courses), ...latest(posts.slice(0, 3))],
+    about: [],
+    courses: latest(courses),
+    blog: latest(posts),
+    gallery: [],
+    contact: [stamps['contact.map_url']],
+  };
+  const priority: Record<SeoPageKey, number> = { home: 1, about: 0.9, courses: 0.95, blog: 0.85, gallery: 0.8, contact: 0.85 };
+
+  const staticPages: MetadataRoute.Sitemap = SEO_PAGE_KEYS.filter((page) => settings[`seo.page.${page}`].index).map((page) => ({
+    url: canonicalFor(SEO_PAGES[page].path, base),
+    lastModified: newest(stamps[`seo.page.${page}`], ...sitewide, ...extra[page]),
+    changeFrequency: page === 'home' || page === 'courses' || page === 'blog' ? 'weekly' : 'monthly',
+    priority: priority[page],
+  }));
+
   return [
-    {
-      url: baseUrl,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 1.0,
-    },
-    {
-      url: `${baseUrl}/about`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/courses`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.95,
-    },
-    {
-      url: `${baseUrl}/gallery`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/contact`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/blog`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.85,
-    },
-    ...courses,
-    ...posts,
+    ...staticPages,
+    { url: canonicalFor('/sitemap', base), lastModified: newest(...sitewide), changeFrequency: 'monthly', priority: 0.3 },
+    ...liveCourses.map((c) => ({ url: `${base}/courses/${c.slug}`, lastModified: new Date(c.updated_at), changeFrequency: 'weekly' as const, priority: 0.8 })),
+    ...livePosts.map((p) => ({ url: `${base}/blog/${p.slug}`, lastModified: new Date(p.updated_at), changeFrequency: 'monthly' as const, priority: 0.7 })),
   ];
 }

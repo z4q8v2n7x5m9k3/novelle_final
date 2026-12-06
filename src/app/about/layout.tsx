@@ -1,18 +1,11 @@
 import type { Metadata } from 'next';
+import { getSiteSettings } from '@/lib/data/public';
+import { staticPageMetadata } from '@/lib/seo/metadata';
 
-export const metadata: Metadata = {
-  title: { absolute: 'About Al Novelle | Advanced Aesthetic Training in Abu Dhabi' }, // already branded: skip the root '%s | Al Novelle' template
-  description: 'Learn about Al Novelle\'s vision, mission, founders and commitment to professional aesthetic education in Abu Dhabi.',
-  alternates: {
-    canonical: 'https://novelle.ae/about',
-  },
-  openGraph: {
-    title: 'About Al Novelle | Advanced Aesthetic Training in Abu Dhabi',
-    description: 'Learn about Al Novelle\'s vision, mission, founders and commitment to professional aesthetic education in Abu Dhabi.',
-    url: 'https://novelle.ae/about',
-    siteName: 'Al Novelle Academy',
-  },
-};
+/** S-03: title, description, social image and indexing from /admin/seo, with code defaults. */
+export async function generateMetadata(): Promise<Metadata> {
+  return staticPageMetadata('about', await getSiteSettings());
+}
 
 export default function AboutLayout({ children }: { children: React.ReactNode }) {
   return <>{children}</>;

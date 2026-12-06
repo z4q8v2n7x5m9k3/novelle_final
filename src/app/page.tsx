@@ -1,6 +1,4 @@
 import React from 'react';
-import fs from 'fs';
-import path from 'path';
 import type { Metadata } from 'next';
 import Navigation from '@/components/Navigation';
 import Hero from '@/components/Hero';
@@ -15,16 +13,17 @@ import FAQs from '@/components/FAQs';
 import BookConsultation from '@/components/BookConsultation';
 import Footer from '@/components/Footer';
 import WhatsAppButton from '@/components/WhatsAppButton';
-import { getPostSummaries, getPublishedCourses } from '@/lib/data/public';
+import { getPostSummaries, getPublishedCourses, getSiteSettings } from '@/lib/data/public';
+import { staticPageMetadata } from '@/lib/seo/metadata';
+import { faqPageJsonLd, serializeJsonLd } from '@/lib/seo/jsonld';
+import { homeFaqs } from '@/lib/content/home-faqs';
+import { toPublicSettings } from '@/lib/settings/format';
 import { toCard } from '@/lib/blog/public-view';
 
-export const metadata: Metadata = {
-  title: 'Al Novelle | Aesthetic Training Academy in Abu Dhabi',
-  description: 'Al Novelle is an aesthetic training academy in Abu Dhabi offering structured education in beauty therapy, clinical aesthetics, and laser technologies.',
-  alternates: {
-    canonical: 'https://novelle.ae/',
-  },
-};
+/** S-03: from /admin/seo (seo.page.home), with code defaults. */
+export async function generateMetadata(): Promise<Metadata> {
+  return staticPageMetadata('home', await getSiteSettings());
+}
 
 /** The homepage blog preview reads live posts, so the page revalidates with the blog (B-05). */
 export const revalidate = 60;
@@ -56,29 +55,15 @@ export default async function Home() {
     meta: c.duration || c.badge || '',
     image: c.hero_image_url || '/academy-images/training-consultation.png',
   }));
-  const contentPath = path.join(process.cwd(), 'src', 'content.json');
-  let content = { homepage: null };
-  try {
-    content = JSON.parse(fs.readFileSync(contentPath, 'utf8'));
-  } catch (e) {
-    console.error('Error reading content.json', e);
-  }
-
-  const homepageContent = (content.homepage as any) || {
-    hero: {
-      title: "Build Your Future in Aesthetic Education",
-      subtitle: "Abu Dhabi · UAE · Est. 2026",
-      description: "Abu Dhabi's training academy for beauty therapy, clinical aesthetics, and laser technologies.",
-      backgroundImage: "/academy-images/al-novelle-training-centre-interior.png"
-    },
-    bigStatement: {
-      image1: "/academy-images/training-consultation.png",
-      image2: "/academy-images/laser-device-training.png"
-    }
-  };
+  // Homepage text and images from site settings (P5; formerly src/content.json, read at runtime).
+  const settings = await getSiteSettings();
+  const homepageContent = settings['homepage.content'];
+  // S-10: FAQPage from the same list the visible FAQ section renders.
+  const faqLd = faqPageJsonLd(homeFaqs(toPublicSettings(settings)).map((f) => ({ question: f.q, answer: f.a })));
 
   return (
     <main>
+      {faqLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqLd) }} />}
       <Navigation />
       
       {/* Hero — published courses (max 16) in the orbital carousel, each linking to its course page */}

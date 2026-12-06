@@ -10,6 +10,7 @@ import { CourseAccordion } from "@/components/course/CourseAccordion";
 import { CourseCard, WhatsAppIcon } from "@/components/course/CourseCard";
 import {
   getCourseBySlug,
+  getSiteSettings,
   getCourseOptions,
   getPublishedCourses,
   resolveSlugRedirect,
@@ -19,13 +20,13 @@ import { getCoursePreview } from "@/lib/data/preview";
 import { htmlToText, sanitizeHtml } from "@/lib/sanitize";
 import {
   courseCanonicalUrl,
-  coursePageJsonLd,
   coursePath,
   courseSeoDescription,
   courseSeoTitle,
-  serializeJsonLd,
 } from "@/lib/seo/course";
-import { siteUrl } from "@/lib/seo/post";
+import { coursePageJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
+import { withWhatsapp } from "@/lib/settings/format";
+import { buildMetadata } from "@/lib/seo/metadata";
 import { dubaiToday, formatBatchRange, nextBatch } from "@/lib/courses/batches";
 import { enquiryHref } from "@/lib/courses/preselect";
 import { relatedCourses } from "@/lib/courses/related";
@@ -43,7 +44,6 @@ export const revalidate = 60;
 
 type Props = { params: Promise<{ slug: string }> };
 
-const DEFAULT_OG_IMAGE = "/og-novelle-academy.png";
 const WA_BASE_URL = "https://wa.me/971507629543";
 
 async function loadCourse(
@@ -68,44 +68,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const found = await loadCourse(slug);
   if (!found)
-    return {
-      title: "Course not found",
-      robots: { index: false, follow: true },
-    };
+    return { title: { absolute: "Course not found | Al Novelle" }, robots: { index: false, follow: true } };
   const { course, preview } = found;
   const source = { ...course, overview_text: htmlToText(course.overview_html) };
   const title = courseSeoTitle(source);
-  const description = courseSeoDescription(source);
-  const image =
-    course.og_image_url || course.hero_image_url || DEFAULT_OG_IMAGE;
-  const imageAlt = course.og_image_url ? title : course.hero_image_alt || title;
-  return {
-    // courses/layout.tsx sets a plain string title, which stops the root template: add the brand here.
-    title: { absolute: `${title} | Al Novelle` },
-    description,
-    alternates: { canonical: courseCanonicalUrl(source) },
-    robots: preview
-      ? { index: false, follow: false }
-      : {
-          index: course.robots_index !== false,
-          follow: course.robots_follow !== false,
-        },
-    openGraph: {
-      type: "website",
-      title,
-      description,
-      url: `${siteUrl()}${coursePath(course.slug)}`,
-      siteName: "Al Novelle",
-      locale: "en_AE",
-      images: [{ url: image, alt: imageAlt }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: [image],
-    },
-  };
+  const ownImage = course.og_image_url || course.hero_image_url;
+  return buildMetadata(await getSiteSettings(), {
+    title,
+    description: courseSeoDescription(source),
+    path: coursePath(course.slug),
+    canonical: courseCanonicalUrl(source),
+    image: ownImage
+      ? { url: ownImage, alt: course.og_image_url ? title : course.hero_image_alt || title }
+      : null,
+    index: preview ? false : course.robots_index !== false,
+    follow: preview ? false : course.robots_follow !== false,
+  });
 }
 
 const ICONS: Record<string, ReactNode> = {
@@ -149,6 +127,7 @@ export default async function CoursePage({ params }: Props) {
     notFound();
   }
   const { course, preview } = found;
+  const settings = await getSiteSettings();
   const today = dubaiToday();
   const overviewHtml = sanitizeHtml(course.overview_html);
   const modules = course.modules.map((m) => ({
@@ -162,7 +141,7 @@ export default async function CoursePage({ params }: Props) {
   const batches = course.batches; // upcoming only, earliest first (shapeCourseDetail)
   const next = nextBatch(batches, today);
   const enquire = enquiryHref(course.slug);
-  const waUrl = `${WA_BASE_URL}?text=${encodeURIComponent(`Hello Al Novelle, I would like to enquire about the ${course.title} programme.`)}`;
+  const waUrl = `${withWhatsapp(WA_BASE_URL, settings["contact.whatsapp"])}?text=${encodeURIComponent(`Hello Al Novelle, I would like to enquire about the ${course.title} programme.`)}`;
   const related = relatedCourses(course, await getPublishedCourses()).map(
     toCardData,
   );
@@ -310,17 +289,18 @@ export default async function CoursePage({ params }: Props) {
         {details.length > 0 && (
           <section className="cp-details" aria-label="Key details">
             <div className="container">
-              <dl className="cp-details-list" data-testid="course-details">
+              {/* One <dl> per fact: a <dl> may only hold dt/dd groups, and each fact has an icon (P5 a11y). */}
+              <div className="cp-details-list" data-testid="course-details">
                 {details.map((d) => (
                   <div key={d.key} className="cp-detail">
                     <DetailIcon name={d.key} />
-                    <div>
+                    <dl className="cp-detail-dl">
                       <dt className="cp-detail-label">{d.label}</dt>
                       <dd className="cp-detail-value">{d.value}</dd>
-                    </div>
+                    </dl>
                   </div>
                 ))}
-              </dl>
+              </div>
             </div>
           </section>
         )}

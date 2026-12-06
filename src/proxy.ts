@@ -4,10 +4,14 @@ import type { Database } from '@/types/database';
 import { isSupabaseConfigured } from '@/lib/env';
 import { hardenCookieOptions } from '@/lib/supabase/cookies';
 import { ADMIN_HOME, isPublicAdminPath, loginUrlFor, safeNextPath } from '@/lib/auth/redirect';
+import { NOINDEX_HEADER, isIndexableDeployment } from '@/lib/seo/indexing';
 
 /**
- * Next 16 Proxy (formerly Middleware). Runs only for the admin area and the admin/legacy APIs
- * (see `config.matcher`), so public pages never pay for it.
+ * Next 16 Proxy (formerly Middleware).
+ *
+ * 0. Every route outside the admin area: on any deployment other than Vercel production (preview,
+ *    local), add `X-Robots-Tag: noindex, nofollow` so preview URLs are never indexed (S-05, P5).
+ *    Production public responses pass straight through.
  *
  * 1. Refreshes the Supabase session and writes rotated cookies (httpOnly, see cookies.ts).
  * 2. Optimistic redirects: signed-out visitors to /admin/* go to /admin/login?next=<path>;
@@ -21,6 +25,13 @@ import { ADMIN_HOME, isPublicAdminPath, loginUrlFor, safeNextPath } from '@/lib/
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const isAdminPage = pathname === ADMIN_HOME || pathname.startsWith(`${ADMIN_HOME}/`);
+  const isAdminApi = pathname.startsWith('/api/admin/');
+
+  if (!isAdminPage && !isAdminApi) {
+    const passthrough = NextResponse.next();
+    if (!isIndexableDeployment()) passthrough.headers.set('X-Robots-Tag', NOINDEX_HEADER);
+    return passthrough;
+  }
 
   const forwardHeaders = () => {
     const h = new Headers(request.headers);
@@ -73,11 +84,12 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  response.headers.set('X-Robots-Tag', NOINDEX_HEADER);
   response.headers.set('Cache-Control', 'private, no-store');
   return response;
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/api/admin/:path*', '/api/settings'],
+  // Everything except build assets and image optimisation (they carry no indexable content).
+  matcher: ['/((?!_next/static|_next/image).*)'],
 };
