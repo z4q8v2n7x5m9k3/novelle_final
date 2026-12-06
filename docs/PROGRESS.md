@@ -8,6 +8,9 @@ Updated after every task. The newest entry is at the top.
 - [x] `CLAUDE.md` project rules
 - [x] `docs/SOW_SPEC.md` (61 requirements), `docs/DECISIONS.md`, `docs/FINAL_RUNBOOK.md` skeleton
 - [x] `docs/PLAN.md`
-- [ ] Vitest and Playwright harness, smoke tests, `npm run verify`
-- [ ] Visual baseline captured and committed
-- [ ] `.env.example`
+- [x] Vitest and Playwright harness, smoke tests, `npm run verify`
+- [x] Visual baseline captured and committed (33 snapshots, 11 routes × 3 widths, stable across 4 runs)
+- [x] `.env.example`
+- [x] `npm run verify` passes (with `TEST_PORT=3100` locally)
+
+**Next:** P1, database + RLS + storage + seed. Needs a Supabase project (see PLAN.md open inputs).

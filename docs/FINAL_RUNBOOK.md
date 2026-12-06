@@ -15,9 +15,12 @@ Every manual step the owner must do, in order. Each later prompt fills in its ow
    ```bash
    npx playwright install chromium
    ```
-4. Run the full quality gate:
+4. Run the full quality gate. If port 3000 is busy on your machine, set `TEST_PORT` to a free port:
    ```bash
    npm run verify
+   ```
+   ```bash
+   TEST_PORT=3100 npm run verify
    ```
 
 ## 2. Supabase project (filled in during P1/P2)
