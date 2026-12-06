@@ -1,87 +1,91 @@
-import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { jsonError, jsonOk, validationError } from '@/lib/api/json';
+import { LIMITS as RATE, clientIp, normaliseEmail } from '@/lib/auth/rate-limit-policy';
+import { consumeLimits } from '@/lib/auth/rate-limit';
+import { getCourseOptions } from '@/lib/data/public';
+import { LIMITS, enquirySchema, isLikelyBot } from '@/lib/enquiry/schema';
+import { buildEnquiryEmail } from '@/lib/enquiry/email';
+import { sendEnquiryEmail } from '@/lib/enquiry/send';
 
-type InquiryPayload = {
-  source?: string;
-  name?: string;
-  firstName?: string;
-  lastName?: string;
-  email?: string;
-  phone?: string;
-  subject?: string;
-  course?: string;
-  therapy?: string;
-  message?: string;
-  agree?: boolean;
-};
+/**
+ * POST /api/inquiries (D-02). Order of checks:
+ *  1. JSON only, body at most 16 KB (415 / 413 / 400).
+ *  2. Bot traps (honeypot, fill time): a normal-looking 200 { ok: true }, nothing sent, not counted.
+ *  3. Validation: 400 with field errors.
+ *  4. Rate limits: 5 per 10 min per IP, 3 per hour per email (429 with Retry-After).
+ *  5. Course, when given, must be a published course slug (400 on the course field).
+ *  6. Send through Resend: 200 only when Resend accepted the email. Missing configuration → 503,
+ *     send failure → 502. The form never shows success unless an email was actually sent.
+ * Nothing about the enquirer is logged.
+ */
+export const dynamic = 'force-dynamic';
 
-const CONTACT_TO_EMAIL = process.env.CONTACT_TO_EMAIL || 'hello@novelle.ae';
-const CONTACT_FROM_EMAIL = process.env.CONTACT_FROM_EMAIL || 'Novelle Website <onboarding@resend.dev>';
+const GENERIC = 'Sorry, we could not send your enquiry right now.';
 
-function escapeHtml(value: unknown) {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;');
-}
-
-function buildRows(payload: InquiryPayload) {
-  return Object.entries(payload)
-    .filter(([, value]) => value !== undefined && value !== '')
-    .map(([key, value]) => `<tr><td style="padding:8px 12px;border:1px solid #eadfd2;font-weight:700;text-transform:capitalize;">${escapeHtml(key)}</td><td style="padding:8px 12px;border:1px solid #eadfd2;">${escapeHtml(value)}</td></tr>`)
-    .join('');
-}
-
-export async function POST(req: Request) {
-  try {
-    const payload = (await req.json()) as InquiryPayload;
-    const name = payload.name || [payload.firstName, payload.lastName].filter(Boolean).join(' ');
-    const subject = `Novelle website enquiry${payload.source ? ` - ${payload.source}` : ''}${name ? ` - ${name}` : ''}`;
-
-    if (!payload.email && !payload.phone) {
-      return NextResponse.json({ error: 'Email or phone is required.' }, { status: 400 });
-    }
-
-    if (!process.env.RESEND_API_KEY) {
-      console.warn('Novelle inquiry received without RESEND_API_KEY configured:', payload);
-      return NextResponse.json({ ok: true, delivered: false });
-    }
-
-    const response = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: CONTACT_FROM_EMAIL,
-        to: [CONTACT_TO_EMAIL],
-        reply_to: payload.email || undefined,
-        subject,
-        html: `
-          <div style="margin:0;background:#faf6f0;padding:32px;font-family:Arial,sans-serif;color:#4a3728;">
-            <div style="max-width:680px;margin:0 auto;background:#ffffff;border:1px solid #eadfd2;border-radius:20px;overflow:hidden;">
-              <div style="background:#3b2f42;padding:24px 28px;color:#ffffff;">
-                <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;opacity:.72;">Novelle · novelle.ae</div>
-                <h2 style="margin:10px 0 0;font-size:26px;font-weight:500;">New website enquiry</h2>
-              </div>
-              <div style="padding:28px;">
-                <p style="margin:0 0 22px;color:#7a6b63;line-height:1.6;">A new enquiry was submitted through the Novelle website. Reply directly to this email to contact the prospective student.</p>
-                <table style="border-collapse:collapse;width:100%;">${buildRows(payload)}</table>
-              </div>
-            </div>
-          </div>
-        `,
-      }),
-    });
-
-    if (!response.ok) {
-      return NextResponse.json({ error: 'Email delivery failed.' }, { status: 502 });
-    }
-
-    return NextResponse.json({ ok: true, delivered: true });
-  } catch {
-    return NextResponse.json({ error: 'Unable to submit enquiry.' }, { status: 500 });
+export async function POST(req: NextRequest) {
+  const type = req.headers.get('content-type') ?? '';
+  if (!type.toLowerCase().startsWith('application/json')) {
+    return jsonError(415, 'Send JSON (Content-Type: application/json).', 'UNSUPPORTED_MEDIA_TYPE');
   }
+  const declared = Number(req.headers.get('content-length') ?? '0');
+  if (declared > LIMITS.bodyBytes) return jsonError(413, 'Your enquiry is too long.', 'PAYLOAD_TOO_LARGE');
+  const raw = await req.text();
+  if (new TextEncoder().encode(raw).length > LIMITS.bodyBytes) return jsonError(413, 'Your enquiry is too long.', 'PAYLOAD_TOO_LARGE');
+
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return jsonError(400, 'The request body is not valid JSON.', 'BAD_JSON');
+  }
+
+  if (isLikelyBot(body)) return jsonOk({ ok: true });
+
+  const parsed = enquirySchema.safeParse(body);
+  if (!parsed.success) return validationError(parsed.error.issues);
+  const enquiry = parsed.data;
+
+  let limit;
+  try {
+    limit = await consumeLimits([
+      { rule: RATE.enquiryIp, subject: clientIp(req.headers) },
+      { rule: RATE.enquiryEmail, subject: normaliseEmail(enquiry.email) },
+    ]);
+  } catch {
+    return jsonError(503, GENERIC, 'UNAVAILABLE');
+  }
+  if (!limit.ok) {
+    const minutes = Math.max(1, Math.ceil(limit.retryAfterSeconds / 60));
+    const res = jsonError(
+      429,
+      `You have sent several enquiries in a short time. Please try again in ${minutes} minute${minutes === 1 ? '' : 's'}, or contact us on WhatsApp or by phone.`,
+      'RATE_LIMITED',
+      { retryAfterSeconds: limit.retryAfterSeconds },
+    );
+    res.headers.set('Retry-After', String(limit.retryAfterSeconds));
+    return res;
+  }
+
+  let courseTitle: string | null = null;
+  if (enquiry.course) {
+    let options: { slug: string; title: string }[];
+    try {
+      options = await getCourseOptions();
+    } catch {
+      return jsonError(503, GENERIC, 'UNAVAILABLE');
+    }
+    const match = options.find((o) => o.slug === enquiry.course);
+    if (!match) {
+      return jsonError(400, 'Please choose a course from the list.', 'VALIDATION', { fieldErrors: { course: 'Please choose a course from the list.' } });
+    }
+    courseTitle = match.title;
+  }
+
+  const sent = await sendEnquiryEmail(buildEnquiryEmail(enquiry, courseTitle), enquiry.email);
+  if (!sent.ok) {
+    return sent.reason === 'not_configured'
+      ? jsonError(503, GENERIC, 'EMAIL_NOT_CONFIGURED')
+      : jsonError(502, GENERIC, 'SEND_FAILED');
+  }
+  return jsonOk({ ok: true });
 }

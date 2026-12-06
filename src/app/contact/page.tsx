@@ -5,8 +5,20 @@ import BookConsultation from '@/components/BookConsultation';
 import Footer from '@/components/Footer';
 import WhatsAppButton from '@/components/WhatsAppButton';
 import { useCourseOptions, usePreselectCourse } from '@/lib/courses/useCourseOptions';
+import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
+import { mapHref, openHoursSummary, shortAddress, telHref, whatsappUrl } from '@/lib/settings/format';
+import { fieldA11y, useEnquiryForm } from '@/lib/enquiry/useEnquiryForm';
+import { EnquiryErrorPanel, FieldError, Honeypot } from '@/components/enquiry/EnquiryParts';
 
-const WA_URL = 'https://wa.me/971507629543?text=Hello%20Al%20Novelle%2C%20I%20would%20like%20to%20know%20more%20about%20your%20courses.';
+const FORM_ID = 'enquiry-form';
+const WA_TEXT = 'Hello Al Novelle, I would like to know more about your courses.';
+
+/** "Unit 1001, LAVG Building, Al Zahiyah (16), Abu Dhabi, UAE" → the three lines the card shows. */
+function cardAddressLines(address: string): string[] {
+  const parts = address.split(',').map((p) => p.trim()).filter(Boolean);
+  if (parts.length < 4) return [address.trim()];
+  return [`${parts.slice(0, 2).join(', ')},`, `${parts[2]},`, parts.slice(3).join(', ')];
+}
 
 export default function ContactPage() {
   const [formData, setFormData] = useState({
@@ -18,11 +30,14 @@ export default function ContactPage() {
     consent: false,
     marketing: false
   });
-  const [isPending, setIsPending] = useState(false);
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const settings = useSiteSettings();
+  const WA_URL = whatsappUrl(settings.whatsapp, WA_TEXT);
+  const { formRef, successRef, errorRef, ...form } = useEnquiryForm('contact');
+  const isPending = form.sending;
+  const isSubmitted = form.status === 'sent';
   // C-08: course list from the database; /contact?course=<slug> pre-selects that course.
   const courseOptions = useCourseOptions();
-  usePreselectCourse(courseOptions, (title) => setFormData(prev => (prev.course ? prev : { ...prev, course: title })), 'enquiry-form');
+  usePreselectCourse(courseOptions, (slug) => setFormData(prev => (prev.course ? prev : { ...prev, course: slug })), FORM_ID);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value, type } = e.target;
@@ -32,31 +47,13 @@ export default function ContactPage() {
     } else {
       setFormData(prev => ({ ...prev, [name]: value }));
     }
+    form.clearFieldError(name);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  // D-02: success only when the server confirms the email was sent (no WhatsApp hand-off).
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsPending(true);
-    try {
-      const waMessage = encodeURIComponent(
-        `Hello Al Novelle, I would like to enquire about your courses.\n\nName: ${formData.name}\nEmail: ${formData.email}\nPhone: ${formData.phone}\nCourse of Interest: ${formData.course}\nMessage: ${formData.message}`
-      );
-      try {
-        const res = await fetch('/api/inquiries', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ source: 'Contact page form', ...formData }),
-        });
-        if (!res.ok) throw new Error('API unavailable');
-        const result = await res.json();
-        if (!result.delivered) window.open(`https://wa.me/971507629543?text=${waMessage}`, '_blank');
-      } catch {
-        window.open(`https://wa.me/971507629543?text=${waMessage}`, '_blank');
-      }
-    } finally {
-      setIsPending(false);
-      setIsSubmitted(true);
-    }
+    void form.submit({ ...formData });
   };
 
   const inputStyle: React.CSSProperties = {
@@ -160,7 +157,7 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <h3 style={{ fontFamily: '"Hedvig Letters Serif", Georgia, serif', fontSize: '20px', color: '#633b2c', fontWeight: 400, margin: '0 0 4px 0' }}>Chat on WhatsApp</h3>
-                  <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '14px', color: '#8c776e', margin: 0 }}>+971 50 762 9543</p>
+                  <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '14px', color: '#8c776e', margin: 0 }}>{settings.whatsapp}</p>
                 </div>
               </div>
             </a>
@@ -175,7 +172,7 @@ export default function ContactPage() {
               <div>
                 <h3 style={{ fontFamily: '"Hedvig Letters Serif", Georgia, serif', fontSize: '20px', color: '#633b2c', fontWeight: 400, margin: '0 0 4px 0' }}>Telephone</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <a href="tel:+971507629543" style={{ fontFamily: '"General Sans", sans-serif', fontSize: '14px', color: '#8c776e', textDecoration: 'none' }}>+971 50 762 9543</a>
+                  <a href={telHref(settings.phone)} style={{ fontFamily: '"General Sans", sans-serif', fontSize: '14px', color: '#8c776e', textDecoration: 'none' }}>{settings.phone}</a>
                 </div>
               </div>
             </div>
@@ -190,8 +187,8 @@ export default function ContactPage() {
               </div>
               <div>
                 <h3 style={{ fontFamily: '"Hedvig Letters Serif", Georgia, serif', fontSize: '20px', color: '#633b2c', fontWeight: 400, margin: '0 0 4px 0' }}>Enquiry Email</h3>
-                <a href="mailto:hello@novelle.ae" style={{ fontFamily: '"General Sans", sans-serif', fontSize: '14px', color: '#8c776e', textDecoration: 'none' }}>
-                  hello@novelle.ae
+                <a href={`mailto:${settings.email}`} style={{ fontFamily: '"General Sans", sans-serif', fontSize: '14px', color: '#8c776e', textDecoration: 'none' }}>
+                  {settings.email}
                 </a>
               </div>
             </div>
@@ -207,7 +204,7 @@ export default function ContactPage() {
               <div>
                 <h3 style={{ fontFamily: '"Hedvig Letters Serif", Georgia, serif', fontSize: '20px', color: '#633b2c', fontWeight: 400, margin: '0 0 4px 0' }}>Academy Address</h3>
                 <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '14px', color: '#8c776e', margin: 0, lineHeight: 1.5 }}>
-                  Unit 1001, LAVG Building,<br/>Al Zahiyah (16),<br/>Abu Dhabi, UAE
+                  {cardAddressLines(settings.address).map((line, i) => (<React.Fragment key={i}>{i > 0 && <br/>}{line}</React.Fragment>))}
                 </p>
               </div>
             </div>
@@ -297,45 +294,49 @@ export default function ContactPage() {
                       Course Enquiry
                     </h3>
                     <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '14.5px', color: '#60554a', margin: 0, lineHeight: 1.5 }}>
-                      Connect with our admissions desk at <a href="mailto:hello@novelle.ae" style={{ color: '#986A3E', fontWeight: 600, textDecoration: 'none' }}>hello@novelle.ae</a>.
+                      Connect with our admissions desk at <a href={`mailto:${settings.email}`} style={{ color: '#986A3E', fontWeight: 600, textDecoration: 'none' }}>{settings.email}</a>.
                     </p>
                   </div>
 
-                  <form id="enquiry-form" onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px', scrollMarginTop: '140px' }}>
+                  <form id={FORM_ID} ref={formRef} noValidate aria-busy={isPending} data-testid="enquiry-form" onSubmit={handleSubmit} style={{ position: 'relative',  display: 'flex', flexDirection: 'column', gap: '18px', scrollMarginTop: '140px' }}>
                     <div className="form-double-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                        <label style={labelStyle}>Full Name*</label>
-                        <input type="text" name="name" required placeholder="Your name" value={formData.name} onChange={handleChange} className="admissions-input" style={inputStyle} />
+                        <label htmlFor={`${FORM_ID}-name`} style={labelStyle}>Full Name*</label>
+                        <input type="text" name="name" id={`${FORM_ID}-name`} required autoComplete="name" {...fieldA11y('name', form.fieldErrors, FORM_ID)} placeholder="Your name" value={formData.name} onChange={handleChange} className="admissions-input" style={inputStyle} />
+                        <FieldError formId={FORM_ID} name="name" errors={form.fieldErrors} />
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                        <label style={labelStyle}>Email Address*</label>
-                        <input type="email" name="email" required placeholder="Email address" value={formData.email} onChange={handleChange} className="admissions-input" style={inputStyle} />
+                        <label htmlFor={`${FORM_ID}-email`} style={labelStyle}>Email Address*</label>
+                        <input type="email" name="email" id={`${FORM_ID}-email`} required autoComplete="email" {...fieldA11y('email', form.fieldErrors, FORM_ID)} placeholder="Email address" value={formData.email} onChange={handleChange} className="admissions-input" style={inputStyle} />
+                        <FieldError formId={FORM_ID} name="email" errors={form.fieldErrors} />
                       </div>
                     </div>
 
                     <div className="form-double-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                        <label style={labelStyle}>Phone Number*</label>
-                        <input type="tel" name="phone" required placeholder="e.g. +971 50 000 0000" value={formData.phone} onChange={handleChange} className="admissions-input" style={inputStyle} />
+                        <label htmlFor={`${FORM_ID}-phone`} style={labelStyle}>Phone Number*</label>
+                        <input type="tel" name="phone" id={`${FORM_ID}-phone`} required autoComplete="tel" {...fieldA11y('phone', form.fieldErrors, FORM_ID)} placeholder="e.g. +971 50 000 0000" value={formData.phone} onChange={handleChange} className="admissions-input" style={inputStyle} />
+                        <FieldError formId={FORM_ID} name="phone" errors={form.fieldErrors} />
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                        <label style={labelStyle}>Programme of Interest*</label>
+                        <label htmlFor={`${FORM_ID}-course`} style={labelStyle}>Programme of Interest</label>
                         <div style={{ position: 'relative', width: '100%' }}>
-                          <select name="course" required value={formData.course} onChange={handleChange} className="admissions-input" style={{ ...inputStyle, appearance: 'none', cursor: 'pointer' }}>
-                            <option value="" disabled>Select a course</option>
+                          <select name="course" id={`${FORM_ID}-course`} {...fieldA11y('course', form.fieldErrors, FORM_ID)} value={formData.course} onChange={handleChange} className="admissions-input" style={{ ...inputStyle, appearance: 'none', cursor: 'pointer' }}>
+                            <option value="">Select a course (optional)</option>
                             {courseOptions.map(c => (
-                              <option key={c.slug} value={c.title}>{c.title}</option>
+                              <option key={c.slug} value={c.slug}>{c.title}</option>
                             ))}
-                            <option value="General Enquiry / Multiple Courses">General Enquiry / Multiple Courses</option>
                           </select>
-                          <div style={{ position: 'absolute', right: '18px', top: '50%', transform: 'translateY(-50%)', color: '#60554a', fontSize: '10px', pointerEvents: 'none' }}>▼</div>
+                          <div aria-hidden="true" style={{ position: 'absolute', right: '18px', top: '50%', transform: 'translateY(-50%)', color: '#60554a', fontSize: '10px', pointerEvents: 'none' }}>▼</div>
                         </div>
+                        <FieldError formId={FORM_ID} name="course" errors={form.fieldErrors} />
                       </div>
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      <label style={labelStyle}>Message (Optional)</label>
-                      <textarea name="message" rows={3} placeholder="Ask about intake dates, prerequisites, or curriculum..." value={formData.message} onChange={handleChange} className="admissions-input" style={{ ...inputStyle, resize: 'none' }} />
+                      <label htmlFor={`${FORM_ID}-message`} style={labelStyle}>Message (Optional)</label>
+                      <textarea name="message" id={`${FORM_ID}-message`} maxLength={2000} {...fieldA11y('message', form.fieldErrors, FORM_ID)} rows={3} placeholder="Ask about intake dates, prerequisites, or curriculum..." value={formData.message} onChange={handleChange} className="admissions-input" style={{ ...inputStyle, resize: 'none' }} />
+                      <FieldError formId={FORM_ID} name="message" errors={form.fieldErrors} />
                     </div>
 
                     {/* Admissions Consent Ticker */}
@@ -353,6 +354,7 @@ export default function ContactPage() {
                         type="checkbox" 
                         name="consent" 
                         required 
+                        {...fieldA11y('consent', form.fieldErrors, FORM_ID)}
                         checked={formData.consent} 
                         onChange={handleChange} 
                         style={{ width: '18px', height: '18px', accentColor: '#633b2c', cursor: 'pointer', marginTop: '2px', flexShrink: 0 }} 
@@ -361,6 +363,7 @@ export default function ContactPage() {
                         I agree to allow Al Novelle to contact me regarding my course enquiry.*
                       </span>
                     </label>
+                    <FieldError formId={FORM_ID} name="consent" errors={form.fieldErrors} />
 
                     {/* Marketing Consent Ticker */}
                     <label style={{ 
@@ -385,6 +388,12 @@ export default function ContactPage() {
                       </span>
                     </label>
 
+                    <Honeypot {...form.honeypot} />
+
+                    {form.status === 'error' && form.formError && (
+                      <EnquiryErrorPanel ref={errorRef} error={form.formError} whatsappText={WA_TEXT} />
+                    )}
+
                     <div className="form-submit-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '8px', gap: '16px', flexWrap: 'wrap' }}>
                       <button 
                         type="submit" 
@@ -392,7 +401,7 @@ export default function ContactPage() {
                         className="btn-premium-dark"
                       >
                         <span className="btn-icon-wrapper"><img src="/logos/gold-logomark.png" alt="" /></span>
-                        <span>{isPending ? 'Submitting...' : 'Send Enquiry'}</span>
+                        <span>{isPending ? 'Sending…' : 'Send Enquiry'}</span>
                       </button>
 
                       <a 
@@ -408,12 +417,12 @@ export default function ContactPage() {
                   </form>
                 </>
               ) : (
-                <div style={{ textAlign: 'center', padding: '40px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px' }}>
+                <div role="status" data-testid="enquiry-success" style={{ textAlign: 'center', padding: '40px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px' }}>
                   <div style={{ width: '72px', height: '72px', borderRadius: '50%', background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 10px 30px rgba(132, 94, 53, 0.1)' }}>
-                    <img src="/logos/gold-logomark.png" alt="Success" style={{ width: '38px', height: '38px', objectFit: 'contain' }} />
+                    <img src="/logos/gold-logomark.png" alt="" style={{ width: '38px', height: '38px', objectFit: 'contain' }} />
                   </div>
                   <div>
-                    <h3 style={{ fontFamily: '"Hedvig Letters Serif", Georgia, serif', fontSize: '26px', color: '#633b2c', fontWeight: 400, margin: '0 0 10px 0' }}>Enquiry Received</h3>
+                    <h3 ref={successRef} tabIndex={-1} style={{ fontFamily: '"Hedvig Letters Serif", Georgia, serif', fontSize: '26px', color: '#633b2c', fontWeight: 400, margin: '0 0 10px 0', outline: 'none' }}>Enquiry Received</h3>
                     <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '15px', color: '#60554a', maxWidth: '380px', margin: '0 auto', lineHeight: 1.6 }}>
                       Thank you, <strong>{formData.name}</strong>. Our admissions team has received your enquiry and will respond to <strong>{formData.email}</strong> shortly.
                     </p>
@@ -466,10 +475,10 @@ export default function ContactPage() {
                   fontFamily: '"General Sans", sans-serif',
                   fontWeight: 600
                 }}>
-                  Monday – Saturday · 9:00 AM – 6:00 PM
+                  {openHoursSummary(settings.hours)}
                 </strong>
                 <span style={{ fontSize: '12px', color: '#7a6b63', fontFamily: '"General Sans", sans-serif' }}>
-                  Unit 1001, LAVG Building, Al Zahiyah (16)
+                  {shortAddress(settings.address)}
                 </span>
               </div>
             </div>
@@ -485,7 +494,7 @@ export default function ContactPage() {
             Find Our Academy
           </h2>
           <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '16px', color: '#8c776e', lineHeight: 1.6, margin: '0 0 28px 0' }}>
-            Unit 1001, LAVG Building, Al Zahiyah (16), Abu Dhabi, UAE
+            {settings.address}
           </p>
           <div style={{ marginBottom: '32px', borderRadius: '24px', overflow: 'hidden', border: '1px solid rgba(197, 160, 89, 0.25)', maxWidth: '900px', margin: '0 auto 32px auto', height: '360px' }}>
             <iframe
@@ -500,7 +509,7 @@ export default function ContactPage() {
             />
           </div>
           <a 
-            href="https://maps.google.com/?q=LAVG+Building,Al+Zahiyah,Abu+Dhabi,UAE"
+            href={mapHref(settings)}
             target="_blank"
             rel="noopener noreferrer"
             style={{ 

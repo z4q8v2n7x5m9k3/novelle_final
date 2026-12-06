@@ -35,15 +35,15 @@ export function useCourseOptions(): CourseOption[] {
 /**
  * Pre-selects the course named by ?course=<slug> once the options are loaded (only a listed,
  * published course; anything else is ignored), then brings the form into view when the URL
- * targets it. `select(title)` sets the form's course field; option values stay course titles,
- * so the submission is unchanged.
+ * targets it. `select(slug)` sets the form's course field; option values are course slugs (P5,
+ * the enquiry API checks the slug is a published course and puts its title in the email).
  */
-export function usePreselectCourse(options: CourseOption[], select: (title: string) => void, anchorId?: string) {
+export function usePreselectCourse(options: CourseOption[], select: (slug: string) => void, anchorId?: string) {
   useEffect(() => {
     if (options.length === 0) return;
     const match = preselectedCourse(window.location.search, options);
     if (!match) return;
-    select(match.title);
+    select(match.slug);
     if (anchorId && window.location.hash === `#${anchorId}`) return scrollWhenReady(anchorId);
   }, [options]);
 }

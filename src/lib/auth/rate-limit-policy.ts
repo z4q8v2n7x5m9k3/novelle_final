@@ -11,6 +11,9 @@ export const LIMITS = {
   forgotEmail: { name: 'forgot:email', windowSeconds: 60 * 60, maxHits: 3 },
   /** M-01: 60 uploads per 10 minutes per signed-in user. */
   mediaUpload: { name: 'media:user', windowSeconds: 10 * 60, maxHits: 60 },
+  /** D-02: 5 enquiries per 10 minutes per IP, 3 per hour per email address. */
+  enquiryIp: { name: 'enquiry:ip', windowSeconds: 10 * 60, maxHits: 5 },
+  enquiryEmail: { name: 'enquiry:email', windowSeconds: 60 * 60, maxHits: 3 },
 } as const satisfies Record<string, LimitRule>;
 
 /** Lower-cased, trimmed email so `A@x.com ` and `a@x.com` share a bucket. */

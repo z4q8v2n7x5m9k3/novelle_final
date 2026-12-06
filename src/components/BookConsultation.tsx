@@ -1,6 +1,13 @@
 'use client';
 import React, { useState } from 'react';
 import { useCourseOptions } from '@/lib/courses/useCourseOptions';
+import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
+import { compactAddress, withWhatsapp } from '@/lib/settings/format';
+import { fieldA11y, useEnquiryForm } from '@/lib/enquiry/useEnquiryForm';
+import { EnquiryErrorPanel, FieldError, Honeypot } from '@/components/enquiry/EnquiryParts';
+
+const FORM_ID = 'visit-form';
+const WA_TEXT = 'Hello Al Novelle, I would like to book an academy visit.';
 
 const WA_URL = 'https://wa.me/971507629543?text=Hello%20Al%20Novelle%2C%20I%20would%20like%20to%20book%20an%20academy%20visit.';
 
@@ -37,35 +44,29 @@ export default function BookConsultation() {
     phone: '',
     email: '',
     course: '',
-    date: ''
+    preferredDate: ''
   });
-  const [isPending, setIsPending] = useState(false);
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const settings = useSiteSettings();
+  const { formRef, successRef, errorRef, ...form } = useEnquiryForm('visit');
+  const isPending = form.sending;
+  const isSubmitted = form.status === 'sent';
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+    form.clearFieldError(name);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  // D-02: success only when the server confirms the email was sent (no WhatsApp hand-off).
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsPending(true);
-    try {
-      const waMsg = encodeURIComponent(
-        `Hello Al Novelle, I would like to book an academy visit.\n\nName: ${formData.name}\nPhone: ${formData.phone}\nEmail: ${formData.email}\nProgramme: ${formData.course || 'General Enquiry'}\nPreferred Date: ${formData.date || 'Earliest available'}`
-      );
-      try {
-        await fetch('/api/inquiries', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ source: 'Book Your Visit Form', ...formData })
-        });
-      } catch {}
-      window.open(`https://wa.me/971507629543?text=${waMsg}`, '_blank');
-      setIsSubmitted(true);
-    } finally {
-      setIsPending(false);
-    }
+    void form.submit({
+      name: formData.name,
+      phone: formData.phone,
+      email: formData.email,
+      course: formData.course,
+      preferredDate: formData.preferredDate,
+    });
   };
 
   const inputStyle: React.CSSProperties = {
@@ -167,52 +168,70 @@ export default function BookConsultation() {
 
             {/* Form */}
             {!isSubmitted ? (
-              <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <form id={FORM_ID} ref={formRef} onSubmit={handleSubmit} noValidate aria-busy={isPending} style={{ display: 'flex', flexDirection: 'column', gap: '14px', position: 'relative' }} data-testid="visit-form">
+                <Honeypot {...form.honeypot} />
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }} className="form-double-col">
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                    <label style={labelStyle}>Full Name*</label>
+                    <label htmlFor={`${FORM_ID}-name`} style={labelStyle}>Full Name*</label>
                     <input 
                       type="text" 
+                      id={`${FORM_ID}-name`}
                       name="name" 
                       required 
+                      aria-required="true"
+                      {...fieldA11y('name', form.fieldErrors, FORM_ID)}
+                      autoComplete="name"
                       placeholder="e.g. Dr. Sara" 
                       value={formData.name} 
                       onChange={handleChange} 
                       style={inputStyle} 
                     />
+                    <FieldError formId={FORM_ID} name="name" errors={form.fieldErrors} />
                   </div>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                    <label style={labelStyle}>Phone Number*</label>
+                    <label htmlFor={`${FORM_ID}-phone`} style={labelStyle}>Phone Number*</label>
                     <input 
                       type="tel" 
+                      id={`${FORM_ID}-phone`}
                       name="phone" 
                       required 
+                      aria-required="true"
+                      {...fieldA11y('phone', form.fieldErrors, FORM_ID)}
+                      autoComplete="tel"
                       placeholder="+971 50 000 0000" 
                       value={formData.phone} 
                       onChange={handleChange} 
                       style={inputStyle} 
                     />
+                    <FieldError formId={FORM_ID} name="phone" errors={form.fieldErrors} />
                   </div>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }} className="form-double-col">
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                    <label style={labelStyle}>Email Address*</label>
+                    <label htmlFor={`${FORM_ID}-email`} style={labelStyle}>Email Address*</label>
                     <input 
                       type="email" 
+                      id={`${FORM_ID}-email`}
                       name="email" 
                       required 
+                      aria-required="true"
+                      {...fieldA11y('email', form.fieldErrors, FORM_ID)}
+                      autoComplete="email"
                       placeholder="name@example.com" 
                       value={formData.email} 
                       onChange={handleChange} 
                       style={inputStyle} 
                     />
+                    <FieldError formId={FORM_ID} name="email" errors={form.fieldErrors} />
                   </div>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                    <label style={labelStyle}>Programme of Interest</label>
+                    <label htmlFor={`${FORM_ID}-course`} style={labelStyle}>Programme of Interest</label>
                     <select 
+                      id={`${FORM_ID}-course`}
+                      {...fieldA11y('course', form.fieldErrors, FORM_ID)}
                       name="course" 
                       value={formData.course} 
                       onChange={handleChange} 
@@ -220,28 +239,38 @@ export default function BookConsultation() {
                     >
                       <option value="">Select a programme</option>
                       {courseOptions.map(c => (
-                        <option key={c.slug} value={c.title}>{c.title}</option>
+                        <option key={c.slug} value={c.slug}>{c.title}</option>
                       ))}
                     </select>
+                    <FieldError formId={FORM_ID} name="course" errors={form.fieldErrors} />
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                  <label style={labelStyle}>Preferred Visit Date (Optional)</label>
+                  <label htmlFor={`${FORM_ID}-preferredDate`} style={labelStyle}>Preferred Visit Date (Optional)</label>
                   <input 
                     type="date" 
-                    name="date" 
-                    value={formData.date} 
+                    id={`${FORM_ID}-preferredDate`}
+                    {...fieldA11y('preferredDate', form.fieldErrors, FORM_ID)}
+                    name="preferredDate" 
+                    min={new Date().toISOString().slice(0, 10)}
+                    value={formData.preferredDate} 
                     onChange={handleChange} 
                     style={inputStyle} 
                   />
+                  <FieldError formId={FORM_ID} name="preferredDate" errors={form.fieldErrors} />
                 </div>
+
+                {form.status === 'error' && form.formError && (
+                  <EnquiryErrorPanel ref={errorRef} error={form.formError} whatsappText={WA_TEXT} />
+                )}
 
                 {/* Form Buttons with Icons */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap', marginTop: '6px' }}>
                   <button
                     type="submit"
                     disabled={isPending}
+                    aria-disabled={isPending}
                     className="btn-premium-dark"
                   >
                     <span className="btn-icon-wrapper"><img src="/logos/gold-logomark.png" alt="" /></span>
@@ -249,7 +278,7 @@ export default function BookConsultation() {
                   </button>
 
                   <a
-                    href={WA_URL}
+                    href={withWhatsapp(WA_URL, settings.whatsapp)}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={{
@@ -283,7 +312,7 @@ export default function BookConsultation() {
                 </div>
               </form>
             ) : (
-              <div style={{
+              <div role="status" data-testid="enquiry-success" style={{
                 background: 'rgba(255, 255, 255, 0.9)',
                 borderRadius: '20px',
                 padding: '28px',
@@ -292,15 +321,15 @@ export default function BookConsultation() {
                 flexDirection: 'column',
                 gap: '12px'
               }}>
-                <span style={{ fontSize: '24px', color: '#845E35' }}>✓</span>
-                <h3 style={{ fontFamily: '"Hedvig Letters Serif", Georgia, serif', fontSize: '20px', color: '#633b2c', margin: 0 }}>
+                <span aria-hidden="true" style={{ fontSize: '24px', color: '#845E35' }}>✓</span>
+                <h3 ref={successRef} tabIndex={-1} style={{ fontFamily: '"Hedvig Letters Serif", Georgia, serif', fontSize: '20px', color: '#633b2c', margin: 0, outline: 'none' }}>
                   Visit Request Received
                 </h3>
                 <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '14px', color: '#60554a', margin: 0 }}>
                   Thank you, <strong>{formData.name}</strong>. Our admissions desk has received your request and will confirm your academy visit schedule shortly.
                 </p>
                 <a
-                  href={WA_URL}
+                  href={withWhatsapp(WA_URL, settings.whatsapp)}
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{
@@ -336,15 +365,15 @@ export default function BookConsultation() {
             }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                 <MapPinIcon />
-                <span>Unit 1001, LAVG Bldg, Abu Dhabi</span>
+                <span>{compactAddress(settings.address)}</span>
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                 <PhoneIcon />
-                <span>+971 50 762 9543</span>
+                <span>{settings.phone}</span>
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                 <MailIcon />
-                <span>hello@novelle.ae</span>
+                <span>{settings.email}</span>
               </span>
             </div>
           </div>
