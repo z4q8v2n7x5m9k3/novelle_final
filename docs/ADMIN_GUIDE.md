@@ -41,7 +41,7 @@ From then on, every sign-in asks for a code. To remove the authenticator, sign i
 **Lost your phone?** Ask an admin to click **Reset 2FA** next to your name on **Users**, then set it up again.
 
 ## Dashboard
-The dashboard shows how many articles are published, scheduled and in draft, how many courses are published (out of the 16 allowed), the latest changes, and shortcuts. Sections still marked "Coming in this build" (courses, SEO settings, site settings) are delivered in later stages.
+The dashboard shows how many articles are published, scheduled and in draft, how many courses are published (out of the 16 allowed), the latest changes, and shortcuts. Sections still marked "Coming in this build" (SEO settings, site settings) are delivered in later stages.
 
 ![Dashboard](screenshots/admin-dashboard.png)
 
@@ -95,7 +95,7 @@ Click **New post**.
 **Duplicate** makes a draft copy (slug ending `-copy`). **Delete** asks for confirmation and can't be undone; the address then shows "Article Not Found".
 
 ## Authors, categories and tags
-**Authors** holds the people shown on articles (name, slug, short bio and photo). **Categories & Tags** has a tab for each. You can rename a category or tag, or change its slug, at any time; articles update automatically. Deleting one removes it from its articles, not the articles themselves; the confirmation says how many articles use it.
+**Authors & Trainers** has two tabs. **Authors** holds the people shown on articles (name, slug, short bio and photo). **Categories & Tags** has a tab for each. You can rename a category or tag, or change its slug, at any time; articles update automatically. Deleting one removes it from its articles, not the articles themselves; the confirmation says how many articles use it.
 
 ## Media library
 Open **Media** to see every uploaded image. Drag images onto the drop area, or click **Upload images**. JPEG, PNG and WebP up to 8 MB are accepted; each image is resized to at most 2000 px wide, converted to WebP and stripped of hidden data such as GPS location.
@@ -103,6 +103,40 @@ Open **Media** to see every uploaded image. Drag images onto the drop area, or c
 ![Media library](screenshots/admin-media-library.png)
 
 Click an image to edit its alt text, copy its address or delete it. An image that is still used (in an article, as a featured image, an author photo or on a course) can't be deleted: the panel lists where it's used, with links, so you can replace it first.
+
+## Courses
+Open **Courses**. The bar at the top shows how many courses are published out of the 16 the site allows. When all 16 are published it turns red: to publish another, unpublish one first. Drafts stay saved and can be published again later.
+
+![Course list](screenshots/admin-course-list.png)
+
+The list is in the same order as the site (`/courses` and the four courses on the homepage). To change the order, drag the handle on the left of a row, or use the up and down arrows. With the keyboard: focus the handle, press Space, move with the arrow keys, press Space again. The order saves by itself. Search and the Status and Category filters narrow the list; clear them to reorder. Each row has **Edit**, **View live** (or **Preview** for drafts), **Publish** / **Unpublish**, **Duplicate** and **Delete**.
+
+### Editing a course
+Click **New course**, or a course title. The editor has a section menu on the left: Basics, Hero, Key details, Overview, Curriculum, Batches, Trainers, FAQs and SEO. A section with a problem is marked in red.
+
+![Course editor](screenshots/admin-course-editor.png)
+
+- **Basics:** title, address (slug), Arabic title, category (pick one or add a new one), tagline, the pill label and badge shown on the course card, and availability ("Coming Soon" changes the card button to **Register Your Interest**).
+- **Hero:** the banner image from the media library. Alt text is required.
+- **Key details:** duration, certification, fees (free text, e.g. "AED 2,500 + VAT") and eligibility. Empty details are hidden on the page.
+- **Overview:** formatted text, like an article.
+- **Curriculum:** click **Add module**, give it a title and a description. Click a module's title to open or close it. Reorder with the handle or the arrows. **Remove** shows an **Undo** button for a few seconds.
+- **Batches:** label, start date, optional end date and note. Batches that have ended are marked **Past** and disappear from the public page by themselves. **Sort by start date** puts them in date order. With no upcoming batch the page says "Contact us for the next intake."
+- **Trainers:** choose existing trainers, or click **New trainer** to add one without leaving the course. The order here is the order on the page.
+- **FAQs:** question and answer pairs. They also feed Google's FAQ results.
+- **SEO:** the same panel as articles, with a Google preview.
+
+**Save draft** keeps the course hidden. **Publish** puts it live within a minute on its own page (`/courses/<slug>`), on `/courses`, in the enquiry forms and in the sitemap. On a live course the buttons are **Update** and **Unpublish**. If all 16 places are taken, publishing shows "You already have 16 published courses, the maximum. Unpublish another course first, then publish this one." and nothing changes. **Preview** opens the page as the public would see it, with a "Preview — not public" banner. Changing the slug of a live course keeps the old address working: it redirects to the new one. Ctrl/Cmd+S saves, unsaved changes are kept in the browser if the tab closes, and if someone else saved the course meanwhile you're asked whether to reload or overwrite.
+
+### Trainers
+**Authors & Trainers → Trainers** lists every trainer with the courses they teach. A trainer has a name, address (slug), title or credentials, short bio and photo. Deleting a trainer removes them from their courses (the courses stay); the confirmation lists those courses first.
+
+### The public course page
+Each course page has the banner with **Enquire now** and **Ask on WhatsApp**, the key details, overview, curriculum, upcoming batches, trainers, FAQs, related courses from the same category and a closing call to action. On a phone an **Enquire now** bar stays at the bottom of the screen; on a computer the enquiry card stays beside the content. **Enquire now** opens the contact form with the course already selected.
+
+![Course page on a computer](screenshots/course-page-desktop.png)
+
+![Course page on a phone](screenshots/course-page-mobile.png)
 
 ## Roles
 | | Admin | Content editor |

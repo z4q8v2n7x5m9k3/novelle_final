@@ -2,6 +2,27 @@
 
 Updated after every task. The newest entry is at the top.
 
+## P4: Courses (2026-12-06)
+- [x] STEP 0: legacy single-asterisk italics render as `<em>`; `scripts/fix-legacy-italics.ts` updated only unedited seeded posts (B-13; DECISIONS #69)
+- [x] STEP 1: 16 catalogue courses published in their old order; `advanced-facial-techniques` held as a draft for client confirmation (C-11, C-12; DECISIONS #68)
+- [x] Migration 0900: `save_course` (course plus modules, FAQs, batches, trainers in one transaction, 409 on stale), `reorder_courses`, a reorder no longer bumps `updated_at`; applied to the cloud unchanged (C-02..C-11; DECISIONS #71)
+- [x] Trainers admin: Trainers tab beside Authors, CRUD with photo, delete detaches from courses and lists them first (C-08; DECISIONS #78)
+- [x] Course admin list: 16-course meter, search and filters, drag / keyboard / arrow reorder, publish and unpublish with the plain limit message, duplicate, delete (C-10, C-11; DECISIONS #71, #72)
+- [x] Course editor: section nav, Basics, Hero (media picker), Key details, Overview (TinyMCE), Curriculum / Batches / FAQs repeaters with reorder and undo, past-batch flag, trainer picker with inline create, SEO panel with snippet, preview, 409 conflict dialog, unsaved-changes guard, local backup, Ctrl/Cmd+S (C-02..C-09, S-01, S-02)
+- [x] API: `/api/admin/courses` (list, create, read, update, delete, duplicate, status, slug check, reorder) and `/api/admin/trainers`, all `requireRole` first, zod plus sanitiser, JSON only; public `/api/courses` (A-06, B-15, C-02..C-11)
+- [x] Public `/courses/[slug]`: hero, key details, overview, curriculum accordion, upcoming batches, trainers, FAQs, related courses, CTA band; sticky aside card (desktop) and enquiry bar (mobile); metadata, canonical, OG; Course, BreadcrumbList and FAQPage JSON-LD; 308 for old slugs; 404 for drafts; draft-mode preview (C-01, C-09, S-01..S-05; DECISIONS #70, #75)
+- [x] Wiring: `/courses`, homepage hero pills and course strip, contact and consultation forms (with `?course=` pre-selection) and the sitemap read from the database; `src/data/courses.ts` moved to `scripts/seed-data` (C-12, S-04; DECISIONS #74, #76, #77)
+- [x] Tests: **229 unit** (+35: course schema, Dubai batch filtering, related courses, tabs, CTA labels, `?course` parsing, SEO, fees, JSON-LD); **104 DB** (+15: migration 0910 restore rule, `save_course` atomicity and conflicts, the cap, slug history, `reorder_courses`, anon cannot execute either); **e2e 92 passed per full run** (+25): 36 visual (3 new), 10 course API (403 for MFA-pending staff, 400/415/404, sanitising, 409 stale, slug clash, COURSE_LIMIT, duplicate, delete, reorder, trainers, public list), 11 course UI (full course built by a content editor, field errors, conflict dialog, draft 404 + preview, limit message, list reorder, trainer delete confirm, XSS, public template and JSON-LD, Enquire pre-selection, mobile sticky bar) plus the publish lifecycle, which runs with the cap full by swapping out the last real course and restoring it exactly (DECISIONS #79)
+- [x] Course e2e runs in Playwright projects `course-api` → `course-ui` after the visual widths, as its own content editor (`courseEditor`), so it never shares the per-email login limit with the blog and auth suites; fixtures `e2e-<run>-…` cleaned per run and swept in global setup and teardown
+- [x] Full e2e suite green twice in a row on a production build (`TEST_PORT=3200`: 92 passed, 36 skipped by design, lifecycle slot swap included; the cloud ends with the same 16 published courses, same order and timestamps); `npm run test:db` green (104); lint, typecheck and unit (229) green; `npm run verify` green before the swap work
+- [x] Bugs found while testing and fixed: fixed course UI scrolled with the page (moved outside `<main>`); no side gutters on mobile; Enquire scroll lost to the loading screen; the course meter was clipped by the dashboard's `.adm-meter` rule (renamed `adm-course-meter`)
+- [x] Visual snapshots changed (all intentional, DECISIONS #74): `courses-{w375,w768}-darwin.png` (16 cards instead of 17). New: `course-facial-skin-care-treatments-{w375,w768,w1440}-darwin.png`. Home and the articles are unchanged
+- [x] Advisors: security has only the leaked-password dashboard setting (FINAL_RUNBOOK §3a step 2); performance has 2 INFO unused-index notes on `courses`
+- [x] Docs: `database.md` (0900), DECISIONS #68–78, FINAL_RUNBOOK §3 step 8, `ADMIN_GUIDE.md` (courses, trainers, public page) with `docs/screenshots/admin-course-list.png`, `admin-course-editor.png`, `course-page-desktop.png`, `course-page-mobile.png`
+- [ ] **Owner / client:** confirm the 16 published courses (or which to swap for `advanced-facial-techniques`), real trainers, and course content (FINAL_RUNBOOK §3 step 8)
+
+**Next:** P5, enquiries and email.
+
 ## Admin polish (2026-12-06)
 - [x] Inter UI font, refined tokens (radii, layered shadows, spacing), grouped sidebar with icons, sticky translucent top bar with the section name (DECISIONS #66)
 - [x] Layout fixes: dashboard cards no longer inset by the public `main > section` rule, the mobile drawer shadow no longer leaks while closed, responsive blog table with compact icon actions, nowrap table headers, centred content up to 1320 px, editor sidebar sticks below the top bar (DECISIONS #67)

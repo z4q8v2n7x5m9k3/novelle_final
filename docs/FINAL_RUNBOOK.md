@@ -80,7 +80,11 @@ Owner steps still needed:
    npm run db:seed:sql
    ```
 7. Auth settings: see §3a.
-8. Publish the approved courses from the admin once P4 is live. Only 16 can be published; the database enforces this.
+8. Courses (C-11, C-12). **Done on 2026-12-06 as an interim:** the first 16 catalogue courses are published in their old order, and `advanced-facial-techniques` is a draft (DECISIONS #68). The owner still needs to:
+   1. Confirm the 16 courses with the client. To swap one, open **Admin → Courses**, click **Unpublish** on the course to drop, then **Publish** on the course to add. Only 16 can be published; the database enforces this.
+   2. Fill in the client's course content in each course editor (curriculum, batches, FAQs, fees, banner image). Empty sections are hidden on the public page.
+   3. Add the real trainers on **Admin → Authors & Trainers → Trainers** and link them to their courses in the course editor's **Trainers** section.
+   4. Check the order on **Admin → Courses** (drag the handle or use the arrows). The first four published courses are the ones shown on the homepage.
 
 ## 3a. Supabase Auth settings (A-01 to A-05)
 The Supabase MCP cannot change Auth settings, so these are dashboard steps. Open https://supabase.com/dashboard/project/apabrtqzwtwzkdttqaiq and go to **Authentication**. `supabase/config.jsonc` holds the same values for the local stack.
