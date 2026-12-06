@@ -119,7 +119,7 @@ export function UsersManager({ initialUsers, currentUserId }: { initialUsers: St
             },
             { key: 'status', header: 'Status', cell: (u) => <Badge tone={STATUS[u.status].tone}>{STATUS[u.status].label}</Badge> },
             { key: 'mfa', header: 'Two-step', cell: (u) => (u.mfaEnabled ? <Badge tone="success">On</Badge> : <Badge>Off</Badge>) },
-            { key: 'last', header: 'Last sign-in', cell: (u) => formatDateTime(u.lastSignInAt) },
+            { key: 'last', className: 'adm-col-nowrap', header: 'Last sign-in', cell: (u) => formatDateTime(u.lastSignInAt) },
             {
               key: 'actions',
               header: 'Actions',

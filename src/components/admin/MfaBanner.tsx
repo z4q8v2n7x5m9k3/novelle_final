@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Alert } from '@/components/admin/ui';
+import { Icon } from '@/components/admin/icons';
 
 const KEY = 'novelle-admin-mfa-banner-dismissed';
 
@@ -16,6 +17,7 @@ export function MfaBanner() {
   return (
     <Alert
       tone="info"
+      icon={<Icon name="shield" size={18} />}
       action={
         <button
           type="button"
@@ -29,7 +31,7 @@ export function MfaBanner() {
         </button>
       }
     >
-      <strong>Protect your account with two-step verification.</strong> It takes two minutes with an authenticator app.{' '}
+      <strong>Turn on two-step verification</strong> to protect your account. It takes two minutes.{' '}
       <Link className="adm-link" href="/admin/account#two-step">
         Set it up
       </Link>

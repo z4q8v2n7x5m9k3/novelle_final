@@ -31,7 +31,7 @@ export function MediaLibrary({ initial }: { initial: MediaPage }) {
           />
         </Card>
 
-        <div className="adm-row">
+        <div className="adm-row" style={{ alignItems: 'flex-end' }}>
           <div style={{ flex: 1, minWidth: 220 }}>
             <Input
               label="Search images"
@@ -42,7 +42,7 @@ export function MediaLibrary({ initial }: { initial: MediaPage }) {
             />
           </div>
           {list.data && (
-            <p className="adm-muted" aria-live="polite">
+            <p className="adm-muted" aria-live="polite" style={{ paddingBottom: 10 }}>
               {list.data.total} {list.data.total === 1 ? 'image' : 'images'}
             </p>
           )}

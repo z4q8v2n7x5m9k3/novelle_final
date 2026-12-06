@@ -1,5 +1,10 @@
 import type { Metadata } from 'next';
+import { Inter } from 'next/font/google';
 import './admin.css';
+
+// Admin UI typeface: self-hosted by next/font at build time (no runtime request to Google).
+// The brand serif (Hedvig Letters Serif) stays for page titles and key figures.
+const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--adm-font-sans' });
 
 // The admin is never indexed (P2 spec). proxy.ts also sends X-Robots-Tag on every /admin response.
 export const metadata: Metadata = {
@@ -11,5 +16,5 @@ export const metadata: Metadata = {
 };
 
 export default function AdminRootLayout({ children }: { children: React.ReactNode }) {
-  return <div className="adm-root">{children}</div>;
+  return <div className={`adm-root ${inter.variable}`}>{children}</div>;
 }

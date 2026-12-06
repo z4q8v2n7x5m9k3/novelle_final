@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export type Column<T> = { key: string; header: ReactNode; cell: (row: T) => ReactNode; srOnlyHeader?: boolean };
+export type Column<T> = { key: string; header: ReactNode; cell: (row: T) => ReactNode; srOnlyHeader?: boolean; className?: string };
 
 /** Simple accessible data table with a caption (visually hidden by default). */
 export function Table<T>({
@@ -24,7 +24,7 @@ export function Table<T>({
         <thead>
           <tr>
             {columns.map((c) => (
-              <th key={c.key} scope="col">
+              <th key={c.key} scope="col" className={c.className}>
                 {c.srOnlyHeader ? <span className="adm-sr-only">{c.header}</span> : c.header}
               </th>
             ))}
@@ -34,7 +34,9 @@ export function Table<T>({
           {rows.map((row) => (
             <tr key={rowKey(row)}>
               {columns.map((c) => (
-                <td key={c.key}>{c.cell(row)}</td>
+                <td key={c.key} className={c.className}>
+                  {c.cell(row)}
+                </td>
               ))}
             </tr>
           ))}

@@ -2,6 +2,13 @@
 
 Updated after every task. The newest entry is at the top.
 
+## Admin polish (2026-12-06)
+- [x] Inter UI font, refined tokens (radii, layered shadows, spacing), grouped sidebar with icons, sticky translucent top bar with the section name (DECISIONS #66)
+- [x] Layout fixes: dashboard cards no longer inset by the public `main > section` rule, the mobile drawer shadow no longer leaks while closed, responsive blog table with compact icon actions, nowrap table headers, centred content up to 1320 px, editor sidebar sticks below the top bar (DECISIONS #67)
+- [x] Dashboard: stat cards with icons and a course-limit meter, quick-action tiles; slimmer two-step verification banner
+- [x] Motion: page fade-up, stat stagger, dialog pop, toast slide-in, drawer easing, hover and press states; all off under `prefers-reduced-motion`
+- [x] Checked at 1440, 1024 and 390 px; lint, tsc, unit and e2e/visual suites run
+
 ## P3: Blog CMS and media library (2026-12-06)
 - [x] STEP 0: migration 0700 keeps `profiles.role` in step with `app_metadata.role` (A-01, A-07; DECISIONS #45)
 - [x] Media library: `POST /api/admin/media` (magic bytes, 8 MB, sharp → WebP ≤ 2000 px, metadata stripped, 60 per 10 min), `/admin/media` with search, alt text, copy URL, in-use delete guard; `<MediaPicker>` and `<ImageField>` (M-01..M-05; DECISIONS #48–50)

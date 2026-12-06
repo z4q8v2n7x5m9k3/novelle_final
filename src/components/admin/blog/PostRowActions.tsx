@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ButtonLink, Button, ConfirmDialog, useToast } from '@/components/admin/ui';
+import { Icon } from '@/components/admin/icons';
 import type { PostState } from '@/lib/blog/status';
 
 /** Row actions on /admin/blog: edit, view live, preview, duplicate as draft, delete. */
@@ -45,19 +46,19 @@ export function PostRowActions({ id, title, slug, state }: { id: string; title: 
         Edit
       </ButtonLink>
       {state === 'published' ? (
-        <a className="adm-btn adm-btn--ghost adm-btn--sm" href={`/blog/${slug}`} target="_blank" rel="noopener noreferrer">
-          View live
+        <a className="adm-btn adm-btn--ghost adm-btn--sm adm-btn--icon" href={`/blog/${slug}`} target="_blank" rel="noopener noreferrer" aria-label="View live" title="View live">
+          <Icon name="external" size={16} />
         </a>
       ) : (
-        <a className="adm-btn adm-btn--ghost adm-btn--sm" href={`/api/admin/preview?type=post&id=${id}`} target="_blank" rel="noopener noreferrer">
-          Preview
+        <a className="adm-btn adm-btn--ghost adm-btn--sm adm-btn--icon" href={`/api/admin/preview?type=post&id=${id}`} target="_blank" rel="noopener noreferrer" aria-label="Preview" title="Preview">
+          <Icon name="eye" size={16} />
         </a>
       )}
-      <Button size="sm" variant="ghost" onClick={() => void duplicate()} loading={busy === 'duplicate'}>
-        Duplicate
+      <Button size="sm" variant="ghost" className="adm-btn--icon" onClick={() => void duplicate()} loading={busy === 'duplicate'} aria-label="Duplicate" title="Duplicate">
+        {busy !== 'duplicate' && <Icon name="copy" size={16} />}
       </Button>
-      <Button size="sm" variant="ghost" onClick={() => setConfirming(true)} aria-label={`Delete ${title}`}>
-        Delete
+      <Button size="sm" variant="ghost" className="adm-btn--icon adm-btn--danger-ghost" onClick={() => setConfirming(true)} aria-label={`Delete ${title}`} title="Delete">
+        <Icon name="trash" size={16} />
       </Button>
       <ConfirmDialog
         open={confirming}

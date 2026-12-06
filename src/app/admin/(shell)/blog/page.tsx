@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Alert, Badge, ButtonLink, EmptyState, PageHeader, Table } from '@/components/admin/ui';
+import { Icon } from '@/components/admin/icons';
 import { PostRowActions } from '@/components/admin/blog/PostRowActions';
 import { requireAdminPage } from '@/lib/auth/session';
 import { formatDateTime } from '@/lib/admin/format';
@@ -65,7 +66,7 @@ export default async function BlogListPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title="Blog" description="Write, schedule and publish articles." actions={<ButtonLink href="/admin/blog/new">New post</ButtonLink>} />
+      <PageHeader title="Blog" description="Write, schedule and publish articles." actions={<ButtonLink href="/admin/blog/new"><Icon name="plus" size={16} />New post</ButtonLink>} />
 
       <form className="adm-filters" method="get" action="/admin/blog" role="search" aria-label="Filter posts">
         <div className="adm-field">
@@ -127,6 +128,7 @@ export default async function BlogListPage({ searchParams }: { searchParams: Pro
             columns={[
               {
                 key: 'title',
+                className: 'adm-col-title',
                 header: sortLink('title', 'Title'),
                 cell: (p) => (
                   <Link href={`/admin/blog/${p.id}`} className="adm-strong-link">
@@ -136,6 +138,7 @@ export default async function BlogListPage({ searchParams }: { searchParams: Pro
               },
               {
                 key: 'status',
+                className: 'adm-col-nowrap',
                 header: 'Status',
                 cell: (p) => (
                   <span className="adm-stack-tight">
@@ -144,11 +147,12 @@ export default async function BlogListPage({ searchParams }: { searchParams: Pro
                   </span>
                 ),
               },
-              { key: 'author', header: 'Author', cell: (p) => p.author?.name ?? <span className="adm-muted">—</span> },
-              { key: 'categories', header: 'Categories', cell: (p) => (p.categories.length ? p.categories.map((c) => c.name).join(', ') : <span className="adm-muted">—</span>) },
-              { key: 'published', header: sortLink('published', 'Publish date'), cell: (p) => formatDateTime(p.published_at) },
+              { key: 'author', className: 'adm-col-hide-lg adm-col-nowrap', header: 'Author', cell: (p) => p.author?.name ?? <span className="adm-muted">—</span> },
+              { key: 'categories', className: 'adm-col-hide-lg', header: 'Categories', cell: (p) => (p.categories.length ? p.categories.map((c) => c.name).join(', ') : <span className="adm-muted">—</span>) },
+              { key: 'published', className: 'adm-col-hide-md adm-col-nowrap', header: sortLink('published', 'Publish date'), cell: (p) => formatDateTime(p.published_at) },
               {
                 key: 'updated',
+                className: 'adm-col-hide-sm adm-col-nowrap',
                 header: sortLink('updated', 'Last updated'),
                 cell: (p) => (
                   <span className="adm-stack-tight">
@@ -157,7 +161,7 @@ export default async function BlogListPage({ searchParams }: { searchParams: Pro
                   </span>
                 ),
               },
-              { key: 'actions', header: 'Actions', srOnlyHeader: true, cell: (p) => <PostRowActions id={p.id} title={p.title} slug={p.slug} state={p.state} /> },
+              { key: 'actions', className: 'adm-col-actions', header: 'Actions', srOnlyHeader: true, cell: (p) => <PostRowActions id={p.id} title={p.title} slug={p.slug} state={p.state} /> },
             ]}
           />
           {result.pageCount > 1 && (
