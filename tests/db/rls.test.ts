@@ -352,6 +352,21 @@ describeDb('RLS: targeted rules', () => {
     expect(rename.ok && rename.rowCount > 0).toBe(false);
   });
 
+  it('staff can change only their own display name (migration 0600)', async () => {
+    const own = await tryAs(user(editorId), `update profiles set full_name = 'Renamed Editor' where id = $1`, [editorId]);
+    expect(own.ok && own.rowCount === 1).toBe(true);
+    const email = await tryAs(user(editorId), `update profiles set email = 'spoof@test.local' where id = $1`, [editorId]);
+    expect(email.ok).toBe(false);
+    expect(email.code).toBe('42501');
+    const other = await tryAs(user(editorId), `update profiles set full_name = 'Hacked' where id = $1`, [editor2Id]);
+    expect(other.rowCount).toBe(0);
+    const tooLong = await tryAs(user(editorId), `update profiles set full_name = repeat('x', 121) where id = $1`, [editorId]);
+    expect(tooLong.ok).toBe(false);
+    // Admins can still change roles and emails (last-admin guard aside).
+    const adminEdit = await tryAs(user(adminId), `update profiles set email = 'new@test.local' where id = $1`, [editor2Id]);
+    expect(adminEdit.ok && adminEdit.rowCount === 1).toBe(true);
+  });
+
   it('editor reads only their own profile', async () => {
     const out = await tryAs(user(editorId), 'select id from profiles');
     expect(out.rows.map((r) => r.id)).toEqual([editorId]);

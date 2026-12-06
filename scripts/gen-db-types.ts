@@ -112,7 +112,7 @@ async function introspect(url: string) {
     const fns = (
       await client.query<Fn>(
         `select p.proname::text as name, p.proargnames::text[] as arg_names,
-                array(select t.typname from unnest(p.proargtypes) a join pg_type t on t.oid = a)::text[] as arg_types,
+                array(select t.typname from unnest(p.proargtypes::oid[]) with ordinality as a(oid, i) join pg_type t on t.oid = a.oid order by a.i)::text[] as arg_types,
                 rt.typname::text as return_type
            from pg_proc p
            join pg_namespace n on n.oid = p.pronamespace

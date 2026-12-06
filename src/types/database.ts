@@ -697,6 +697,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      hit_rate_limit: {
+        Args: { key: string; window_seconds: number; max_hits: number }
+        Returns: boolean
+      }
+      rate_limit_retry_after: {
+        Args: { key: string; window_seconds: number }
+        Returns: number
+      }
       resolve_slug_redirect: {
         Args: { p_entity_type: string; p_slug: string }
         Returns: string

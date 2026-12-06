@@ -8,8 +8,11 @@ Supabase Postgres 17. Source of truth: `supabase/migrations/`.
 | `20261206000200_rls.sql` | Grants and row-level security policies |
 | `20261206000300_storage.sql` | `media` storage bucket |
 | `20261206000400_security_hardening.sql` | Policy helpers moved to schema `private`; redirect lookup service-role only; policies rewritten for the performance advisor |
+| `20261206000500_rate_limits.sql` | `private.rate_limits` table, `hit_rate_limit()` and `rate_limit_retry_after()` (service role only) for login and reset throttling |
+| `20261206000510_rate_limits_deny_policy.sql` | Explicit deny-all policy on `private.rate_limits` for anon and authenticated (silences advisor INFO 0008) |
+| `20261206000600_profiles_self_service.sql` | Staff may edit their own `full_name`; `full_name` at most 120 characters; a trigger blocks non-admins from changing id, email, role or created_at |
 
-**Cloud project:** `al-novelle` (ref `apabrtqzwtwzkdttqaiq`, region `ap-south-1`). All four migrations are applied, and `supabase_migrations.schema_migrations` carries the same versions as the files, so `supabase db push` sees nothing pending. Supabase security advisor: 0 findings. Performance advisor: only "unused index" notes (INFO), which are expected on an empty database. Those are the foreign-key and filter indexes and are kept on purpose.
+**Cloud project:** `al-novelle` (ref `apabrtqzwtwzkdttqaiq`, region `ap-south-1`). All seven migrations are applied, and `supabase_migrations.schema_migrations` carries the same versions as the files, so `supabase db push` sees nothing pending. Supabase security advisor: 0 findings. Performance advisor: only "unused index" notes (INFO), which are expected on an empty database. Those are the foreign-key and filter indexes and are kept on purpose.
 
 Every migration is re-runnable (`IF NOT EXISTS`, `OR REPLACE`, `DROP … IF EXISTS`), and this is tested.
 
@@ -47,7 +50,7 @@ site_settings (key → jsonb)
 |---|---|---|
 | id | uuid PK | FK `auth.users(id)` ON DELETE CASCADE |
 | email | text NOT NULL | Copied from `auth.users` at creation |
-| full_name | text | From `raw_user_meta_data.full_name` |
+| full_name | text | From `raw_user_meta_data.full_name`; at most 120 characters; the user can edit it on Account |
 | role | text NOT NULL | `admin` \| `content_editor`, default `content_editor` |
 | created_at, updated_at | timestamptz | |
 
@@ -139,6 +142,8 @@ Courses are publicly visible when `status = 'published'`, as the spec requires. 
 | `private.current_user_role()` | DEFINER, STABLE | Role of `auth.uid()`; null for anon |
 | `private.is_staff()`, `private.is_admin()` | DEFINER, STABLE | Policy helpers (avoid recursion through `profiles`' RLS) |
 | `private.post_is_live(uuid)`, `private.course_is_live(uuid)` | DEFINER, STABLE | Child-row visibility in policies |
+| `public.hit_rate_limit(key, window_seconds, max_hits)` → boolean | DEFINER, VOLATILE | Records one hit in a fixed window and returns whether it is still within `max_hits`. Cleans out expired windows as it goes. **Service role only**, used by `src/lib/auth/rate-limit.ts` |
+| `public.rate_limit_retry_after(key, window_seconds)` → integer | DEFINER, STABLE | Seconds until the key's current window ends (for "try again in X minutes"). **Service role only** |
 | `public.resolve_slug_redirect(entity_type, slug)` | DEFINER, STABLE | 301 lookup. Returns the current slug only if the target is live; never errors on bad input. **Executable by `service_role` only**. The site calls it from server code (`src/lib/data/public.ts`) |
 
 The schema `private` is not exposed through the REST API. `anon` and `authenticated` keep USAGE and EXECUTE on it because policies evaluate the helpers as the querying role. No SECURITY DEFINER function in `public` is executable by `anon` or `authenticated`; `tests/db/rls.test.ts` asserts this.
@@ -147,6 +152,7 @@ The schema `private` is not exposed through the REST API. `anon` and `authentica
 | Trigger | Table | Behaviour |
 |---|---|---|
 | `on_auth_user_created` | auth.users | Creates the profile. Role comes from app_metadata only |
+| `profiles_guard_self_update` | profiles | `private.guard_profile_self_update`: a non-admin user may change only `full_name` on their own row (`PROFILE_FIELDS`, 42501) |
 | `profiles_protect_last_admin` | profiles | Blocks demoting or deleting the last admin, including through a cascade from `auth.users` (`LAST_ADMIN`) |
 | `courses_publish_limit` | courses | Rejects a change that would make more than 16 courses published (`COURSE_LIMIT: maximum 16 published courses`). Serialised by `pg_advisory_xact_lock`; applies to every role, including service role and owner |
 | `*_default_published_at` | posts, courses | Publishing without a date sets `published_at = now()` |
@@ -158,7 +164,7 @@ The schema `private` is not exposed through the REST API. `anon` and `authentica
 
 ## Grants and RLS
 - Default privileges are revoked from `anon` and `authenticated`, then granted back table by table.
-- RLS is **enabled and forced on all 16 tables**, with **61 policies**. Write access is split into separate insert, update and delete policies so no role and action pair has overlapping permissive policies. `auth.uid()` and the helpers are wrapped in `(select …)` so they run once per statement.
+- RLS is **enabled and forced on all 16 tables**, with **61 policies** (plus the restrictive deny policy on `private.rate_limits`). Write access is split into separate insert, update and delete policies so no role and action pair has overlapping permissive policies. `auth.uid()` and the helpers are wrapped in `(select …)` so they run once per statement.
 - `service_role` bypasses RLS and is used only by server code (`src/lib/supabase/admin.ts`, which starts with `import 'server-only'`).
 
 Key: **S** select · **I** insert · **U** update · **D** delete · — none
@@ -173,7 +179,7 @@ Key: **S** select · **I** insert · **U** update · **D** delete · — none
 | media_assets | — | SIUD | SIUD |
 | slug_history | — (server uses `resolve_slug_redirect()` with the service role) | S (writes only via trigger) | SIUD |
 | site_settings | S | S, U where `key LIKE 'seo.%'` | SIUD |
-| profiles | — | S own row | SIUD (last-admin guard applies) |
+| profiles | — | S own row, U own `full_name` only | SIUD (last-admin guard applies) |
 
 Anon holds no INSERT, UPDATE, DELETE or TRUNCATE privilege on any table, and the tests check this.
 
@@ -191,7 +197,9 @@ There are **no** insert, update or delete policies on `storage.objects` for anon
 - last-admin protection;
 - role escalation;
 - storage;
-- seed idempotency.
+- seed idempotency;
+- the rate limiter (window, max hits, retry-after, no client access);
+- profile self-service (own name only, no role change).
 
 Where it runs:
 - **Docker running with a local Supabase stack:** against that stack, including the Storage and Auth HTTP tests.
