@@ -260,6 +260,54 @@ describeDb('profile creation: role only from app_metadata (A-01)', () => {
   });
 });
 
+describeDb('role sync from app_metadata after insert (A-01, migration 0700)', () => {
+  // Supabase Auth's admin createUser() inserts the row, then stores app_metadata in an UPDATE.
+  async function createUserLikeGoTrue(appMeta: Record<string, unknown>, userMeta: Record<string, unknown> = {}) {
+    const id = await createAuthUser({ appMeta: { provider: 'email' }, userMeta });
+    await sql(`update auth.users set raw_app_meta_data = raw_app_meta_data || $2::jsonb where id = $1`, [id, appMeta]);
+    return id;
+  }
+  const roleOf = async (id: string) => (await sql('select role from profiles where id = $1', [id])).rows[0].role;
+
+  it('createUser with app_metadata.role=admin ends up admin with no extra step', async () => {
+    const id = await createUserLikeGoTrue({ role: 'admin' });
+    expect(await roleOf(id)).toBe('admin');
+  });
+
+  it('later app_metadata role changes are applied', async () => {
+    const id = await createUserLikeGoTrue({ role: 'admin' });
+    await sql(`update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"content_editor"}' where id = $1`, [id]);
+    expect(await roleOf(id)).toBe('content_editor');
+  });
+
+  it('user_metadata and unknown roles are ignored', async () => {
+    const id = await createUserLikeGoTrue({ role: 'superuser' }, { role: 'admin' });
+    expect(await roleOf(id)).toBe('content_editor');
+    await sql(`update auth.users set raw_user_meta_data = '{"role":"admin"}' where id = $1`, [id]);
+    expect(await roleOf(id)).toBe('content_editor');
+  });
+
+  it('respects the last-admin guard', async () => {
+    const pool = getPool();
+    const client = await pool.connect();
+    try {
+      await client.query('begin');
+      const id = (await client.query(
+        `insert into auth.users (id, email, aud, role, raw_app_meta_data) values (gen_random_uuid(), $1, 'authenticated', 'authenticated', '{"role":"admin"}') returning id`,
+        [`${uniq('solo')}@test.local`],
+      )).rows[0].id as string;
+      // Leave this user as the only admin inside the transaction, then try to demote via app_metadata.
+      await client.query(`update public.profiles set role = 'content_editor' where role = 'admin' and id <> $1`, [id]);
+      await expect(
+        client.query(`update auth.users set raw_app_meta_data = '{"role":"content_editor"}' where id = $1`, [id]),
+      ).rejects.toThrow(/LAST_ADMIN/);
+    } finally {
+      await client.query('rollback');
+      client.release();
+    }
+  });
+});
+
 describeHttp('sign-up via the Auth API is disabled (A-01)', () => {
   it('signUp is rejected even when it requests role=admin', async () => {
     const http = dbContext.http!;
