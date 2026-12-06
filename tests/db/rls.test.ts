@@ -6,6 +6,7 @@
 import { beforeAll, expect, it } from 'vitest';
 import {
   ANON,
+  SERVICE,
   createAuthUser,
   describeDb,
   sleep,
@@ -357,14 +358,27 @@ describeDb('RLS: targeted rules', () => {
   });
 
   it('public redirect lookup works for anon only when the target is live', async () => {
-    const live = await tryAs(ANON, `select public.resolve_slug_redirect('post', $1) as slug`, [`${sfx}-old`]);
+    const live = await tryAs(SERVICE, `select public.resolve_slug_redirect('post', $1) as slug`, [`${sfx}-old`]);
     expect(live.rows[0].slug).toBe(`${sfx}-live`);
     await sql(`insert into slug_history (entity_type, old_slug, entity_id) values ('post', $1, $2)`, [`${sfx}-old-draft`, ids.draftPost]);
-    const draft = await tryAs(ANON, `select public.resolve_slug_redirect('post', $1) as slug`, [`${sfx}-old-draft`]);
+    const draft = await tryAs(SERVICE, `select public.resolve_slug_redirect('post', $1) as slug`, [`${sfx}-old-draft`]);
     expect(draft.rows[0].slug).toBeNull();
-    const junk = await tryAs(ANON, `select public.resolve_slug_redirect('post', $1) as slug`, ['NOT A SLUG!']);
+    const junk = await tryAs(SERVICE, `select public.resolve_slug_redirect('post', $1) as slug`, ['NOT A SLUG!']);
     expect(junk.ok).toBe(true);
     expect(junk.rows[0].slug).toBeNull();
+  });
+
+  it('redirect lookup and policy helpers are not callable by anon or authenticated (advisor 0028/0029)', async () => {
+    for (const actor of [ANON, user(editorId)]) {
+      const rpc = await tryAs(actor, `select public.resolve_slug_redirect('post', $1) as slug`, [`${sfx}-old`]);
+      expect(rpc.ok).toBe(false);
+    }
+    const exposed = await sql(
+      `select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public' and p.prosecdef
+          and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))`,
+    );
+    expect(exposed.rows).toEqual([]);
   });
 
   it('created_by / updated_by are stamped from the JWT on staff writes', async () => {

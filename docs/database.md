@@ -7,10 +7,13 @@ Supabase Postgres 17. Source of truth: `supabase/migrations/`.
 | `20261206000100_schema.sql` | Tables, `slug` domain, role helpers, triggers, redirect lookup |
 | `20261206000200_rls.sql` | Grants and row-level security policies |
 | `20261206000300_storage.sql` | `media` storage bucket |
+| `20261206000400_security_hardening.sql` | Policy helpers moved to schema `private`; redirect lookup service-role only; policies rewritten for the performance advisor |
+
+**Cloud project:** `al-novelle` (ref `apabrtqzwtwzkdttqaiq`, region `ap-south-1`). All four migrations are applied, and `supabase_migrations.schema_migrations` carries the same versions as the files, so `supabase db push` sees nothing pending. Supabase security advisor: 0 findings. Performance advisor: only "unused index" notes (INFO), which are expected on an empty database. Those are the foreign-key and filter indexes and are kept on purpose.
 
 Every migration is re-runnable (`IF NOT EXISTS`, `OR REPLACE`, `DROP … IF EXISTS`), and this is tested.
 
-Generated types live in `src/types/database.ts`. Validation schemas live in `src/lib/validation/`. Public reads go through `src/lib/data/public.ts`.
+Generated types live in `src/types/database.ts`. `npm run db:types:offline` emits the same format and ordering as `supabase gen types` (checked against the cloud project in P2). Validation schemas live in `src/lib/validation/`. Public reads go through `src/lib/data/public.ts`.
 
 ## Entity overview
 
@@ -133,10 +136,12 @@ Courses are publicly visible when `status = 'published'`, as the spec requires. 
 ## Functions
 | Function | Security | Purpose |
 |---|---|---|
-| `current_user_role()` | DEFINER, STABLE | Role of `auth.uid()`; null for anon |
-| `is_staff()`, `is_admin()` | DEFINER, STABLE | Policy helpers (avoid recursion through `profiles`' RLS) |
-| `post_is_live(uuid)`, `course_is_live(uuid)` | DEFINER, STABLE | Child-row visibility in policies |
-| `resolve_slug_redirect(entity_type, slug)` | DEFINER, STABLE | Public 301 lookup. Returns the current slug only if the target is live; never errors on bad input |
+| `private.current_user_role()` | DEFINER, STABLE | Role of `auth.uid()`; null for anon |
+| `private.is_staff()`, `private.is_admin()` | DEFINER, STABLE | Policy helpers (avoid recursion through `profiles`' RLS) |
+| `private.post_is_live(uuid)`, `private.course_is_live(uuid)` | DEFINER, STABLE | Child-row visibility in policies |
+| `public.resolve_slug_redirect(entity_type, slug)` | DEFINER, STABLE | 301 lookup. Returns the current slug only if the target is live; never errors on bad input. **Executable by `service_role` only**. The site calls it from server code (`src/lib/data/public.ts`) |
+
+The schema `private` is not exposed through the REST API. `anon` and `authenticated` keep USAGE and EXECUTE on it because policies evaluate the helpers as the querying role. No SECURITY DEFINER function in `public` is executable by `anon` or `authenticated`; `tests/db/rls.test.ts` asserts this.
 
 ## Triggers
 | Trigger | Table | Behaviour |
@@ -153,7 +158,7 @@ Courses are publicly visible when `status = 'published'`, as the spec requires. 
 
 ## Grants and RLS
 - Default privileges are revoked from `anon` and `authenticated`, then granted back table by table.
-- RLS is **enabled and forced on all 16 tables**, with **36 policies**.
+- RLS is **enabled and forced on all 16 tables**, with **61 policies**. Write access is split into separate insert, update and delete policies so no role and action pair has overlapping permissive policies. `auth.uid()` and the helpers are wrapped in `(select …)` so they run once per statement.
 - `service_role` bypasses RLS and is used only by server code (`src/lib/supabase/admin.ts`, which starts with `import 'server-only'`).
 
 Key: **S** select · **I** insert · **U** update · **D** delete · — none
@@ -166,7 +171,7 @@ Key: **S** select · **I** insert · **U** update · **D** delete · — none
 | courses | S published only | SIUD | SIUD |
 | course_modules, course_faqs, course_batches, course_trainers | S where the course is published | SIUD | SIUD |
 | media_assets | — | SIUD | SIUD |
-| slug_history | — (use `resolve_slug_redirect()`) | S (writes only via trigger) | SIUD |
+| slug_history | — (server uses `resolve_slug_redirect()` with the service role) | S (writes only via trigger) | SIUD |
 | site_settings | S | S, U where `key LIKE 'seo.%'` | SIUD |
 | profiles | — | S own row | SIUD (last-admin guard applies) |
 
@@ -191,3 +196,4 @@ There are **no** insert, update or delete policies on `storage.objects` for anon
 Where it runs:
 - **Docker running with a local Supabase stack:** against that stack, including the Storage and Auth HTTP tests.
 - **Otherwise:** against an embedded Postgres 17 with a minimal Supabase shim (`tests/db/support/supabase-shim.sql`). In this mode the 3 HTTP tests are skipped, with the reason printed.
+- **Never against the cloud project.** The suite inserts into `auth.users`, flips settings and publishes courses. Its rows are random-suffixed but not all cleaned up, so it stays on a disposable database (DECISIONS #28).

@@ -10,97 +10,105 @@ export type Json =
   | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1"
+  }
   public: {
     Tables: {
       authors: {
         Row: {
+          bio: string | null
+          created_at: string
           id: string
           name: string
-          slug: string
-          bio: string | null
-          photo_url: string | null
           photo_alt: string | null
-          created_at: string
+          photo_url: string | null
+          slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
+          bio?: string | null
+          created_at?: string
           id?: string
           name: string
-          slug: string
-          bio?: string | null
-          photo_url?: string | null
           photo_alt?: string | null
-          created_at?: string
+          photo_url?: string | null
+          slug: string
           updated_at?: string
         }
         Update: {
+          bio?: string | null
+          created_at?: string
           id?: string
           name?: string
-          slug?: string
-          bio?: string | null
-          photo_url?: string | null
           photo_alt?: string | null
-          created_at?: string
+          photo_url?: string | null
+          slug?: string
           updated_at?: string
         }
         Relationships: []
       }
       categories: {
         Row: {
+          created_at: string
           id: string
           name: string
           slug: string
-          created_at: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
+          created_at?: string
           id?: string
           name: string
           slug: string
-          created_at?: string
           updated_at?: string
         }
         Update: {
+          created_at?: string
           id?: string
           name?: string
           slug?: string
-          created_at?: string
           updated_at?: string
         }
         Relationships: []
       }
       course_batches: {
         Row: {
-          id: string
           course_id: string
-          label: string
-          start_date: string
-          end_date: string | null
-          schedule_note: string | null
-          position: number
           created_at: string
+          end_date: string | null
+          id: string
+          label: string
+          position: number
+          schedule_note: string | null
+          start_date: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          id?: string
           course_id: string
-          label: string
-          start_date: string
-          end_date?: string | null
-          schedule_note?: string | null
-          position?: number
           created_at?: string
+          end_date?: string | null
+          id?: string
+          label: string
+          position?: number
+          schedule_note?: string | null
+          start_date: string
           updated_at?: string
         }
         Update: {
-          id?: string
           course_id?: string
-          label?: string
-          start_date?: string
-          end_date?: string | null
-          schedule_note?: string | null
-          position?: number
           created_at?: string
+          end_date?: string | null
+          id?: string
+          label?: string
+          position?: number
+          schedule_note?: string | null
+          start_date?: string
           updated_at?: string
         }
         Relationships: [
@@ -115,30 +123,31 @@ export type Database = {
       }
       course_faqs: {
         Row: {
-          id: string
-          course_id: string
-          question: string
           answer_html: string
-          position: number
+          course_id: string
           created_at: string
+          id: string
+          position: number
+          question: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          id?: string
-          course_id: string
-          question: string
           answer_html: string
-          position: number
+          course_id: string
           created_at?: string
+          id?: string
+          position: number
+          question: string
           updated_at?: string
         }
         Update: {
-          id?: string
-          course_id?: string
-          question?: string
           answer_html?: string
-          position?: number
+          course_id?: string
           created_at?: string
+          id?: string
+          position?: number
+          question?: string
           updated_at?: string
         }
         Relationships: [
@@ -153,30 +162,31 @@ export type Database = {
       }
       course_modules: {
         Row: {
-          id: string
           course_id: string
-          title: string
-          description_html: string
-          position: number
           created_at: string
+          description_html: string
+          id: string
+          position: number
+          title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          id?: string
           course_id: string
-          title: string
-          description_html?: string
-          position: number
           created_at?: string
+          description_html?: string
+          id?: string
+          position: number
+          title: string
           updated_at?: string
         }
         Update: {
-          id?: string
           course_id?: string
-          title?: string
-          description_html?: string
-          position?: number
           created_at?: string
+          description_html?: string
+          id?: string
+          position?: number
+          title?: string
           updated_at?: string
         }
         Relationships: [
@@ -192,18 +202,19 @@ export type Database = {
       course_trainers: {
         Row: {
           course_id: string
-          trainer_id: string
           position: number
+          trainer_id: string
         }
+        ComputedFields: never
         Insert: {
           course_id: string
-          trainer_id: string
           position?: number
+          trainer_id: string
         }
         Update: {
           course_id?: string
-          trainer_id?: string
           position?: number
+          trainer_id?: string
         }
         Relationships: [
           {
@@ -224,97 +235,98 @@ export type Database = {
       }
       courses: {
         Row: {
-          id: string
-          slug: string
-          title: string
-          title_ar: string | null
-          tagline: string | null
-          overview_html: string
-          hero_image_url: string | null
-          hero_image_alt: string | null
+          availability: string | null
+          badge: string | null
+          canonical_url: string | null
+          category: string | null
+          certification: string | null
+          created_at: string
+          created_by: string | null
           duration: string | null
           eligibility: string | null
-          certification: string | null
           fees: string | null
-          category: string | null
+          hero_image_alt: string | null
+          hero_image_url: string | null
+          id: string
+          og_image_url: string | null
+          overview_html: string
           pill_label: string | null
-          badge: string | null
-          availability: string | null
+          published_at: string | null
+          robots_follow: boolean
+          robots_index: boolean
+          seo_description: string | null
+          seo_title: string | null
+          slug: string
           sort_order: number
           status: string
-          published_at: string | null
-          seo_title: string | null
-          seo_description: string | null
-          canonical_url: string | null
-          og_image_url: string | null
-          robots_index: boolean
-          robots_follow: boolean
-          created_by: string | null
-          updated_by: string | null
-          created_at: string
+          tagline: string | null
+          title: string
+          title_ar: string | null
           updated_at: string
+          updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
+          availability?: string | null
+          badge?: string | null
+          canonical_url?: string | null
+          category?: string | null
+          certification?: string | null
+          created_at?: string
+          created_by?: string | null
+          duration?: string | null
+          eligibility?: string | null
+          fees?: string | null
+          hero_image_alt?: string | null
+          hero_image_url?: string | null
           id?: string
+          og_image_url?: string | null
+          overview_html?: string
+          pill_label?: string | null
+          published_at?: string | null
+          robots_follow?: boolean
+          robots_index?: boolean
+          seo_description?: string | null
+          seo_title?: string | null
           slug: string
+          sort_order?: number
+          status?: string
+          tagline?: string | null
           title: string
           title_ar?: string | null
-          tagline?: string | null
-          overview_html?: string
-          hero_image_url?: string | null
-          hero_image_alt?: string | null
-          duration?: string | null
-          eligibility?: string | null
-          certification?: string | null
-          fees?: string | null
-          category?: string | null
-          pill_label?: string | null
-          badge?: string | null
-          availability?: string | null
-          sort_order?: number
-          status?: string
-          published_at?: string | null
-          seo_title?: string | null
-          seo_description?: string | null
-          canonical_url?: string | null
-          og_image_url?: string | null
-          robots_index?: boolean
-          robots_follow?: boolean
-          created_by?: string | null
-          updated_by?: string | null
-          created_at?: string
           updated_at?: string
+          updated_by?: string | null
         }
         Update: {
-          id?: string
-          slug?: string
-          title?: string
-          title_ar?: string | null
-          tagline?: string | null
-          overview_html?: string
-          hero_image_url?: string | null
-          hero_image_alt?: string | null
+          availability?: string | null
+          badge?: string | null
+          canonical_url?: string | null
+          category?: string | null
+          certification?: string | null
+          created_at?: string
+          created_by?: string | null
           duration?: string | null
           eligibility?: string | null
-          certification?: string | null
           fees?: string | null
-          category?: string | null
+          hero_image_alt?: string | null
+          hero_image_url?: string | null
+          id?: string
+          og_image_url?: string | null
+          overview_html?: string
           pill_label?: string | null
-          badge?: string | null
-          availability?: string | null
+          published_at?: string | null
+          robots_follow?: boolean
+          robots_index?: boolean
+          seo_description?: string | null
+          seo_title?: string | null
+          slug?: string
           sort_order?: number
           status?: string
-          published_at?: string | null
-          seo_title?: string | null
-          seo_description?: string | null
-          canonical_url?: string | null
-          og_image_url?: string | null
-          robots_index?: boolean
-          robots_follow?: boolean
-          created_by?: string | null
-          updated_by?: string | null
-          created_at?: string
+          tagline?: string | null
+          title?: string
+          title_ar?: string | null
           updated_at?: string
+          updated_by?: string | null
         }
         Relationships: [
           {
@@ -335,37 +347,38 @@ export type Database = {
       }
       media_assets: {
         Row: {
-          id: string
-          storage_path: string
-          public_url: string
-          width: number | null
-          height: number | null
-          bytes: number | null
           alt: string | null
-          uploaded_by: string | null
+          bytes: number | null
           created_at: string
-        }
-        Insert: {
-          id?: string
-          storage_path: string
+          height: number | null
+          id: string
           public_url: string
-          width?: number | null
-          height?: number | null
-          bytes?: number | null
+          storage_path: string
+          uploaded_by: string | null
+          width: number | null
+        }
+        ComputedFields: never
+        Insert: {
           alt?: string | null
-          uploaded_by?: string | null
+          bytes?: number | null
           created_at?: string
+          height?: number | null
+          id?: string
+          public_url: string
+          storage_path: string
+          uploaded_by?: string | null
+          width?: number | null
         }
         Update: {
-          id?: string
-          storage_path?: string
-          public_url?: string
-          width?: number | null
-          height?: number | null
-          bytes?: number | null
           alt?: string | null
-          uploaded_by?: string | null
+          bytes?: number | null
           created_at?: string
+          height?: number | null
+          id?: string
+          public_url?: string
+          storage_path?: string
+          uploaded_by?: string | null
+          width?: number | null
         }
         Relationships: [
           {
@@ -379,16 +392,17 @@ export type Database = {
       }
       post_categories: {
         Row: {
-          post_id: string
           category_id: string
+          post_id: string
         }
+        ComputedFields: never
         Insert: {
-          post_id: string
           category_id: string
+          post_id: string
         }
         Update: {
-          post_id?: string
           category_id?: string
+          post_id?: string
         }
         Relationships: [
           {
@@ -412,6 +426,7 @@ export type Database = {
           post_id: string
           tag_id: string
         }
+        ComputedFields: never
         Insert: {
           post_id: string
           tag_id: string
@@ -439,73 +454,74 @@ export type Database = {
       }
       posts: {
         Row: {
-          id: string
-          title: string
-          slug: string
-          excerpt: string | null
-          content_html: string
-          featured_image_url: string | null
-          featured_image_alt: string | null
           author_id: string | null
-          status: string
-          published_at: string | null
-          seo_title: string | null
-          seo_description: string | null
           canonical_url: string | null
-          og_image_url: string | null
-          robots_index: boolean
-          robots_follow: boolean
-          read_time: string | null
-          created_by: string | null
-          updated_by: string | null
+          content_html: string
           created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          title: string
+          created_by: string | null
+          excerpt: string | null
+          featured_image_alt: string | null
+          featured_image_url: string | null
+          id: string
+          og_image_url: string | null
+          published_at: string | null
+          read_time: string | null
+          robots_follow: boolean
+          robots_index: boolean
+          seo_description: string | null
+          seo_title: string | null
           slug: string
-          excerpt?: string | null
-          content_html?: string
-          featured_image_url?: string | null
-          featured_image_alt?: string | null
+          status: string
+          title: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
           author_id?: string | null
-          status?: string
-          published_at?: string | null
-          seo_title?: string | null
-          seo_description?: string | null
           canonical_url?: string | null
-          og_image_url?: string | null
-          robots_index?: boolean
-          robots_follow?: boolean
-          read_time?: string | null
-          created_by?: string | null
-          updated_by?: string | null
+          content_html?: string
           created_at?: string
+          created_by?: string | null
+          excerpt?: string | null
+          featured_image_alt?: string | null
+          featured_image_url?: string | null
+          id?: string
+          og_image_url?: string | null
+          published_at?: string | null
+          read_time?: string | null
+          robots_follow?: boolean
+          robots_index?: boolean
+          seo_description?: string | null
+          seo_title?: string | null
+          slug: string
+          status?: string
+          title: string
           updated_at?: string
+          updated_by?: string | null
         }
         Update: {
-          id?: string
-          title?: string
-          slug?: string
-          excerpt?: string | null
-          content_html?: string
-          featured_image_url?: string | null
-          featured_image_alt?: string | null
           author_id?: string | null
-          status?: string
-          published_at?: string | null
-          seo_title?: string | null
-          seo_description?: string | null
           canonical_url?: string | null
-          og_image_url?: string | null
-          robots_index?: boolean
-          robots_follow?: boolean
-          read_time?: string | null
-          created_by?: string | null
-          updated_by?: string | null
+          content_html?: string
           created_at?: string
+          created_by?: string | null
+          excerpt?: string | null
+          featured_image_alt?: string | null
+          featured_image_url?: string | null
+          id?: string
+          og_image_url?: string | null
+          published_at?: string | null
+          read_time?: string | null
+          robots_follow?: boolean
+          robots_index?: boolean
+          seo_description?: string | null
+          seo_title?: string | null
+          slug?: string
+          status?: string
+          title?: string
           updated_at?: string
+          updated_by?: string | null
         }
         Relationships: [
           {
@@ -533,27 +549,28 @@ export type Database = {
       }
       profiles: {
         Row: {
-          id: string
+          created_at: string
           email: string
           full_name: string | null
+          id: string
           role: string
-          created_at: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          id: string
+          created_at?: string
           email: string
           full_name?: string | null
+          id: string
           role?: string
-          created_at?: string
           updated_at?: string
         }
         Update: {
-          id?: string
+          created_at?: string
           email?: string
           full_name?: string | null
+          id?: string
           role?: string
-          created_at?: string
           updated_at?: string
         }
         Relationships: []
@@ -561,21 +578,22 @@ export type Database = {
       site_settings: {
         Row: {
           key: string
-          value: Json
-          updated_by: string | null
           updated_at: string
+          updated_by: string | null
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           key: string
-          value: Json
-          updated_by?: string | null
           updated_at?: string
+          updated_by?: string | null
+          value: NonNullable<Json>
         }
         Update: {
           key?: string
-          value?: Json
-          updated_by?: string | null
           updated_at?: string
+          updated_by?: string | null
+          value?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -589,84 +607,87 @@ export type Database = {
       }
       slug_history: {
         Row: {
-          id: string
-          entity_type: string
-          old_slug: string
-          entity_id: string
           created_at: string
-        }
-        Insert: {
-          id?: string
-          entity_type: string
-          old_slug: string
           entity_id: string
+          entity_type: string
+          id: string
+          old_slug: string
+        }
+        ComputedFields: never
+        Insert: {
           created_at?: string
+          entity_id: string
+          entity_type: string
+          id?: string
+          old_slug: string
         }
         Update: {
-          id?: string
-          entity_type?: string
-          old_slug?: string
-          entity_id?: string
           created_at?: string
+          entity_id?: string
+          entity_type?: string
+          id?: string
+          old_slug?: string
         }
         Relationships: []
       }
       tags: {
         Row: {
+          created_at: string
           id: string
           name: string
           slug: string
-          created_at: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
+          created_at?: string
           id?: string
           name: string
           slug: string
-          created_at?: string
           updated_at?: string
         }
         Update: {
+          created_at?: string
           id?: string
           name?: string
           slug?: string
-          created_at?: string
           updated_at?: string
         }
         Relationships: []
       }
       trainers: {
         Row: {
+          bio: string | null
+          created_at: string
+          credentials: string | null
           id: string
           name: string
-          slug: string
-          credentials: string | null
-          bio: string | null
-          photo_url: string | null
           photo_alt: string | null
-          created_at: string
+          photo_url: string | null
+          slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
+          bio?: string | null
+          created_at?: string
+          credentials?: string | null
           id?: string
           name: string
-          slug: string
-          credentials?: string | null
-          bio?: string | null
-          photo_url?: string | null
           photo_alt?: string | null
-          created_at?: string
+          photo_url?: string | null
+          slug: string
           updated_at?: string
         }
         Update: {
+          bio?: string | null
+          created_at?: string
+          credentials?: string | null
           id?: string
           name?: string
-          slug?: string
-          credentials?: string | null
-          bio?: string | null
-          photo_url?: string | null
           photo_alt?: string | null
-          created_at?: string
+          photo_url?: string | null
+          slug?: string
           updated_at?: string
         }
         Relationships: []
@@ -676,26 +697,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      course_is_live: {
-        Args: { p_course_id: string }
-        Returns: boolean
-      }
-      current_user_role: {
-        Args: never
-        Returns: string
-      }
-      is_admin: {
-        Args: never
-        Returns: boolean
-      }
-      is_staff: {
-        Args: never
-        Returns: boolean
-      }
-      post_is_live: {
-        Args: { p_post_id: string }
-        Returns: boolean
-      }
       resolve_slug_redirect: {
         Args: { p_entity_type: string; p_slug: string }
         Returns: string
@@ -710,8 +711,125 @@ export type Database = {
   }
 }
 
-type PublicSchema = Database['public']
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 
-export type Tables<T extends keyof PublicSchema['Tables']> = PublicSchema['Tables'][T]['Row']
-export type TablesInsert<T extends keyof PublicSchema['Tables']> = PublicSchema['Tables'][T]['Insert']
-export type TablesUpdate<T extends keyof PublicSchema['Tables']> = PublicSchema['Tables'][T]['Update']
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const

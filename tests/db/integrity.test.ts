@@ -164,14 +164,14 @@ describeDb('slug history (B-14)', () => {
     expect((await history()).sort()).toEqual([a, b].sort());
     // Both old slugs resolve straight to the current one (no chains).
     for (const old of [a, b]) {
-      const out = await tryAs(ANON, `select public.resolve_slug_redirect('post', $1) as slug`, [old]);
+      const out = await tryAs(SERVICE, `select public.resolve_slug_redirect('post', $1) as slug`, [old]);
       expect(out.rows[0].slug).toBe(c);
     }
 
     // Renaming back to an old slug removes it from history (no loop).
     await runAs(user(editorId), 'update posts set slug = $1 where id = $2', [a, id]);
     expect((await history()).sort()).toEqual([b, c].sort());
-    const self = await tryAs(ANON, `select public.resolve_slug_redirect('post', $1) as slug`, [a]);
+    const self = await tryAs(SERVICE, `select public.resolve_slug_redirect('post', $1) as slug`, [a]);
     expect(self.rows[0].slug).toBeNull();
   });
 

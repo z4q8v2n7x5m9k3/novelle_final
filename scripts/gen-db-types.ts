@@ -128,6 +128,133 @@ async function introspect(url: string) {
   }
 }
 
+const POSTGREST_VERSION = '17.1';
+
+// Helper types emitted verbatim by `supabase gen types typescript`.
+const HELPERS = `type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const
+`;
+
 function render({ tables, columns, fks, fns }: Awaited<ReturnType<typeof introspect>>) {
   const lines: string[] = [];
   const push = (s = '') => lines.push(s);
@@ -144,15 +271,28 @@ function render({ tables, columns, fks, fns }: Awaited<ReturnType<typeof introsp
   push('  | Json[]');
   push('');
   push('export type Database = {');
+  push('  // Allows to automatically instantiate createClient with right options');
+  push("  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)");
+  push('  __InternalSupabase: {');
+  // Mirrors the hosted project's PostgREST version as reported by `supabase gen types` (MCP).
+  push(`    PostgrestVersion: ${JSON.stringify(POSTGREST_VERSION)}`);
+  push('  }');
   push('  public: {');
   push('    Tables: {');
   for (const table of tables) {
-    const cols = columns.filter((c) => c.table_name === table);
-    const typeOf = (c: Column) => tsType(c.domain_name ? (c.base_udt ?? 'text') : c.udt_name);
+    const cols = columns
+      .filter((c) => c.table_name === table)
+      .sort((a, b) => (a.column_name < b.column_name ? -1 : a.column_name > b.column_name ? 1 : 0));
+    const typeOf = (c: Column) => {
+      const t = tsType(c.domain_name ? (c.base_udt ?? 'text') : c.udt_name);
+      // supabase gen types marks NOT NULL json/jsonb as NonNullable<Json>.
+      return t === 'Json' && c.is_nullable === 'NO' ? 'NonNullable<Json>' : t;
+    };
     push(`      ${q(table)}: {`);
     push('        Row: {');
     for (const c of cols) push(`          ${q(c.column_name)}: ${typeOf(c)}${c.is_nullable === 'YES' ? ' | null' : ''}`);
     push('        }');
+    push('        ComputedFields: never');
     push('        Insert: {');
     for (const c of cols) {
       if (c.is_generated === 'ALWAYS') continue;
@@ -166,7 +306,9 @@ function render({ tables, columns, fks, fns }: Awaited<ReturnType<typeof introsp
       push(`          ${q(c.column_name)}?: ${typeOf(c)}${c.is_nullable === 'YES' ? ' | null' : ''}`);
     }
     push('        }');
-    const rels = fks.filter((f) => f.table_name === table);
+    const rels = fks
+      .filter((f) => f.table_name === table)
+      .sort((a, b) => (a.constraint_name < b.constraint_name ? -1 : 1));
     if (rels.length === 0) {
       push('        Relationships: []');
     } else {
@@ -206,12 +348,7 @@ function render({ tables, columns, fks, fns }: Awaited<ReturnType<typeof introsp
   push('  }');
   push('}');
   push('');
-  push(`type PublicSchema = Database['public']`);
-  push('');
-  push(`export type Tables<T extends keyof PublicSchema['Tables']> = PublicSchema['Tables'][T]['Row']`);
-  push(`export type TablesInsert<T extends keyof PublicSchema['Tables']> = PublicSchema['Tables'][T]['Insert']`);
-  push(`export type TablesUpdate<T extends keyof PublicSchema['Tables']> = PublicSchema['Tables'][T]['Update']`);
-  push('');
+  push(HELPERS);
   return lines.join('\n');
 }
 

@@ -2,6 +2,7 @@ import 'server-only';
 import { unstable_cache } from 'next/cache';
 import type { Tables } from '@/types/database';
 import { createSupabaseAnonClient } from '@/lib/supabase/anon';
+import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { SETTINGS_KEYS, isSettingsKey, settingsSchemas, type SettingsValues } from '@/lib/validation/settings';
 
 /**
@@ -189,11 +190,15 @@ export async function getCourseBySlug(slug: string): Promise<PublicCourseDetail 
 // Redirects (B-14)
 // ---------------------------------------------------------------------------
 
-/** Current slug for an old slug, only when the target is publicly live; otherwise null. */
+/**
+ * Current slug for an old slug, only when the target is publicly live; otherwise null.
+ * resolve_slug_redirect is executable by service_role only (migration 0400), so this server-only
+ * read uses the service-role client. The function itself only ever returns a live slug.
+ */
 export async function resolveSlugRedirect(entityType: 'post' | 'course', oldSlug: string): Promise<string | null> {
   return unstable_cache(
     async () => {
-      const { data, error } = await createSupabaseAnonClient().rpc('resolve_slug_redirect', {
+      const { data, error } = await createSupabaseAdminClient().rpc('resolve_slug_redirect', {
         p_entity_type: entityType,
         p_slug: oldSlug,
       });
