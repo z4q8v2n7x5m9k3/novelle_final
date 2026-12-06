@@ -116,8 +116,19 @@ describe('legacyMarkdownToHtml (seed import)', () => {
     );
   });
 
+  it('turns *single-asterisk* pairs into <em>, leaving bold, maths, words and URLs alone', () => {
+    expect(legacyMarkdownToHtml('The key word here is *selective*. The laser')).toBe('<p>The key word here is <em>selective</em>. The laser</p>');
+    expect(legacyMarkdownToHtml('**bold** and *it* and **b2**')).toBe('<p><strong>bold</strong> and <em>it</em> and <strong>b2</strong></p>');
+    expect(legacyMarkdownToHtml('(*a few words*)')).toBe('<p>(<em>a few words</em>)</p>');
+    expect(legacyMarkdownToHtml('2 * 3 * 4')).toBe('<p>2 * 3 * 4</p>');
+    expect(legacyMarkdownToHtml('snake*case*word')).toBe('<p>snake*case*word</p>');
+    expect(legacyMarkdownToHtml('see https://x.test/*a*/b')).toBe('<p>see https://x.test/*a*/b</p>');
+    expect(legacyMarkdownToHtml('* not a list item*')).toBe('<p>* not a list item*</p>');
+    expect(legacyMarkdownToHtml('- *one*\n- two')).toBe('<ul><li><em>one</em></li><li>two</li></ul>');
+  });
+
   it('produces output the sanitizer leaves unchanged', () => {
-    const html = legacyMarkdownToHtml('## A\n\n- **b**\n\nc & d');
+    const html = legacyMarkdownToHtml('## A\n\n- **b** *c*\n\nc & d');
     expect(sanitizeHtml(html)).toBe(html.replace(/\n/g, '\n'));
   });
 });
