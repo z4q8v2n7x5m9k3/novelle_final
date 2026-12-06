@@ -6,8 +6,11 @@ import LoadingScreen from './LoadingScreen';
 
 export default function ClientProviders({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  // The admin area has its own shell: no loading screen, page transition or scroll reveal.
+  const isAdmin = pathname === '/admin' || pathname?.startsWith('/admin/');
 
   useEffect(() => {
+    if (isAdmin) return;
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) {
       document.body.classList.add('loaded');
@@ -64,7 +67,9 @@ export default function ClientProviders({ children }: { children: React.ReactNod
       mutation.disconnect();
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [pathname]);
+  }, [pathname, isAdmin]);
+
+  if (isAdmin) return <>{children}</>;
 
   return (
     <>
