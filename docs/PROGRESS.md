@@ -2,6 +2,9 @@
 
 Updated after every task. The newest entry is at the top.
 
+## P6: Dependency security, performance, headers, cleanup, uptime/backups, launch readiness (2026-12-06)
+- [x] STEP 1, dependencies (D-06): next/eslint-config-next 16.5.0, react/react-dom 19.2.9, cheerio removed, lighthouse 13 (dev); `npm audit --omit=dev` 0 vulnerabilities (was 1 critical, 3 high, 1 moderate), full `npm audit` 0; build, lint, tsc, 306 unit and the 36 visual snapshots pass unchanged (DECISIONS #94)
+
 ## P5: Settings, SEO, structured data, enquiries (2026-12-06)
 - [x] STEP 1, settings in the database: inventory of the legacy `/api/settings` + `content.json` editor logged (DECISIONS #82); 20 `site_settings` keys with one zod schema each; migration 1000 `save_settings` (one transaction, stale check, role check before RLS; applied to the cloud, versions aligned); `/admin/settings` (admin only: contact, structured hours, social, business info, homepage content) and `/admin/seo` (admins and content editors: sitewide defaults, six pages with counters, Google preview, OG image, index switch); APIs `requireRole` → zod → 400/403/409; every save revalidates the layout, sitemap and robots. `/api/settings`, `writeConfig` and `src/content.json` removed (seed data in `scripts/seed-data/`); no filesystem writes in `src` (S-01..S-03, A-07; DECISIONS #82–#85)
 - [x] STEP 2, metadata: `metadataBase` from env; every public route has a unique title with the brand once, description, absolute canonical (no query, no trailing slash), robots, Open Graph (1200×630 image with alt, site_name, en_AE) and a summary_large_image card; branded default OG image `public/og/default.png`; favicons; 404 page in the site design with noindex and links to courses and blog; admin and preview stay noindex (S-03; DECISIONS #85, #86)
