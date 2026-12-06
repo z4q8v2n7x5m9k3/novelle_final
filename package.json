@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-tinymce.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-tinymce.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -18,7 +20,8 @@
     "db:seed": "tsx scripts/seed.ts",
     "db:seed:sql": "tsx scripts/seed-sql.ts",
     "test:db": "vitest run --config vitest.db.config.mts",
-    "admin:create": "tsx scripts/create-admin.ts"
+    "admin:create": "tsx scripts/create-admin.ts",
+    "postinstall": "node scripts/copy-tinymce.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

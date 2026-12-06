@@ -1,10 +1,6 @@
-import type { Metadata } from 'next';
-import { ComingSoon } from '@/components/admin/ComingSoon';
-import { requireAdminPage } from '@/lib/auth/session';
+import { permanentRedirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Categories & Tags' };
-
-export default async function Page() {
-  await requireAdminPage();
-  return <ComingSoon title="Categories & Tags" description="Organise blog articles." detail="Category and tag management arrives in the next step of this build." />;
+/** Old sidebar path; categories and tags now live at /admin/categories and /admin/tags. */
+export default function Page() {
+  permanentRedirect('/admin/categories');
 }

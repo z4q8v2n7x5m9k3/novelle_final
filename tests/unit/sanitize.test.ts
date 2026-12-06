@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { htmlToText, sanitizeHtml } from '@/lib/sanitize';
+import { countImagesWithoutAlt, htmlToText, listImages, sanitizeHtml, toPrivacyEmbed } from '@/lib/sanitize';
 import { legacyMarkdownToHtml } from '../../scripts/lib/legacy-markdown';
 
 describe('sanitizeHtml: allowed content survives (B-07, B-08, B-10)', () => {
@@ -51,7 +51,9 @@ describe('sanitizeHtml: allowed content survives (B-07, B-08, B-10)', () => {
     'https://player.vimeo.com/video/76979871',
   ])('keeps an embed from %s with safe defaults (B-09)', (src) => {
     const out = sanitizeHtml(`<iframe src="${src}" width="560" height="315" allowfullscreen onload="x()"></iframe>`);
-    expect(out).toContain(`src="${src.replace(/&/g, '&amp;')}"`);
+    const expected = src.replace('https://www.youtube.com/', 'https://www.youtube-nocookie.com/');
+    expect(out).toContain(`src="${expected.replace(/&/g, '&amp;')}"`);
+    expect(out.startsWith('<div class="video-embed"><iframe ')).toBe(true);
     expect(out).toContain('loading="lazy"');
     expect(out).not.toContain('onload');
   });
@@ -117,5 +119,37 @@ describe('legacyMarkdownToHtml (seed import)', () => {
   it('produces output the sanitizer leaves unchanged', () => {
     const html = legacyMarkdownToHtml('## A\n\n- **b**\n\nc & d');
     expect(sanitizeHtml(html)).toBe(html.replace(/\n/g, '\n'));
+  });
+});
+
+describe('embeds and images (B-09, B-10)', () => {
+  it('rewrites YouTube to youtube-nocookie and wraps every embed once, idempotently', () => {
+    const once = sanitizeHtml('<div class="video-embed"><iframe src="https://youtube.com/embed/abc123"></iframe></div><p>x</p>');
+    expect(once).toBe(
+      '<div class="video-embed"><iframe src="https://www.youtube-nocookie.com/embed/abc123" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p>x</p>',
+    );
+    expect(sanitizeHtml(once)).toBe(once);
+    expect(toPrivacyEmbed('https://player.vimeo.com/video/1')).toBe('https://player.vimeo.com/video/1');
+  });
+
+  it('drops other divs and their classes but keeps the text', () => {
+    expect(sanitizeHtml('<div class="evil" onclick="x()">hi</div>')).toBe('hi');
+  });
+
+  it('drops non-YouTube/Vimeo iframes entirely (no empty wrapper)', () => {
+    expect(sanitizeHtml('<div class="video-embed"><iframe src="https://evil.com/embed/x"></iframe></div>')).toBe('');
+  });
+
+  it('finds images without alt text', () => {
+    const html = sanitizeHtml('<p><img src="https://x.co/a.webp" alt="Laser"><img src="https://x.co/b.webp"><img src="https://x.co/c.webp" alt="  "></p>');
+    expect(listImages(html).map((i) => i.src)).toEqual(['https://x.co/a.webp', 'https://x.co/b.webp', 'https://x.co/c.webp']);
+    expect(countImagesWithoutAlt(html)).toBe(2);
+    expect(countImagesWithoutAlt('<p>none</p>')).toBe(0);
+  });
+
+  it('keeps the three alignment classes and drops others', () => {
+    expect(sanitizeHtml('<img src="https://x.co/a.webp" alt="A" class="align-center big">')).toBe(
+      '<img src="https://x.co/a.webp" alt="A" class="align-center" />',
+    );
   });
 });

@@ -61,6 +61,7 @@ const OPTIONS: sanitize.IOptions = {
       tagName,
       attribs: {
         ...attribs,
+        ...(attribs.src ? { src: toPrivacyEmbed(attribs.src) } : {}),
         loading: 'lazy',
         referrerpolicy: 'strict-origin-when-cross-origin',
         ...(attribs.allowfullscreen !== undefined ? { allowfullscreen: '' } : {}),
@@ -73,9 +74,41 @@ const OPTIONS: sanitize.IOptions = {
     (frame.tag === 'img' && !frame.attribs.src),
 };
 
+/** YouTube embeds always use the no-cookie host (B-09). Other URLs are returned unchanged. */
+export function toPrivacyEmbed(src: string): string {
+  return src.replace(/^https:\/\/(?:www\.)?youtube\.com\/embed\//, 'https://www.youtube-nocookie.com/embed/');
+}
+
+/**
+ * Every surviving iframe is wrapped in <div class="video-embed"> (responsive 16:9, B-09).
+ * <div> itself is not allowlisted, so any wrapper in the input is discarded first and re-added
+ * here: the output is the same however often it is sanitised.
+ */
+function wrapEmbeds(html: string): string {
+  return html.replace(/<iframe\b[^>]*><\/iframe>/g, (frame) => `<div class="video-embed">${frame}</div>`);
+}
+
 export function sanitizeHtml(dirty: string | null | undefined): string {
   if (!dirty) return '';
-  return sanitize(dirty, OPTIONS).trim();
+  return wrapEmbeds(sanitize(dirty, OPTIONS).trim());
+}
+
+/** <img> tags in (sanitised) HTML with their src and alt. */
+export function listImages(html: string): { src: string; alt: string }[] {
+  const out: { src: string; alt: string }[] = [];
+  for (const m of html.matchAll(/<img\b[^>]*>/g)) {
+    const tag = m[0];
+    out.push({
+      src: /\ssrc="([^"]*)"/.exec(tag)?.[1] ?? '',
+      alt: (/\salt="([^"]*)"/.exec(tag)?.[1] ?? '').trim(),
+    });
+  }
+  return out;
+}
+
+/** Number of inline images that have no (or only blank) alt text (B-10). */
+export function countImagesWithoutAlt(html: string): number {
+  return listImages(html).filter((img) => !img.alt).length;
 }
 
 /** Plain text (for excerpts, meta descriptions, JSON-LD). */

@@ -54,3 +54,6 @@ compare 1/
 
 # local env (explicit; also covered by .env*)
 .env.local
+
+# self-hosted TinyMCE, copied from node_modules by scripts/copy-tinymce.mjs
+/public/tinymce/

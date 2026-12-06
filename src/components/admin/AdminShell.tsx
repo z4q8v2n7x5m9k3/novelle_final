@@ -51,7 +51,7 @@ export function AdminShell({ role, topbar, banner, children }: { role: Role; top
             <ul>
               {items.map((item) => (
                 <li key={item.href}>
-                  <Link href={item.href} aria-current={isActive(pathname, item.href) ? 'page' : undefined}>
+                  <Link href={item.href} aria-current={[item.href, ...(item.also ?? [])].some((h) => isActive(pathname, h)) ? 'page' : undefined}>
                     {item.label}
                   </Link>
                 </li>

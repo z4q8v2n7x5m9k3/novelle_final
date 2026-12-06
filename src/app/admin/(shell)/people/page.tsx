@@ -1,10 +1,6 @@
-import type { Metadata } from 'next';
-import { ComingSoon } from '@/components/admin/ComingSoon';
-import { requireAdminPage } from '@/lib/auth/session';
+import { permanentRedirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Authors & Trainers' };
-
-export default async function Page() {
-  await requireAdminPage();
-  return <ComingSoon title="Authors & Trainers" description="Profiles shown on articles and courses." detail="Author and trainer profiles arrive later in this build." />;
+/** Old sidebar path; authors now live at /admin/authors (trainers arrive with courses, P4). */
+export default function Page() {
+  permanentRedirect('/admin/authors');
 }

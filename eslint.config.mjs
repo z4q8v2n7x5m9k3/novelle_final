@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     // Playwright output (minified trace viewer bundles after a failed run).
     "playwright-report/**",
     "test-results/**",
+    // Self-hosted TinyMCE build copied from node_modules (scripts/copy-tinymce.mjs).
+    "public/tinymce/**",
     "blob-report/**",
   ]),
   {
