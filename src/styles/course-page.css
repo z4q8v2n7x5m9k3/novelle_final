@@ -122,3 +122,8 @@
 
 /* Hidden with the page content until the loading screen has gone (globals.css: body.loaded). */
 body:not(.loaded) .cp-floating { opacity: 0; pointer-events: none; }
+
+/* Floating WhatsApp button fades out while the desktop enquiry card (which has its own WhatsApp
+   button) is on screen, so it never covers the card (CourseWhatsAppButton, DECISIONS #80). */
+.cp-wa .whatsapp-float-btn { transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease !important; }
+.cp-wa--hidden .whatsapp-float-btn { opacity: 0; transform: scale(0.85); pointer-events: none; }

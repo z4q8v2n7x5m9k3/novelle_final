@@ -5,7 +5,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import type { ReactNode } from "react";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
-import WhatsAppButton from "@/components/WhatsAppButton";
+import CourseWhatsAppButton from "@/components/course/CourseWhatsAppButton";
 import { CourseAccordion } from "@/components/course/CourseAccordion";
 import { CourseCard, WhatsAppIcon } from "@/components/course/CourseCard";
 import {
@@ -550,7 +550,7 @@ export default async function CoursePage({ params }: Props) {
             Enquire
           </Link>
         </div>
-        <WhatsAppButton />
+        <CourseWhatsAppButton />
       </div>
     </>
   );
