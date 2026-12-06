@@ -5,8 +5,30 @@ import type { z } from 'zod';
  * Admin API helpers. Mutations must be `application/json`: HTML forms cannot send that
  * cross-site without a CORS preflight, which (with SameSite=Lax cookies) closes the CSRF gap.
  */
-export function jsonError(status: number, error: string, code?: string) {
-  return NextResponse.json({ error, ...(code ? { code } : {}) }, { status, headers: { 'Cache-Control': 'no-store' } });
+export function jsonError(status: number, error: string, code?: string, extra?: Record<string, unknown>) {
+  return NextResponse.json(
+    { error, ...(code ? { code } : {}), ...(extra ?? {}) },
+    { status, headers: { 'Cache-Control': 'no-store' } },
+  );
+}
+
+/** zod issues -> { field: message } (first message per field; nested paths joined with dots). */
+export function fieldErrorsFrom(issues: readonly { path: readonly PropertyKey[]; message: string }[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const issue of issues) {
+    const key = issue.path.map(String).join('.') || '_form';
+    out[key] ??= issue.message;
+  }
+  return out;
+}
+
+export function validationError(issues: readonly { path: readonly PropertyKey[]; message: string }[]) {
+  const fieldErrors = fieldErrorsFrom(issues);
+  return jsonError(400, issues[0]?.message ?? 'Invalid request.', 'VALIDATION', { fieldErrors });
+}
+
+export function jsonOk<T>(data: T, status = 200) {
+  return NextResponse.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 }
 
 export async function readJson<T extends z.ZodType>(
@@ -25,7 +47,7 @@ export async function readJson<T extends z.ZodType>(
   }
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
-    return { ok: false, response: jsonError(400, parsed.error.issues[0]?.message ?? 'Invalid request.', 'VALIDATION') };
+    return { ok: false, response: validationError(parsed.error.issues) };
   }
   return { ok: true, data: parsed.data };
 }
