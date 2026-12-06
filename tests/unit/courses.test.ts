@@ -3,17 +3,8 @@ import { courseInputSchema, courseBatchSchema } from '@/lib/validation/course';
 import { dubaiToday, formatBatchDate, formatBatchRange, isPastBatch, nextBatch, sortBatches, upcomingBatches } from '@/lib/courses/batches';
 import { categoriesInOrder, relatedCourses } from '@/lib/courses/related';
 import { enquiryHref, parseCourseParam, preselectedCourse } from '@/lib/courses/preselect';
-import {
-  courseBreadcrumbJsonLd,
-  courseCanonicalUrl,
-  courseJsonLd,
-  coursePageJsonLd,
-  courseSeoDescription,
-  courseSeoTitle,
-  faqPageJsonLd,
-  parseFee,
-  serializeJsonLd,
-} from '@/lib/seo/course';
+import { courseCanonicalUrl, courseSeoDescription, courseSeoTitle, parseFee } from '@/lib/seo/course';
+import { breadcrumbJsonLd, courseJsonLd, coursePageJsonLd, faqPageJsonLd, serializeJsonLd } from '@/lib/seo/jsonld';
 import { courseCtaLabel } from '@/components/course/CourseCard';
 
 /** Course template logic (C-01..C-13, S-07, S-10). Pure functions; no database. */
@@ -218,10 +209,10 @@ describe('course SEO and JSON-LD (C-13, S-07, S-10)', () => {
       name: 'Dermaplaning',
       url: 'https://novelle.ae/courses/dermaplaning',
       image: 'https://novelle.ae/academy-images/x.png',
-      provider: { '@type': 'Organization', name: 'Al Novelle', url: 'https://novelle.ae/' },
+      provider: { '@id': 'https://novelle.ae/#organization' },
       offers: { '@type': 'Offer', price: '1200', priceCurrency: 'AED' },
     });
-    const instances = ld.hasCourseInstance as Record<string, unknown>[];
+    const instances = ld.hasCourseInstance as unknown as Record<string, unknown>[];
     expect(instances).toHaveLength(2);
     expect(instances[0]).toMatchObject({ '@type': 'CourseInstance', courseMode: 'Onsite', startDate: '2027-03-01', endDate: '2027-03-02' });
     expect(instances[1]).not.toHaveProperty('endDate');
@@ -234,18 +225,27 @@ describe('course SEO and JSON-LD (C-13, S-07, S-10)', () => {
   });
 
   it('BreadcrumbList and FAQPage (only when FAQs exist)', () => {
-    expect(courseBreadcrumbJsonLd(input, B).itemListElement).toEqual([
+    expect(
+      breadcrumbJsonLd(
+        [
+          { name: 'Home', path: '/' },
+          { name: 'Courses', path: '/courses' },
+          { name: 'Dermaplaning', path: '/courses/dermaplaning' },
+        ],
+        B,
+      ).itemListElement,
+    ).toEqual([
       { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://novelle.ae/' },
       { '@type': 'ListItem', position: 2, name: 'Courses', item: 'https://novelle.ae/courses' },
       { '@type': 'ListItem', position: 3, name: 'Dermaplaning', item: 'https://novelle.ae/courses/dermaplaning' },
     ]);
     expect(faqPageJsonLd([])).toBeNull();
-    expect(faqPageJsonLd(input.faqs)).toMatchObject({
+    expect(faqPageJsonLd(input.faqs.map((f) => ({ question: f.question, answer: f.answer_text })))).toMatchObject({
       '@type': 'FAQPage',
       mainEntity: [{ '@type': 'Question', name: 'Who can join?', acceptedAnswer: { '@type': 'Answer', text: 'Therapists.' } }],
     });
-    expect(coursePageJsonLd(input, B).map((b) => b['@type'])).toEqual(['Course', 'BreadcrumbList', 'FAQPage']);
-    expect(coursePageJsonLd({ ...input, faqs: [] }, B).map((b) => b['@type'])).toEqual(['Course', 'BreadcrumbList']);
+    expect(coursePageJsonLd(input, B).map((b) => (b as { '@type': string })['@type'])).toEqual(['Course', 'BreadcrumbList', 'FAQPage']);
+    expect(coursePageJsonLd({ ...input, faqs: [] }, B).map((b) => (b as { '@type': string })['@type'])).toEqual(['Course', 'BreadcrumbList']);
   });
 
   it('serialised JSON-LD can never close its <script>', () => {

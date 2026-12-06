@@ -1765,12 +1765,14 @@ ul {
 .footer-grid nav, .footer-contact, .footer-hours { display: flex; flex-direction: column; align-items: flex-start; gap: 11px; }
 .footer-grid a { color: #6b5446; text-decoration: none; font-size: 14px; }
 .footer-grid a:hover { color: #986a3e; }
-.footer-grid p { color: #887b73; font-size: 14px; line-height: 1.65; margin: 0 0 8px; }
+/* P5 a11y: darkened from #887b73 (3.9:1) to reach 4.5:1 on the footer background. */
+.footer-grid p { color: #7b6e66; font-size: 14px; line-height: 1.65; margin: 0 0 8px; }
 .footer-brand > img { height: 30px; margin-bottom: 24px; }
 .footer-brand > p { max-width: 350px; }
 .footer-values { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .footer-values span { background: #f3ebe0; color: #845e35; border-radius: 999px; padding: 7px 11px; font-size: 10px; font-weight: 700; }
-.footer-bottom { border-top: 1px solid rgba(74,55,40,.1); padding-top: 24px; display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; color: #998a81; font-size: 12px; }
+/* P5 a11y: darkened from #998a81 (3.1:1) to reach 4.5:1. */
+.footer-bottom { border-top: 1px solid rgba(74,55,40,.1); padding-top: 24px; display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; color: #7d6e65; font-size: 12px; }
 .footer-bottom a { color: #633b2c; text-decoration: none; font-weight: 700; }
 
 /* Founders: editorial profiles, still preserving approved biography copy */

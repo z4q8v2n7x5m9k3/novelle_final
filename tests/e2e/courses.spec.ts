@@ -257,7 +257,8 @@ test('a draft is 404 in public; staff preview renders it labelled and noindex', 
   await expect(page).toHaveURL(new RegExp(`/courses/${SLUG}$`));
   await expect(page.getByTestId('preview-banner')).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
-  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
+  // No course-level markup on a preview (the sitewide organisation graph is on every page since P5).
+  await expect(page.locator('script[type="application/ld+json"]:not([data-testid="site-jsonld"])')).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1, name: TITLE })).toBeVisible();
   // Curriculum accordion: numbered, first item open.
   const curriculum = page.getByTestId('course-curriculum');
@@ -383,7 +384,7 @@ test.describe('public course page (real published course, read-only)', () => {
     await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Courses');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`^https?://[^/]+/courses/${real.slug}$`));
     await expect(page.locator('meta[property="og:image"]').first()).toHaveAttribute('content', /.+/);
-    const types = await page.locator('script[type="application/ld+json"]').evaluateAll((els) => els.map((e) => JSON.parse(e.textContent ?? '{}')['@type']));
+    const types = await page.locator('script[type="application/ld+json"]:not([data-testid="site-jsonld"])').evaluateAll((els) => els.map((e) => JSON.parse(e.textContent ?? '{}')['@type']));
     expect(types.slice(0, 2)).toEqual(['Course', 'BreadcrumbList']);
     expect(await publicStatus(request, `/courses/e2e-${run}-does-not-exist`)).toBe(404);
     const sitemap = await (await request.get('/sitemap.xml')).text();
@@ -399,7 +400,7 @@ test.describe('public course page (real published course, read-only)', () => {
     await page.goto(`/courses/${real.slug}`);
     await page.getByTestId('course-enquire').click();
     await page.waitForURL(new RegExp(`/contact\\?course=${real.slug}#enquiry-form$`));
-    await expect(page.locator('#enquiry-form select[name="course"]')).toHaveValue(real.title);
+    await expect(page.locator('#enquiry-form select[name="course"]')).toHaveValue(real.slug);
     // An unknown or draft slug is ignored.
     await page.goto(`/contact?course=${SLUG}`);
     await expect(page.locator('#enquiry-form select[name="course"] option')).not.toHaveCount(1);
