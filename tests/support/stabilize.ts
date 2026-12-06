@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 /**
  * Make a page deterministic for screenshots:
- * - skip the session-gated loading screen,
+ * - skip the session-gated loading screen and stop long auto-rotate intervals,
  * - force scroll-reveal sections visible,
  * - kill CSS animations/transitions and hide the custom cursor,
  * - wait for fonts and every image, including lazy ones (scroll through the page).
@@ -15,6 +15,13 @@ export async function prepareForScreenshot(page: Page) {
     } catch {
       // sessionStorage can be unavailable on some origins; the loader then simply runs.
     }
+    // Auto-rotating carousels (e.g. FoundersSection, 6.5s) ignore reduced motion.
+    // Neutralise long intervals so the first slide is always the one captured.
+    const nativeSetInterval = window.setInterval.bind(window);
+    window.setInterval = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) =>
+      (timeout ?? 0) >= 3000
+        ? 0
+        : nativeSetInterval(handler, timeout, ...args)) as typeof window.setInterval;
   });
 }
 
