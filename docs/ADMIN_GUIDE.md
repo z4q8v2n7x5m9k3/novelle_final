@@ -41,9 +41,68 @@ From then on, every sign-in asks for a code. To remove the authenticator, sign i
 **Lost your phone?** Ask an admin to click **Reset 2FA** next to your name on **Users**, then set it up again.
 
 ## Dashboard
-The dashboard shows how many articles are published, scheduled and in draft, how many courses are published (out of the 16 allowed), the latest changes, and shortcuts. Sections marked "Coming in this build" are delivered in later stages.
+The dashboard shows how many articles are published, scheduled and in draft, how many courses are published (out of the 16 allowed), the latest changes, and shortcuts. Sections still marked "Coming in this build" (courses, SEO settings, site settings) are delivered in later stages.
 
 ![Dashboard](screenshots/admin-dashboard.png)
+
+## Blog articles
+Open **Blog** to see every article with its state, author, categories, publish date and who changed it last. Search by title, filter by state, category or author, and click a column heading to sort. Each row has **Edit**, **View live** (or **Preview** for drafts), **Duplicate** and **Delete**.
+
+![Blog list](screenshots/admin-blog-list.png)
+
+**States**
+| State | Meaning | Public? |
+|---|---|---|
+| Draft | Never published | No: the address shows "Article Not Found" |
+| Scheduled | Published with a future date and time | Not yet. It goes live by itself within about a minute of that time; nobody has to do anything |
+| Published | Live | Yes, on `/blog`, the home page and in the sitemap |
+| Unpublished | Was live or scheduled, then taken down | No |
+
+### Writing an article
+Click **New post**.
+
+![Editor](screenshots/admin-post-editor.png)
+
+1. **Title.** The slug (the end of the web address) fills in from it. You can edit it; it must be lowercase letters, numbers and single hyphens, and the editor tells you straight away if another article uses it.
+2. **Body.** The toolbar has headings (Heading 2 for sections, Heading 3 below that), bold, italic, underline, bullet and numbered lists, quotes, links, images, video, alignment and "clear formatting".
+   - **Links:** select text, click the link button, paste the address. Choose **Open link in… New tab** for other websites. Set **Rel** to *nofollow* for links you don't vouch for, and *sponsored* for paid or affiliate links.
+   - **Images:** click the image button, then the folder icon to pick from the media library or upload a new one. Every image needs an **Alternative description** (what the image shows, for screen readers and Google); the article won't save without it. Use the alignment buttons to place it left, centre or right. Images pasted from other websites are refused: upload them instead.
+   - **Video:** click the video button and paste a YouTube or Vimeo address (for example `https://www.youtube.com/watch?v=…`). Other sites can't be embedded. YouTube videos play from its privacy-enhanced domain.
+3. **Excerpt.** One or two sentences shown on the blog list (aim for 120–300 characters).
+4. **Featured image.** The large picture at the top and on the blog card. Pick it from the library and check its alt text.
+5. **Author and topics.** Choose the author. Type a category or tag and press Enter (or a comma) to add it; a new name is created on the spot. Click × on a chip to remove it.
+6. **SEO.** See below.
+
+### Saving, previewing and publishing
+- **Save draft** keeps it private. **Preview** (after the first save) opens the article as visitors will see it, with a "Preview — not public" banner; only signed-in staff can open it.
+- **Publish now** makes it live at once.
+- To **schedule**, pick a date and time in **Publish date and time** (Dubai time), then click **Schedule**.
+- On a live article, **Update** saves your changes and **Unpublish** takes it down.
+- **Ctrl+S** (Windows) or **Cmd+S** (Mac) saves.
+- **Changing the slug** of a live article is allowed: the old address keeps working and forwards visitors and Google to the new one.
+- If you try to leave with unsaved changes, the browser asks first. If the browser crashes, the editor offers to **restore** what you typed.
+- If someone else saved the same article while you were editing, you'll see "This post was updated by someone else". **Reload** shows their version (your unsaved changes are lost); **Overwrite** replaces theirs with yours; **Keep editing** lets you copy your text first.
+
+### SEO panel
+![SEO panel](screenshots/admin-seo-panel.png)
+
+- **SEO title** (aim for 50–60 characters) and **SEO description** (120–160). Leave them blank to use the article title and excerpt. The counters turn red when outside the range; you can still save.
+- The **snippet preview** shows roughly how the article will look in Google.
+- **Canonical URL:** leave blank unless the article was first published on another website.
+- **Show in search results** and **Let search engines follow links:** leave both on unless you have a reason to hide the article from Google. Hidden articles are also left out of the sitemap.
+
+### Duplicating and deleting
+**Duplicate** makes a draft copy (slug ending `-copy`). **Delete** asks for confirmation and can't be undone; the address then shows "Article Not Found".
+
+## Authors, categories and tags
+**Authors** holds the people shown on articles (name, slug, short bio and photo). **Categories & Tags** has a tab for each. You can rename a category or tag, or change its slug, at any time; articles update automatically. Deleting one removes it from its articles, not the articles themselves; the confirmation says how many articles use it.
+
+## Media library
+Open **Media** to see every uploaded image. Drag images onto the drop area, or click **Upload images**. JPEG, PNG and WebP up to 8 MB are accepted; each image is resized to at most 2000 px wide, converted to WebP and stripped of hidden data such as GPS location.
+
+![Media library](screenshots/admin-media-library.png)
+
+Click an image to edit its alt text, copy its address or delete it. An image that is still used (in an article, as a featured image, an author photo or on a course) can't be deleted: the panel lists where it's used, with links, so you can replace it first.
 
 ## Roles
 | | Admin | Content editor |

@@ -8,7 +8,7 @@ Every manual step the owner must do, in order. Each later prompt fills in its ow
    cp .env.example .env.local
    ```
 2. Fill in each value in `.env.local` (see the comments in `.env.example`). `.env.local` is git-ignored. Never commit it.
-3. Install dependencies and browsers:
+3. Install dependencies and browsers. `npm ci` also copies the self-hosted TinyMCE editor into `public/tinymce` (`postinstall`; `dev` and `build` repeat the copy). If the blog editor ever shows a blank box, run `node scripts/copy-tinymce.mjs`:
    ```bash
    npm ci
    ```
@@ -90,6 +90,7 @@ The Supabase MCP cannot change Auth settings, so these are dashboard steps. Open
    - "Secure password change": **on**.
    - "Minimum password length": `10`.
    - "Password requirements": **Letters and digits**.
+   - "Prevent use of leaked passwords": **on**. It checks new passwords against HaveIBeenPwned. This clears the only remaining Supabase security-advisor warning (`auth_leaked_password_protection`). If the dashboard says it needs the Pro plan, note that here and leave it off until the plan is upgraded; the 10-character letters-and-digits rule still applies.
 3. **Multi-Factor:** set "TOTP (App Authenticator)" to **Enabled** (enrol and verify). Leave Phone off.
 4. **URL Configuration:**
    - **Site URL:** the value of `NEXT_PUBLIC_SITE_URL` for the environment the project serves. Use `https://novelle.ae` once production is live. Until then use `http://localhost:3100`.

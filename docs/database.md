@@ -11,8 +11,10 @@ Supabase Postgres 17. Source of truth: `supabase/migrations/`.
 | `20261206000500_rate_limits.sql` | `private.rate_limits` table, `hit_rate_limit()` and `rate_limit_retry_after()` (service role only) for login and reset throttling |
 | `20261206000510_rate_limits_deny_policy.sql` | Explicit deny-all policy on `private.rate_limits` for anon and authenticated (silences advisor INFO 0008) |
 | `20261206000600_profiles_self_service.sql` | Staff may edit their own `full_name`; `full_name` at most 120 characters; a trigger blocks non-admins from changing id, email, role or created_at |
+| `20261206000700_sync_profile_role.sql` | AFTER UPDATE trigger on `auth.users` that copies `raw_app_meta_data.role` (admin or content_editor only) to `profiles.role` once Auth stores it; the last-admin guard still applies (A-01, A-07; DECISIONS #45) |
+| `20261206000800_blog_cms.sql` | `media_assets.original_name`; `media_usage(url)` (where an image is referenced); `save_post(...)` (post plus category and tag links in one transaction, with an `updated_at` concurrency check). Both functions are SECURITY INVOKER, executable by authenticated and service role, not anon (B-01, B-02, B-11, M-04) |
 
-**Cloud project:** `al-novelle` (ref `apabrtqzwtwzkdttqaiq`, region `ap-south-1`). All seven migrations are applied, and `supabase_migrations.schema_migrations` carries the same versions as the files, so `supabase db push` sees nothing pending. Supabase security advisor: 0 findings. Performance advisor: only "unused index" notes (INFO), which are expected on an empty database. Those are the foreign-key and filter indexes and are kept on purpose.
+**Cloud project:** `al-novelle` (ref `apabrtqzwtwzkdttqaiq`, region `ap-south-1`). All nine migrations are applied, and `supabase_migrations.schema_migrations` carries the same versions as the files, so `supabase db push` sees nothing pending. Supabase security advisor: 0 findings. Performance advisor: only "unused index" notes (INFO), which are expected on an empty database. Those are the foreign-key and filter indexes and are kept on purpose.
 
 Every migration is re-runnable (`IF NOT EXISTS`, `OR REPLACE`, `DROP … IF EXISTS`), and this is tested.
 
@@ -112,7 +114,7 @@ id, name, slug (unique), credentials, bio, photo_url, photo_alt (required when p
 All of these cascade when their course is deleted.
 
 ### media_assets
-id, storage_path (unique), public_url, width, height, bytes, alt, uploaded_by (FK profiles ON DELETE SET NULL), created_at.
+id, storage_path (unique), public_url, width, height, bytes, alt, original_name (≤ 255, the uploaded file name, for search), uploaded_by (FK profiles ON DELETE SET NULL), created_at. Objects live at `media/YYYY/MM/<uuid>-<slug>.webp` in the `media` bucket.
 
 ### slug_history
 id, entity_type (`post` \| `course`), old_slug, entity_id, created_at. UNIQUE (entity_type, old_slug).
@@ -132,7 +134,7 @@ A post or course is **scheduled** when `status = 'published'` and `published_at 
 
 Public visibility is `status = 'published' AND published_at <= now()`. That condition is enforced in RLS and repeated in `src/lib/data/public.ts`.
 
-No cron job or redeploy is needed. Public reads are cached for at most 300 s, so a scheduled post appears within 5 minutes of its time.
+No cron job or redeploy is needed. The blog pages are ISR with `revalidate = 60` and read the database directly when they regenerate (no second cache layer), so a scheduled post appears within about a minute of its time. Admin saves revalidate the pages at once (DECISIONS #52, #65). The e2e suite proves it with a post scheduled 90 s ahead.
 
 Courses are publicly visible when `status = 'published'`, as the spec requires. Publishing without a date stamps `published_at = now()`.
 
@@ -144,7 +146,10 @@ Courses are publicly visible when `status = 'published'`, as the spec requires. 
 | `private.post_is_live(uuid)`, `private.course_is_live(uuid)` | DEFINER, STABLE | Child-row visibility in policies |
 | `public.hit_rate_limit(key, window_seconds, max_hits)` → boolean | DEFINER, VOLATILE | Records one hit in a fixed window and returns whether it is still within `max_hits`. Cleans out expired windows as it goes. **Service role only**, used by `src/lib/auth/rate-limit.ts` |
 | `public.rate_limit_retry_after(key, window_seconds)` → integer | DEFINER, STABLE | Seconds until the key's current window ends (for "try again in X minutes"). **Service role only** |
-| `public.resolve_slug_redirect(entity_type, slug)` | DEFINER, STABLE | 301 lookup. Returns the current slug only if the target is live; never errors on bad input. **Executable by `service_role` only**. The site calls it from server code (`src/lib/data/public.ts`) |
+| `public.media_usage(url)` → (entity_type, entity_id, label, field) | INVOKER, STABLE | Every post featured/social/inline image, author photo and course image that uses the URL. The media library blocks deleting an image while this returns rows (409 `IN_USE`, M-04) |
+| `public.save_post(id, expected_updated_at, post jsonb, category_ids, tag_ids)` | INVOKER, VOLATILE | Inserts or updates a post and replaces its category and tag links in one transaction. Raises `STALE` when `updated_at` differs from the expected value (409 in the API) and `NOT_FOUND` for a missing id. RLS decides who may write (staff) |
+| `private.sync_profile_role_from_app_metadata()` | DEFINER | Trigger function for `on_auth_user_app_metadata_updated` |
+| `public.resolve_slug_redirect(entity_type, slug)` | DEFINER, STABLE | Permanent-redirect lookup (the page answers 308, DECISIONS #56). Returns the current slug only if the target is live; never errors on bad input. **Executable by `service_role` only**. The site calls it from server code (`src/lib/data/public.ts`) |
 
 The schema `private` is not exposed through the REST API. `anon` and `authenticated` keep USAGE and EXECUTE on it because policies evaluate the helpers as the querying role. No SECURITY DEFINER function in `public` is executable by `anon` or `authenticated`; `tests/db/rls.test.ts` asserts this.
 
@@ -152,6 +157,7 @@ The schema `private` is not exposed through the REST API. `anon` and `authentica
 | Trigger | Table | Behaviour |
 |---|---|---|
 | `on_auth_user_created` | auth.users | Creates the profile. Role comes from app_metadata only |
+| `on_auth_user_app_metadata_updated` | auth.users | When `raw_app_meta_data.role` changes to admin or content_editor, updates `profiles.role` (Auth writes app_metadata after the insert) |
 | `profiles_guard_self_update` | profiles | `private.guard_profile_self_update`: a non-admin user may change only `full_name` on their own row (`PROFILE_FIELDS`, 42501) |
 | `profiles_protect_last_admin` | profiles | Blocks demoting or deleting the last admin, including through a cascade from `auth.users` (`LAST_ADMIN`) |
 | `courses_publish_limit` | courses | Rejects a change that would make more than 16 courses published (`COURSE_LIMIT: maximum 16 published courses`). Serialised by `pg_advisory_xact_lock`; applies to every role, including service role and owner |
@@ -186,7 +192,7 @@ Anon holds no INSERT, UPDATE, DELETE or TRUNCATE privilege on any table, and the
 ## Storage
 The bucket `media` is public-read, has an 8 MB limit, and accepts `image/webp` only.
 
-There are **no** insert, update or delete policies on `storage.objects` for anon or authenticated. Uploads go only through the server route (P3), which converts images to WebP with sharp and writes with the service role (DECISIONS #15).
+There are **no** insert, update or delete policies on `storage.objects` for anon or authenticated. Uploads go only through `POST /api/admin/media` (staff only, 60 per 10 minutes per user). It checks magic bytes (JPEG, PNG, WebP), rejects anything over 8 MB, re-encodes to WebP with sharp (max 2000 px, EXIF and GPS stripped, orientation applied) and writes with the service role (DECISIONS #15). Deletes go through `DELETE /api/admin/media/{id}`, which refuses while `media_usage` finds a reference.
 
 ## Tests
 `npm run test:db` runs `tests/db/`:
@@ -199,7 +205,8 @@ There are **no** insert, update or delete policies on `storage.objects` for anon
 - storage;
 - seed idempotency;
 - the rate limiter (window, max hits, retry-after, no client access);
-- profile self-service (own name only, no role change).
+- profile self-service (own name only, no role change);
+- blog CMS (`blog-cms.test.ts`): `save_post` transaction, stale-write `STALE`, slug clash, links replaced, anon cannot execute; `media_usage` across posts, authors and courses; role sync from app_metadata.
 
 Where it runs:
 - **Docker running with a local Supabase stack:** against that stack, including the Storage and Auth HTTP tests.

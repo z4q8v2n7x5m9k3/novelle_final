@@ -2,6 +2,30 @@
 
 Updated after every task. The newest entry is at the top.
 
+## P3: Blog CMS and media library (2026-12-06)
+- [x] STEP 0: migration 0700 keeps `profiles.role` in step with `app_metadata.role` (A-01, A-07; DECISIONS #45)
+- [x] Media library: `POST /api/admin/media` (magic bytes, 8 MB, sharp → WebP ≤ 2000 px, metadata stripped, 60 per 10 min), `/admin/media` with search, alt text, copy URL, in-use delete guard; `<MediaPicker>` and `<ImageField>` (M-01..M-05; DECISIONS #48–50)
+- [x] Taxonomy: `/admin/authors`, `/admin/categories`, `/admin/tags` with post counts, inline create from the editor (B-11, B-12; DECISIONS #61)
+- [x] Blog admin: list with search, filters, sort, row actions; editor with self-hosted TinyMCE (exact toolbar), links (new tab, nofollow, sponsored), images (library, alt required, alignment), YouTube/Vimeo embeds, author, categories, tags, featured image, SEO panel with snippet and counters, Dubai-time scheduling, preview (draft mode), 409 conflict dialog, unsaved-changes guard, local backup, Ctrl/Cmd+S (B-01..B-12, S-01, S-02; DECISIONS #51, #53, #54, #57)
+- [x] Server: zod plus sanitiser on save and on render, `save_post` transaction (migration 0800), slug check, duplicate, delete, revalidation (B-01, B-02, B-15; DECISIONS #64)
+- [x] Public blog from Supabase, design unchanged: `/blog`, `/blog/[slug]` (ISR 60 s, 308 for old slugs, 404 for drafts and future posts), metadata, JSON-LD, share buttons, home preview, sitemap (B-03..B-06, B-13, B-14, S-01..S-04, S-06, S-08; DECISIONS #52, #55, #56, #58, #60, #65)
+- [x] Legacy removed: `src/lib/blog-store.ts`, `/api/blogs`, `/api/blogs/[id]`, `/api/admin/upload` (404 test) (DECISIONS #62)
+- [x] Tests: **194 unit** (+40: Dubai↔UTC, SEO fallbacks, embeds, post states, `preparePost`, blank URL fields; plus media and sanitiser suites); **89 DB** (+13: `save_post`, `media_usage`, role sync); **e2e 67 run** per full pass: 33 visual, 3 smoke, 14 auth (incl. the new legacy-404 test), 8 blog API (401 via auth suite, 403, 400 field errors, 409 stale/slug/in use, WebP upload), 9 blog flow (full TinyMCE post, draft 404 + preview, publish to /blog and home, detail-page structure, 308, unpublish, delete, schedule now+90 s, XSS through API and straight into the DB, conflict dialog, unsaved warning); 2 opt-in screenshot tests
+- [x] Blog e2e runs in its own `blog-cms` Playwright project after the visual widths; fixtures `e2e-…` cleaned per run and swept in global setup and teardown (DECISIONS #63)
+- [x] Full e2e suite green twice in a row on a production build (`TEST_PORT=3200`: 67 passed, 35 skipped by design, both runs); `npm run test:db` green; lint and typecheck clean
+- [x] Bugs found by the new e2e and fixed: blank Canonical URL blocked every save from the editor; "Post created." toast showed twice; scheduled posts lagged minutes in production because of two stacked caches (DECISIONS #64, #65)
+- [x] Visual snapshots changed (12 of 33, all intentional, DECISIONS #59), the 4 article pages × 3 widths:
+  - `blog-rise-of-medical-aesthetics-uae-opportunities-{w375,w768,w1440}-darwin.png`
+  - `blog-skin-science-foundations-for-aesthetic-practice-{w375,w768,w1440}-darwin.png`
+  - `blog-understanding-laser-hair-removal-safety-skin-types-{w375,w768,w1440}-darwin.png`
+  - `blog-why-structured-training-opens-doors-globally-{w375,w768,w1440}-darwin.png`
+  - Why: bold text now renders, and the share row has Copy link, WhatsApp, Facebook, X and LinkedIn. `/blog`, home and the other pages are unchanged.
+- [x] Advisors: security has no database findings; the one warning (leaked-password protection) is a dashboard setting, now FINAL_RUNBOOK §3a step 2. Performance: 4 INFO "unused index" notes (DECISIONS #27)
+- [x] Docs: `database.md` (0700, 0800, functions, triggers, storage, scheduling), DECISIONS #48–65, FINAL_RUNBOOK §1 (TinyMCE copy) and §3a, `ADMIN_GUIDE.md` (blog, SEO, taxonomy, media) with `docs/screenshots/admin-blog-list.png`, `admin-post-editor.png`, `admin-seo-panel.png`, `admin-media-library.png`
+- [ ] **Owner:** turn on "Prevent use of leaked passwords" (FINAL_RUNBOOK §3a step 2), plus the still-open §3a items from P2
+
+**Next:** P4, courses.
+
 ## P2: Cloud, auth, roles, MFA, admin shell (2026-12-06)
 - [x] Cloud project `al-novelle` (ref `apabrtqzwtwzkdttqaiq`, `ap-south-1`); migrations 0100–0600 applied unchanged via MCP, versions aligned (DECISIONS #24, #25)
 - [x] Advisors: security 12 → 0 (migration 0400, private helper schema); performance: only INFO unused-index notes (DECISIONS #26, #27)
