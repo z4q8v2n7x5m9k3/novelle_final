@@ -352,6 +352,7 @@ export type Database = {
           created_at: string
           height: number | null
           id: string
+          original_name: string | null
           public_url: string
           storage_path: string
           uploaded_by: string | null
@@ -364,6 +365,7 @@ export type Database = {
           created_at?: string
           height?: number | null
           id?: string
+          original_name?: string | null
           public_url: string
           storage_path: string
           uploaded_by?: string | null
@@ -375,6 +377,7 @@ export type Database = {
           created_at?: string
           height?: number | null
           id?: string
+          original_name?: string | null
           public_url?: string
           storage_path?: string
           uploaded_by?: string | null
@@ -701,6 +704,10 @@ export type Database = {
         Args: { key: string; window_seconds: number; max_hits: number }
         Returns: boolean
       }
+      media_usage: {
+        Args: { p_url: string }
+        Returns: { entity_type: string; entity_id: string; label: string; field: string }[]
+      }
       rate_limit_retry_after: {
         Args: { key: string; window_seconds: number }
         Returns: number
@@ -708,6 +715,10 @@ export type Database = {
       resolve_slug_redirect: {
         Args: { p_entity_type: string; p_slug: string }
         Returns: string
+      }
+      save_post: {
+        Args: { p_id: string; p_expected_updated_at: string; p_post: Json; p_category_ids: string[]; p_tag_ids: string[] }
+        Returns: { id: string; slug: string; updated_at: string; status: string; published_at: string }[]
       }
     }
     Enums: {

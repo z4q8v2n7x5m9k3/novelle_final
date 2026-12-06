@@ -33,7 +33,16 @@ type Fk = {
   one_to_one: boolean;
 };
 
-type Fn = { name: string; arg_names: string[] | null; arg_types: string[]; return_type: string };
+type Fn = {
+  name: string;
+  arg_names: string[] | null;
+  /** Types of ALL arguments (IN and OUT/TABLE), aligned with arg_names / arg_modes. */
+  arg_types: string[];
+  /** null = all IN; otherwise i (in), o (out), b (inout), v (variadic), t (table column). */
+  arg_modes: string[] | null;
+  return_type: string;
+  returns_set: boolean;
+};
 
 const TS_TYPES: Record<string, string> = {
   uuid: 'string',
@@ -112,8 +121,10 @@ async function introspect(url: string) {
     const fns = (
       await client.query<Fn>(
         `select p.proname::text as name, p.proargnames::text[] as arg_names,
-                array(select t.typname from unnest(p.proargtypes::oid[]) with ordinality as a(oid, i) join pg_type t on t.oid = a.oid order by a.i)::text[] as arg_types,
-                rt.typname::text as return_type
+                array(select t.typname from unnest(coalesce(p.proallargtypes, p.proargtypes::oid[])) with ordinality as a(oid, i) join pg_type t on t.oid = a.oid order by a.i)::text[] as arg_types,
+                p.proargmodes::text[] as arg_modes,
+                rt.typname::text as return_type,
+                p.proretset as returns_set
            from pg_proc p
            join pg_namespace n on n.oid = p.pronamespace
            join pg_type rt on rt.oid = p.prorettype
@@ -332,10 +343,21 @@ function render({ tables, columns, fks, fns }: Awaited<ReturnType<typeof introsp
   push('    }');
   push('    Functions: {');
   for (const fn of fns) {
-    const args = (fn.arg_names ?? []).map((n, i) => `${q(n)}: ${tsType(fn.arg_types[i])}`);
+    const names = fn.arg_names ?? [];
+    const modeOf = (i: number) => fn.arg_modes?.[i] ?? 'i';
+    const args: string[] = [];
+    const outCols: string[] = [];
+    fn.arg_types.forEach((type, i) => {
+      const name = names[i];
+      if (!name) return;
+      const mode = modeOf(i);
+      if (mode === 'i' || mode === 'b' || mode === 'v') args.push(`${q(name)}: ${tsType(type)}`);
+      if (mode === 'o' || mode === 'b' || mode === 't') outCols.push(`${q(name)}: ${tsType(type)}`);
+    });
+    const base = outCols.length ? `{ ${outCols.join('; ')} }` : tsType(fn.return_type);
     push(`      ${q(fn.name)}: {`);
     push(`        Args: ${args.length ? `{ ${args.join('; ')} }` : 'never'}`);
-    push(`        Returns: ${tsType(fn.return_type)}`);
+    push(`        Returns: ${fn.returns_set ? `${base}[]` : base}`);
     push('      }');
   }
   push('    }');
