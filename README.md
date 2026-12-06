@@ -1,34 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Al Novelle Academy website
 
-## Getting Started
+The public website and staff admin for Al Novelle Academy (Abu Dhabi): courses, a blog, enquiry forms, SEO and site settings. All content lives in Supabase and is edited at `/admin`.
 
-First, run the development server:
+- **Stack:** Next.js 16 (App Router, TypeScript strict), React 19, Supabase (Postgres with row-level security, Auth, Storage), Resend for email, Vercel hosting.
+- **Contract:** [`docs/SOW_SPEC.md`](docs/SOW_SPEC.md). Status per requirement: [`docs/SOW_COMPLIANCE.md`](docs/SOW_COMPLIANCE.md).
+- **Handover:** [`docs/HANDOVER.md`](docs/HANDOVER.md) (architecture, environments, support). Owner setup steps: [`docs/FINAL_RUNBOOK.md`](docs/FINAL_RUNBOOK.md). Staff guide: [`docs/ADMIN_GUIDE.md`](docs/ADMIN_GUIDE.md).
+
+## Requirements
+
+- Node.js 22 (developed on 22.22.2) and npm.
+- A Supabase project (URL, anon key, service-role key). For database tests, nothing else: they run against an embedded Postgres.
+- Optional: a Resend API key (without it the enquiry forms show an error with WhatsApp and phone fallbacks, never a false success).
+
+## Setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm ci
+cp .env.example .env.local   # then fill in the values; every variable is explained in the file
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`npm ci` also copies the self-hosted TinyMCE editor into `public/tinymce/` (ignored by git).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Database schema lives in `supabase/migrations/` and is the source of truth. To seed content: `npm run db:seed`. To create a staff account: `npm run admin:create -- --email person@example.com --name "Full Name" --role admin` (or `content_editor`).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Scripts
 
-## Learn More
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build and server |
+| `npm run lint` / `npm run typecheck` | ESLint and `tsc --noEmit` |
+| `npm test` | Unit tests (Vitest) |
+| `npm run test:db` | Database tests: migrations, RLS policies and functions on an embedded Postgres |
+| `npm run test:e2e` | End-to-end tests (Playwright) on a production build, including the visual baseline |
+| `npm run test:visual` | Visual baseline only (36 snapshots: 12 pages at 375, 768 and 1440 px; captured on macOS) |
+| `npm run verify` | The quality gate: build, lint, typecheck, unit and e2e, stopping at the first failure |
+| `npm run db:types` | Regenerate `src/types/database.ts` from a local Supabase |
+| `node scripts/lighthouse.mjs <base> <course> <post>` | Lighthouse mobile reports into `docs/lighthouse/` |
 
-To learn more about Next.js, take a look at the following resources:
+E2E tests need `.env.local` with Supabase keys; they create throwaway staff accounts and remove them afterwards. Set `TEST_PORT` to run on a port other than 3000 (the suite also uses the next two ports).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project layout
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+src/app/            routes: public pages, /admin, /api (admin APIs, enquiries, cron)
+src/components/     public site components; admin/ holds the admin UI kit and editors
+src/lib/            data access, auth and roles, validation (zod), SEO, enquiry email, settings
+src/proxy.ts        session refresh, admin redirects, noindex outside production
+supabase/           migrations, auth email templates, local config
+scripts/            seeding, admin account creation, type generation, Lighthouse, OG image
+tests/              unit/, db/, e2e/, visual/ (baseline snapshots), support/
+docs/               spec, plan, decisions, progress, runbook, handover, admin guide
+```
 
-## Deploy on Vercel
+## Rules for changes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+See [`CLAUDE.md`](CLAUDE.md): the design must stay pixel-identical to the visual baseline, secrets come only from environment variables, every admin API checks the user's role first, and `npm run verify` must pass before a commit. Decisions are logged in [`docs/DECISIONS.md`](docs/DECISIONS.md).

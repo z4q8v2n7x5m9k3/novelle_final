@@ -417,7 +417,7 @@ export default function AboutPage() {
                   boxShadow: '0 6px 18px rgba(99, 59, 44, 0.08)'
                 }}>
                   <img 
-                    src="/founders/dr-seeta-yadav.jpeg" 
+                    src="/founders/dr-seeta-yadav.jpg" 
                     alt="Dr. Seeta Yadav" 
                     style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top' }} 
                   />

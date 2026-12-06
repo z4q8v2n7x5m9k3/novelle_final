@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
-import SafeImage from '@/components/SafeImage';
+import { render, screen } from '@testing-library/react';
+import { FieldError } from '@/components/enquiry/EnquiryParts';
 
 describe('harness smoke test', () => {
   it('renders a component through the @/ alias', () => {
-    render(<SafeImage src="/logos/gold-logomark.png" alt="Al Novelle logomark" />);
-    expect(screen.getByAltText('Al Novelle logomark')).toHaveAttribute('src', '/logos/gold-logomark.png');
+    render(<FieldError formId="f" name="email" errors={{ email: 'Please enter a valid email address.' }} />);
+    const el = screen.getByTestId('field-error-email');
+    expect(el).toHaveTextContent('Please enter a valid email address.');
+    expect(el).toHaveAttribute('id', 'f-email-error');
   });
 
-  it('falls back to the placeholder when the image fails to load', () => {
-    render(<SafeImage src="/missing.png" alt="broken" />);
-    const img = screen.getByAltText('broken');
-    fireEvent.error(img);
-    expect(img).toHaveAttribute('src', '/uploads/blog-placeholder.svg');
+  it('renders nothing when the field has no error', () => {
+    const { container } = render(<FieldError formId="f" name="email" errors={{}} />);
+    expect(container).toBeEmptyDOMElement();
   });
 });

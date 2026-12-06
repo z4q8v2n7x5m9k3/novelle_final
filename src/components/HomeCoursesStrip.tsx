@@ -113,7 +113,7 @@ export default function HomeCoursesStrip({ tracks = [] }: { tracks?: CourseTrack
               <div style={{ display: 'flex', position: 'relative' }}>
                 {[
                   '/about/professional-learning-session.jpeg',
-                  '/founders/dr-seeta-yadav.jpeg',
+                  '/founders/dr-seeta-yadav.jpg',
                   '/academy-images/training-consultation.png'
                 ].map((img, i) => (
                   <div key={i} style={{

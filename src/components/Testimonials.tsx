@@ -25,7 +25,7 @@ const reviews: Review[] = [
     quote: "Al Novelle gave me clinical structure, manual confidence, and authentic practical exposure. Training in an equipped clinic environment with live demonstration models completely changes how prepared you feel for UAE clinic accreditation.",
     author: "Aisha Al Mansoori",
     role: "Advanced Beauty Therapy Graduate · 2025",
-    avatar: "/founders/dr-seeta-yadav.jpeg"
+    avatar: "/founders/dr-seeta-yadav.jpg"
   },
   {
     id: '3',
