@@ -2,7 +2,7 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database, Tables } from '@/types/database';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
-import { countImagesWithoutAlt, htmlToText, listImages, sanitizeHtml } from '@/lib/sanitize';
+import { checkRichHtml } from './rich-html';
 import { fieldErrorsFrom } from '@/lib/api/json';
 import { postInputSchema, type PostInput } from '@/lib/validation/post';
 import { SLUG_MAX, slugify } from '@/lib/validation/common';
@@ -157,11 +157,6 @@ export function estimateReadTime(text: string): string {
   return `${Math.max(1, Math.round(words / 200))} min read`;
 }
 
-function mediaBase(): string | null {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  return url ? `${url.replace(/\/+$/, '')}/storage/v1/object/public/media/` : null;
-}
-
 /**
  * Validate + sanitise an editor payload (B-01, B-10, B-15). Returns field errors keyed like the
  * form. Images must come from the media library (or the site's own /public assets) and have alt.
@@ -172,19 +167,10 @@ export function preparePost(raw: unknown): { ok: true; data: PostInput } | { ok:
   const input = parsed.data;
   const fieldErrors: Record<string, string> = {};
 
-  const content = sanitizeHtml(input.content_html);
-  const text = htmlToText(content);
-  if (!text && !/<(img|iframe)\b/.test(content)) fieldErrors.content_html = 'Body is required';
-
-  const missingAlt = countImagesWithoutAlt(content);
-  if (missingAlt > 0) {
-    fieldErrors.content_html = `Every image needs alt text: ${missingAlt} ${missingAlt === 1 ? 'image is' : 'images are'} missing it. Click the image, then the image button, and fill in "Alternative description".`;
-  }
-  const base = mediaBase();
-  const foreign = listImages(content).filter((img) => !img.src.startsWith('/') && !(base && img.src.startsWith(base)));
-  if (foreign.length > 0 && !fieldErrors.content_html) {
-    fieldErrors.content_html = 'Images must be uploaded through the media library. Remove pasted or external images and insert them again.';
-  }
+  const checked = checkRichHtml(input.content_html, { required: true, label: 'Body' });
+  const content = checked.html;
+  const text = checked.text;
+  if (checked.error) fieldErrors.content_html = checked.error;
   if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors };
 
   return {

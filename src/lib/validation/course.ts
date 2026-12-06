@@ -28,15 +28,16 @@ export const courseFaqSchema = z.object({
   answer_html: z.string().trim().min(1, 'Answer is required').max(20_000),
 });
 
-const isoDate = z.iso.date();
+const isoDate = (label: string) => z.iso.date({ error: `${label} must be a valid date` });
+const blankToNull = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? null : v);
 
-/** Batch schedule (C-04). */
+/** Batch schedule (C-04). Dates are calendar days in Abu Dhabi ("YYYY-MM-DD"). */
 export const courseBatchSchema = z
   .object({
     id: uuidSchema.optional(),
     label: requiredText('Batch label', 120),
-    start_date: isoDate,
-    end_date: isoDate.nullish().transform((v) => v ?? null),
+    start_date: z.preprocess((v) => (v === '' ? undefined : v), isoDate('Start date').optional()).refine((v) => Boolean(v), 'Start date is required').transform((v) => v as string),
+    end_date: z.preprocess(blankToNull, isoDate('End date').nullish()).transform((v) => v ?? null),
     schedule_note: optionalText(500),
   })
   .refine((b) => !b.end_date || b.end_date >= b.start_date, {

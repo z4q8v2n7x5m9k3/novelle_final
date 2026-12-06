@@ -11,6 +11,7 @@ import { slugify } from '@/lib/validation/common';
 import { RichTextEditor } from './RichTextEditor';
 import { SeoPanel } from './SeoPanel';
 import { TermPicker, type Term } from './TermPicker';
+import { ConflictDialog } from '@/components/admin/ConflictDialog';
 
 /**
  * Post editor (B-01..B-12, S-01, S-02). State lives here; every save goes to /api/admin/posts,
@@ -627,50 +628,7 @@ export function PostEditor({
         </aside>
       </div>
 
-      <ConflictDialog open={conflict !== null} onChoose={(c) => void resolveConflict(c)} />
+      <ConflictDialog open={conflict !== null} subject="post" onChoose={(c) => void resolveConflict(c)} />
     </div>
-  );
-}
-
-function ConflictDialog({ open, onChoose }: { open: boolean; onChoose: (choice: 'reload' | 'overwrite' | 'keep') => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
-  }, [open]);
-  return (
-    <dialog
-      ref={ref}
-      className="adm-dialog"
-      aria-labelledby={titleId}
-      onCancel={(e) => {
-        e.preventDefault();
-        onChoose('keep');
-      }}
-      data-testid="conflict-dialog"
-    >
-      <div className="adm-dialog-inner">
-        <h2 id={titleId} style={{ fontSize: 22 }}>
-          This post was updated by someone else — reload or overwrite
-        </h2>
-        <p className="adm-muted">
-          Reload shows their version and discards your unsaved changes. Overwrite replaces their changes with yours.
-        </p>
-        <div className="adm-dialog-actions">
-          <Button variant="ghost" onClick={() => onChoose('keep')}>
-            Keep editing
-          </Button>
-          <Button variant="secondary" onClick={() => onChoose('reload')}>
-            Reload
-          </Button>
-          <Button variant="danger" onClick={() => onChoose('overwrite')}>
-            Overwrite
-          </Button>
-        </div>
-      </div>
-    </dialog>
   );
 }

@@ -22,3 +22,24 @@ export function revalidateBlog(slugs: (string | null | undefined)[] = []) {
   revalidatePath('/');
   revalidatePath('/sitemap.xml');
 }
+
+/**
+ * Called after every course or trainer write (C-09, C-10, C-12). Course pages, the listing, the
+ * homepage strip and hero, the enquiry forms' course list and the sitemap all read published
+ * courses directly in ISR pages (single cache layer, as for the blog), so revalidating the paths
+ * makes changes show on the next request. `slugs` are the touched course slugs, old and new.
+ */
+export function revalidateCourses(slugs: (string | null | undefined)[] = []) {
+  const now = { expire: 0 };
+  revalidateTag(CACHE_TAGS.courses, now);
+  revalidateTag(CACHE_TAGS.redirects, now);
+  for (const slug of new Set(slugs.filter((s): s is string => Boolean(s)))) {
+    revalidateTag(CACHE_TAGS.course(slug), now);
+    revalidatePath(`/courses/${slug}`);
+  }
+  revalidatePath('/courses/[slug]', 'page'); // related courses and trainer details on every page
+  revalidatePath('/courses');
+  revalidatePath('/');
+  revalidatePath('/api/courses');
+  revalidatePath('/sitemap.xml');
+}

@@ -16,6 +16,8 @@ import { EMBED_REJECTED_MESSAGE, parseVideoUrl, videoEmbedHtml } from '@/lib/blo
 const TOOLBAR =
   'undo redo | blocks | bold italic underline | bullist numlist | blockquote | link | image media | alignleft aligncenter alignright | removeformat | code fullscreen';
 
+const LIGHT_TOOLBAR = 'bold italic underline | bullist numlist | link | removeformat';
+
 const VALID_ELEMENTS = [
   'p',
   'br',
@@ -57,6 +59,8 @@ export function RichTextEditor({
   onSaveShortcut,
   invalid,
   describedBy,
+  variant = 'full',
+  label,
 }: {
   id: string;
   value: string;
@@ -66,7 +70,12 @@ export function RichTextEditor({
   onSaveShortcut?: () => void;
   invalid?: boolean;
   describedBy?: string;
+  /** 'light': short text (curriculum items, FAQ answers): basic formatting and links, no media. */
+  variant?: 'full' | 'light';
+  /** Accessible name for the editing area when there is no visible label tied to it. */
+  label?: string;
 }) {
+  const light = variant === 'light';
   const [pickerOpen, setPickerOpen] = useState(false);
   const pickerCallback = useRef<PickerCallback | null>(null);
   const saveRef = useRef(onSaveShortcut);
@@ -85,23 +94,24 @@ export function RichTextEditor({
         onInit={(_evt, editor) => {
           const area = editor.getContainer().querySelector('iframe');
           if (area && describedBy) area.setAttribute('aria-describedby', describedBy);
+          if (area && label) area.setAttribute('title', label);
           onReady?.(editor.getContent());
         }}
         init={{
           promotion: false,
           branding: false,
           menubar: false,
-          plugins: 'lists link autolink image media code wordcount autoresize searchreplace fullscreen',
-          toolbar: TOOLBAR,
+          plugins: light ? 'lists link autolink autoresize' : 'lists link autolink image media code wordcount autoresize searchreplace fullscreen',
+          toolbar: light ? LIGHT_TOOLBAR : TOOLBAR,
           toolbar_mode: 'wrap',
           block_formats: 'Paragraph=p; Heading 1=h1; Heading 2=h2; Heading 3=h3; Heading 4=h4',
           skin_url: '/tinymce/skins/ui/oxide',
           content_css: '/tinymce/article-content.css',
           content_style: CONTENT_STYLE,
           body_class: 'article-body',
-          min_height: 520,
+          min_height: light ? 140 : 520,
           autoresize_bottom_margin: 40,
-          statusbar: true,
+          statusbar: !light,
           elementpath: false,
           convert_urls: false,
           relative_urls: false,

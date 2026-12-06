@@ -17,7 +17,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
       { href: '/admin/blog', label: 'Blog', icon: 'blog' },
       { href: '/admin/courses', label: 'Courses', icon: 'courses' },
       { href: '/admin/media', label: 'Media', icon: 'media' },
-      { href: '/admin/authors', label: 'Authors', icon: 'authors' },
+      { href: '/admin/authors', label: 'Authors & Trainers', icon: 'authors', also: ['/admin/trainers'] },
       { href: '/admin/categories', label: 'Categories & Tags', icon: 'tags', also: ['/admin/tags'] },
     ],
   },
