@@ -66,4 +66,19 @@ describeDb('rate limiter (A-06)', () => {
       expect((await tryAs(actor, 'select * from private.rate_limits')).ok).toBe(false);
     }
   });
+
+  it('daily maintenance deletes windows older than 7 days, and only the service role can run it', async () => {
+    const old = uniq('rl-old');
+    const recent = uniq('rl-recent');
+    await sql(
+      `insert into private.rate_limits (key, window_start, hits) values ($1, now() - interval '8 days', 1), ($2, now() - interval '6 days', 1)`,
+      [old, recent],
+    );
+    expect((await tryAs(ANON, 'select public.daily_maintenance()')).ok).toBe(false);
+    const editorId = await createAuthUser({ email: `${uniq('rl-cron')}@test.local`, appMeta: { role: 'content_editor' } });
+    expect((await tryAs(user(editorId), 'select public.daily_maintenance()')).ok).toBe(false);
+    await runAs(SERVICE, 'select public.daily_maintenance()');
+    const left = await sql('select key from private.rate_limits where key in ($1, $2)', [old, recent]);
+    expect(left.rows).toEqual([{ key: recent }]);
+  });
 });

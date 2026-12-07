@@ -700,6 +700,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      daily_maintenance: { Args: never; Returns: number }
       hit_rate_limit: {
         Args: { key: string; window_seconds: number; max_hits: number }
         Returns: boolean

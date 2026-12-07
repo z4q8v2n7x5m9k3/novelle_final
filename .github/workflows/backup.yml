@@ -1,0 +1,50 @@
+# Weekly database backup. Setup and restore steps: docs/BACKUP_RESTORE.md.
+# The repository may be public, and anyone signed in to GitHub can download a public repository's
+# artifacts, so the backup is always encrypted: without BACKUP_PASSPHRASE the job stops.
+name: Weekly backup
+
+on:
+  schedule:
+    - cron: '30 2 * * 0' # Sundays 02:30 UTC (06:30 in Dubai)
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: backup
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check the secrets are set
+        run: |
+          [ -n "$SUPABASE_DB_URL" ] || { echo "::error::Add the SUPABASE_DB_URL secret"; exit 1; }
+          [ -n "$BACKUP_PASSPHRASE" ] || { echo "::error::Add the BACKUP_PASSPHRASE secret"; exit 1; }
+
+      - name: Dump the database
+        run: |
+          set -euo pipefail
+          mkdir backup
+          pg() { docker run --rm -e SUPABASE_DB_URL postgres:17 sh -c "$1"; }
+          pg 'pg_dump "$SUPABASE_DB_URL" --schema-only --no-owner --schema=public --schema=private' > backup/schema.sql
+          pg 'pg_dump "$SUPABASE_DB_URL" --data-only --no-owner --table=auth.users --table=auth.identities' > backup/auth-data.sql
+          pg 'pg_dump "$SUPABASE_DB_URL" --data-only --no-owner --schema=public' > backup/public-data.sql
+          pg 'psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -qc "copy (select name, created_at, metadata->>'"'size'"' as bytes from storage.objects where bucket_id = '"'media'"' order by name) to stdout with csv header"' > backup/media-files.csv
+          grep -q 'COPY public.posts' backup/public-data.sql || { echo "::error::The dump has no posts table"; exit 1; }
+
+      - name: Compress and encrypt
+        run: |
+          set -euo pipefail
+          tar -czf backup.tar.gz -C backup .
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in backup.tar.gz -out "al-novelle-$(date -u +%F).tar.gz.enc" -pass env:BACKUP_PASSPHRASE
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: database-backup
+          path: al-novelle-*.tar.gz.enc
+          retention-days: 90
+          if-no-files-found: error
