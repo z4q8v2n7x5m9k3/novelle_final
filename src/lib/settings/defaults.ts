@@ -15,6 +15,8 @@ export const DEFAULT_SETTINGS: SettingsValues = {
   'contact.email': 'hello@novelle.ae',
   'contact.address': 'Unit 1001, LAVG Building, Al Zahiyah (16), Abu Dhabi, UAE',
   'contact.map_url': 'https://maps.google.com/?q=LAVG+Building,Al+Zahiyah,Abu+Dhabi,UAE',
+  'contact.map_embed_url':
+    'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3630.732958742871!2d54.3725!3d24.4935!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3e5e6659c25f4b0f%3A0x6b1cfb1c1e0e5a9!2sAl%20Zahiyah%20-%20Abu%20Dhabi!5e0!3m2!1sen!2sae!4v1700000000000!5m2!1sen!2sae',
   'contact.hours': [
     { day: 'monday', ...STANDARD_DAY },
     { day: 'tuesday', ...STANDARD_DAY },
@@ -75,7 +77,7 @@ export const PAGE_SEO_DEFAULTS: Record<SeoPageKey, { title: string; description:
   about: {
     title: 'About Al Novelle | Advanced Aesthetic Training in Abu Dhabi',
     description:
-      'Learn about Al Novelle’s vision, mission, founders and commitment to professional aesthetic education in Abu Dhabi.',
+      'Learn about Al Novelle’s vision, mission and founders, and our commitment to professional, practical aesthetic education in Abu Dhabi.',
   },
   courses: {
     title: 'Aesthetic Training Courses in Abu Dhabi | Al Novelle',

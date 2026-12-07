@@ -11,7 +11,7 @@ import { expectNoCspViolations } from './support/csp';
 test.describe.configure({ mode: 'serial' });
 
 type Entry = { key: string; value: unknown; updatedAt: string };
-const RESTORE_KEYS = { settings: ['contact.phone', 'contact.hours', 'business.info'], seo: ['seo.page.about'] } as const;
+const RESTORE_KEYS = { settings: ['contact.phone', 'contact.hours', 'contact.map_embed_url', 'business.info'], seo: ['seo.page.about'] } as const;
 
 let admin: BrowserContext;
 let editor: BrowserContext;
@@ -74,6 +74,9 @@ test.describe('settings API', () => {
     const bad = await api.patch('/api/admin/settings', { data: { items: [{ key: 'contact.email', value: 'not-an-email', expectedUpdatedAt: original['contact.phone'].updatedAt }] } });
     expect(bad.status()).toBe(400);
     expect((await bad.json()).fieldErrors).toHaveProperty(['contact.email']);
+    const badMap = await api.patch('/api/admin/settings', { data: { items: [{ key: 'contact.map_embed_url', value: 'https://evil.example/maps/embed?pb=1', expectedUpdatedAt: original['contact.map_embed_url'].updatedAt }] } });
+    expect(badMap.status()).toBe(400);
+    expect((await badMap.json()).fieldErrors).toHaveProperty(['contact.map_embed_url']);
     expect((await api.patch('/api/admin/settings', { data: { nope: true } })).status()).toBe(400);
 
     // Editor saves page SEO (allowed), then a save based on the old stamp is stale.
@@ -126,55 +129,62 @@ test.describe('admin edits show on the site', () => {
     const run = runId();
     const phone = `+971 50 ${run.slice(0, 3).replace(/\D/g, '1').padEnd(3, '1')} ${run.slice(3).replace(/\D/g, '2').padEnd(4, '2')}`;
     const aboutTitle = `E2E About ${run}`;
-    const page = await admin.newPage();
+    const aboutDescription = `E2E description ${run} of the About page, edited in SEO settings and expected in the page head, in full, exactly as typed here.`;
+    const mapUrl = `https://www.google.com/maps/embed?pb=e2e-${run}`;
+    try {
+      const page = await admin.newPage();
 
-    await page.goto('/admin/settings');
-    await page.getByTestId('settings-phone').fill(phone);
-    await page.getByLabel('Saturday opens').fill('10:00');
-    await page.getByRole('switch', { name: /Address, opening hours and map position are confirmed/ }).click();
-    await page.getByTestId('settings-save').click();
-    await expect(page.getByText('All changes saved')).toBeVisible({ timeout: 25_000 }); // the save's own deadline is 20 s
+      await page.goto('/admin/settings');
+      await page.getByTestId('settings-phone').fill(phone);
+      await page.getByLabel('Saturday opens').fill('10:00');
+      await page.getByLabel('Contact page map').fill(mapUrl);
+      await page.getByRole('switch', { name: /Address, opening hours and map position are confirmed/ }).click();
+      await page.getByTestId('settings-save').click();
+      await expect(page.getByText('All changes saved')).toBeVisible({ timeout: 25_000 }); // the save's own deadline is 20 s
 
-    await page.goto('/admin/seo');
-    await page.getByTestId('seo-page-about').getByLabel('SEO title').fill(aboutTitle);
-    await expect(page.getByTestId('seo-page-about').getByTestId('seo-snippet')).toContainText(`${aboutTitle} | Al Novelle`);
-    await page.getByTestId('settings-save').click();
-    await expect(page.getByText('All changes saved')).toBeVisible({ timeout: 25_000 }); // the save's own deadline is 20 s
+      await page.goto('/admin/seo');
+      await page.getByTestId('seo-page-about').getByLabel('SEO title').fill(aboutTitle);
+      await page.getByTestId('seo-page-about').getByLabel('Meta description').fill(aboutDescription);
+      await expect(page.getByTestId('seo-page-about').getByTestId('seo-snippet')).toContainText(`${aboutTitle} | Al Novelle`);
+      await page.getByTestId('settings-save').click();
+      await expect(page.getByText('All changes saved')).toBeVisible({ timeout: 25_000 }); // the save's own deadline is 20 s
 
-    // Public site: footer and contact page.
-    const site = await admin.newPage();
-    await expect(async () => {
-      await site.goto('/');
-      await expect(site.locator('footer')).toContainText(phone, { timeout: 2_000 });
-    }).toPass({ timeout: 30_000 });
-    await expect(site.locator('footer')).toContainText('Saturday');
-    await expect(site.locator('footer')).toContainText('10:00 AM – 6:00 PM');
+      // Public site: footer and contact page.
+      const site = await admin.newPage();
+      await expect(async () => {
+        await site.goto('/');
+        await expect(site.locator('footer')).toContainText(phone, { timeout: 2_000 });
+      }).toPass({ timeout: 30_000 });
+      await expect(site.locator('footer')).toContainText('Saturday');
+      await expect(site.locator('footer')).toContainText('10:00 AM – 6:00 PM');
 
-    // JSON-LD: telephone, LocalBusiness, address and the new Saturday hours.
-    const graph = JSON.parse((await site.getByTestId('site-jsonld').textContent()) || '{}');
-    const org = graph['@graph'].find((n: { '@id': string }) => n['@id'].endsWith('/#organization'));
-    expect(org.telephone).toBe(phone);
-    expect(org['@type']).toEqual(['EducationalOrganization', 'LocalBusiness']);
-    expect(org.address.streetAddress).toBeTruthy();
-    expect(org.openingHoursSpecification).toEqual(
-      expect.arrayContaining([expect.objectContaining({ dayOfWeek: ['Saturday'], opens: '10:00', closes: '18:00' })]),
-    );
+      // JSON-LD: telephone, LocalBusiness, address and the new Saturday hours.
+      const graph = JSON.parse((await site.getByTestId('site-jsonld').textContent()) || '{}');
+      const org = graph['@graph'].find((n: { '@id': string }) => n['@id'].endsWith('/#organization'));
+      expect(org.telephone).toBe(phone);
+      expect(org['@type']).toEqual(['EducationalOrganization', 'LocalBusiness']);
+      expect(org.address.streetAddress).toBeTruthy();
+      expect(org.openingHoursSpecification).toEqual(
+        expect.arrayContaining([expect.objectContaining({ dayOfWeek: ['Saturday'], opens: '10:00', closes: '18:00' })]),
+      );
 
-    await site.goto('/contact');
-    await expect(site.getByText(phone).first()).toBeVisible();
-    await expect(site.locator(`a[href="tel:${phone.replace(/\s/g, '')}"]`).first()).toBeAttached();
+      await site.goto('/contact');
+      await expect(site.locator('iframe[title="Al Novelle Academy Location"]')).toHaveAttribute('src', mapUrl);
+      await expect(site.getByText(phone).first()).toBeVisible();
+      await expect(site.locator(`a[href="tel:${phone.replace(/\s/g, '')}"]`).first()).toBeAttached();
 
-    // Metadata: the About page title.
-    await expect(async () => {
-      await site.goto('/about');
-      expect(await site.title()).toBe(`${aboutTitle} | Al Novelle`);
-    }).toPass({ timeout: 30_000 });
-    await expect(site.locator('meta[property="og:title"]')).toHaveAttribute('content', `${aboutTitle} | Al Novelle`);
-    await site.close();
-    await page.close();
-
-    // Restore now (afterAll restores again if anything failed before this point).
-    await restore(admin.request);
+      // Metadata: the About page title.
+      await expect(async () => {
+        await site.goto('/about');
+        expect(await site.title()).toBe(`${aboutTitle} | Al Novelle`);
+      }).toPass({ timeout: 30_000 });
+      await expect(site.locator('meta[name="description"]')).toHaveAttribute('content', aboutDescription);
+      await expect(site.locator('meta[property="og:title"]')).toHaveAttribute('content', `${aboutTitle} | Al Novelle`);
+      await site.close();
+      await page.close();
+    } finally {
+      await restore(admin.request); // again in afterAll, then exactly (stamps included) in global teardown
+    }
     const check = await admin.newPage();
     await expect(async () => {
       await check.goto('/');

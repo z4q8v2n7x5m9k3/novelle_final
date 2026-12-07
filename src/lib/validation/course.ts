@@ -75,7 +75,8 @@ export const courseInputSchema = z
     batches: z.array(courseBatchSchema).max(50).default([]),
   })
   .extend(seoFieldsSchema.shape)
-  .superRefine(requireAltWhenImage('hero_image_url', 'hero_image_alt'));
+  .superRefine(requireAltWhenImage('hero_image_url', 'hero_image_alt'))
+  .superRefine(requireAltWhenImage('og_image_url', 'og_image_alt'));
 
 /** Listing reorder (C-10): ids in the desired order. */
 export const courseOrderSchema = z.array(uuidSchema).min(1).max(200);

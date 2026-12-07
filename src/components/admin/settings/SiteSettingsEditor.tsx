@@ -15,6 +15,7 @@ type SiteKey =
   | 'contact.email'
   | 'contact.address'
   | 'contact.map_url'
+  | 'contact.map_embed_url'
   | 'contact.hours'
   | 'social.links'
   | 'business.info'
@@ -73,6 +74,14 @@ export function SiteSettingsEditor({ initial }: { initial: Snapshot<SiteKey> }) 
             error={errorFor('contact.map_url')}
             hint="Google Maps link for “Open in Google Maps”. Leave empty to search for the address."
             onChange={(e) => set('contact.map_url', e.target.value || null)}
+          />
+          <Input
+            label="Contact page map"
+            type="url"
+            value={values['contact.map_embed_url'] ?? ''}
+            error={errorFor('contact.map_embed_url')}
+            hint="In Google Maps choose Share → Embed a map and paste the address inside src=“…”. Leave empty to use the confirmed map position below, or no map."
+            onChange={(e) => set('contact.map_embed_url', e.target.value || null)}
           />
         </div>
       </Card>

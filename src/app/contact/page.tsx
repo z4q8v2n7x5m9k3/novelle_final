@@ -498,18 +498,20 @@ export default function ContactPage() {
           <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '16px', color: '#8c776e', lineHeight: 1.6, margin: '0 0 28px 0' }}>
             {settings.address}
           </p>
-          <div style={{ marginBottom: '32px', borderRadius: '24px', overflow: 'hidden', border: '1px solid rgba(197, 160, 89, 0.25)', maxWidth: '900px', margin: '0 auto 32px auto', height: '360px' }}>
-            <iframe
-              title="Al Novelle Academy Location"
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3630.732958742871!2d54.3725!3d24.4935!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3e5e6659c25f4b0f%3A0x6b1cfb1c1e0e5a9!2sAl%20Zahiyah%20-%20Abu%20Dhabi!5e0!3m2!1sen!2sae!4v1700000000000!5m2!1sen!2sae"
-              width="100%"
-              height="100%"
-              style={{ border: 0 }}
-              allowFullScreen={false}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
-          </div>
+          {settings.mapEmbedUrl && (
+            <div style={{ marginBottom: '32px', borderRadius: '24px', overflow: 'hidden', border: '1px solid rgba(197, 160, 89, 0.25)', maxWidth: '900px', margin: '0 auto 32px auto', height: '360px' }}>
+              <iframe
+                title="Al Novelle Academy Location"
+                src={settings.mapEmbedUrl}
+                width="100%"
+                height="100%"
+                style={{ border: 0 }}
+                allowFullScreen={false}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+            </div>
+          )}
           <a 
             href={mapHref(settings)}
             target="_blank"

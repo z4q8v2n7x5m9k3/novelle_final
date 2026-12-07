@@ -8,7 +8,8 @@ interface Review {
   quote: string;
   author: string;
   role: string;
-  avatar: string;
+  /** null: no photo of this person, so their initials are shown. */
+  avatar: string | null;
 }
 
 const reviews: Review[] = [
@@ -26,7 +27,7 @@ const reviews: Review[] = [
     quote: "Al Novelle gave me clinical structure, manual confidence, and authentic practical exposure. Training in an equipped clinic environment with live demonstration models completely changes how prepared you feel for UAE clinic accreditation.",
     author: "Aisha Al Mansoori",
     role: "Advanced Beauty Therapy Graduate · 2025",
-    avatar: "/founders/dr-seeta-yadav.jpg"
+    avatar: null
   },
   {
     id: '3',
@@ -167,7 +168,13 @@ export default function Testimonials() {
                 border: '1px solid rgba(197, 160, 89, 0.3)',
                 flexShrink: 0
               }}>
-                <img loading="lazy" {...optimizedImg(current.avatar, '96px')} alt={current.author} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 20%' }} />
+                {current.avatar ? (
+                  <img loading="lazy" {...optimizedImg(current.avatar, '96px')} alt={current.author} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 20%' }} />
+                ) : (
+                  <span aria-hidden="true" data-testid="testimonial-initials" style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F5EFE6', color: '#633b2c', fontFamily: '"General Sans", sans-serif', fontSize: '15px', fontWeight: 600 }}>
+                    {current.author.split(' ').map((w) => w[0]).filter((_, i, all) => i === 0 || i === all.length - 1).join('')}
+                  </span>
+                )}
               </div>
               <div>
                 <strong style={{

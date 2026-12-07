@@ -1,13 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Alert, Badge, Button, Card, Input, Textarea, useToast } from '@/components/admin/ui';
+import { showCreatedAddress } from '@/components/admin/EditorTitle';
 import { saveErrorMessage, saveRequest } from '@/components/admin/saveRequest';
 import { ImageField, type ImageValue } from '@/components/admin/media';
 import { ConflictDialog } from '@/components/admin/ConflictDialog';
-import { RichTextEditor } from '@/components/admin/blog/RichTextEditor';
+import { H1_HINT, RichTextEditor } from '@/components/admin/blog/RichTextEditor';
 import { SeoPanel } from '@/components/admin/blog/SeoPanel';
 import type { TrainerItem } from '@/components/admin/trainers/TrainerForm';
 import { formatDateTime } from '@/lib/admin/format';
@@ -46,6 +46,8 @@ export type EditorCourse = {
   seo_title: string | null;
   seo_description: string | null;
   canonical_url: string | null;
+  og_image_url: string | null;
+  og_image_alt: string | null;
   robots_index: boolean;
   robots_follow: boolean;
   modules: { title: string; description_html: string }[];
@@ -79,6 +81,7 @@ type Form = {
   seo_title: string;
   seo_description: string;
   canonical_url: string;
+  social: ImageValue;
   robots_index: boolean;
   robots_follow: boolean;
 };
@@ -97,7 +100,7 @@ const SECTIONS = [
   { id: 'batches', label: 'Batches', fields: ['batches'] },
   { id: 'trainers', label: 'Trainers', fields: ['trainer_ids'] },
   { id: 'faqs', label: 'FAQs', fields: ['faqs'] },
-  { id: 'seo', label: 'SEO', fields: ['seo_title', 'seo_description', 'canonical_url', 'og_image_url'] },
+  { id: 'seo', label: 'SEO', fields: ['seo_title', 'seo_description', 'canonical_url', 'og_image_url', 'og_image_alt'] },
 ] as const;
 
 let seq = 0;
@@ -127,6 +130,7 @@ function formFrom(c: EditorCourse | null): Form {
     seo_title: c?.seo_title ?? '',
     seo_description: c?.seo_description ?? '',
     canonical_url: c?.canonical_url ?? '',
+    social: c?.og_image_url ? { url: c.og_image_url, alt: c.og_image_alt ?? '' } : null,
     robots_index: c?.robots_index ?? true,
     robots_follow: c?.robots_follow ?? true,
   };
@@ -158,16 +162,13 @@ export function CourseEditor({
   categories: initialCategories,
   siteUrl,
   limitMessage,
-  justCreated = false,
 }: {
   course: EditorCourse | null;
   trainers: TrainerItem[];
   categories: string[];
   siteUrl: string;
   limitMessage: string;
-  justCreated?: boolean;
 }) {
-  const router = useRouter();
   const toast = useToast();
   const idBase = useId();
   const overviewErrorId = useId();
@@ -199,13 +200,10 @@ export function CourseEditor({
     return [...all].sort((a, b) => a.localeCompare(b));
   }, [initialCategories, course?.category]);
 
-  const createdShown = useRef(false);
+  // Going Back to a page whose first save happened here restores "new" under the saved address: load that record.
   useEffect(() => {
-    if (!justCreated || createdShown.current) return;
-    createdShown.current = true;
-    toast.show('Course created as a draft.');
-    router.replace(`/admin/courses/${course?.id}`, { scroll: false });
-  }, [justCreated, course?.id, router, toast]);
+    if (!course && !window.location.pathname.endsWith('/new')) window.location.reload();
+  }, [course]);
 
   const set = useCallback(<K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => ({ ...f, [key]: value })), []);
 
@@ -363,6 +361,8 @@ export function CourseEditor({
       seo_title: form.seo_title,
       seo_description: form.seo_description,
       canonical_url: form.canonical_url,
+      og_image_url: form.social?.url ?? null,
+      og_image_alt: form.social?.alt ?? null,
       robots_index: form.robots_index,
       robots_follow: form.robots_follow,
     };
@@ -407,14 +407,15 @@ export function CourseEditor({
         return;
       }
       const next = data.course as Saved;
-      const nextForm: Form = { ...submitted, slug: next.slug };
-      setForm((current) => (current === submitted ? nextForm : current));
+      const nextForm: Form = { ...submitted, slug: next.slug, slugTouched: true };
+      // Anything edited while the save was running is newer than what was saved: keep it, as unsaved.
+      setForm((current) => ({ ...current, slugTouched: true, slug: current.slug === submitted.slug ? nextForm.slug : current.slug }));
       setBaseline(nextForm);
       setSaved(next);
       clearBackup(next.id);
       if (!saved) {
-        router.replace(`/admin/courses/${next.id}?created=1`);
-        return;
+        // Only the address changes: navigating would remount the editor and drop text typed meanwhile.
+        showCreatedAddress(`/admin/courses/${next.id}`);
       }
       const messages: Record<Action, string> = {
         draft: 'Draft saved.',
@@ -422,7 +423,7 @@ export function CourseEditor({
         update: 'Changes saved. The live page updates within a minute.',
         unpublish: 'Unpublished. The course is no longer on the website.',
       };
-      toast.show(messages[action]);
+      toast.show(saved || action !== 'draft' ? messages[action] : 'Course created as a draft.');
     } catch (err) {
       setFormError(saveErrorMessage(err));
       setRetryAction(action);
@@ -594,7 +595,7 @@ export function CourseEditor({
               {slugChangedOnLive && (
                 <Alert tone="info">
                   This course is live. Saving the new slug moves it to a new address; the old address <strong>/courses/{saved?.slug}</strong> will redirect
-                  permanently to the new one, so existing links keep working.
+                  to the new one with a permanent (308) redirect, so existing links keep working.
                 </Alert>
               )}
               <div className="adm-form-grid">
@@ -705,6 +706,7 @@ export function CourseEditor({
               <span className="adm-sr-only" id={`${idBase}-overview-label`}>
                 Overview
               </span>
+              <p className="adm-hint">{H1_HINT}</p>
               <RichTextEditor
                 id={`${idBase}-overview-editor`}
                 label="Overview"
@@ -798,6 +800,7 @@ export function CourseEditor({
                 seo_title: form.seo_title,
                 seo_description: form.seo_description,
                 canonical_url: form.canonical_url,
+                social: form.social,
                 robots_index: form.robots_index,
                 robots_follow: form.robots_follow,
               }}

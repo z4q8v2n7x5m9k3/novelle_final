@@ -8,9 +8,10 @@ import ShareButtons from '@/components/blog/ShareButtons';
 import RelatedPosts from '@/components/blog/RelatedPosts';
 import { getPostBySlug, getPostSummaries, getSiteSettings, resolveSlugRedirect, type PublicPost } from '@/lib/data/public';
 import { buildMetadata } from '@/lib/seo/metadata';
+import { isAcademyName } from '@/lib/seo/academy-name';
 import { blogPostingJsonLd, breadcrumbJsonLd, serializeJsonLd } from '@/lib/seo/jsonld';
 import { getPostPreview } from '@/lib/data/preview';
-import { htmlToText, sanitizeHtml } from '@/lib/sanitize';
+import { htmlToText, renderHtml } from '@/lib/sanitize';
 import { canonicalUrl, postPath, robotsOf, seoDescription, seoTitle, siteUrl } from '@/lib/seo/post';
 import { displayDate, orderCategories, primaryCategory } from '@/lib/blog/public-view';
 import { SLUG_PATTERN } from '@/lib/validation/common';
@@ -18,7 +19,7 @@ import '@/styles/article-content.css';
 
 /**
  * Article page (B-04..B-06, B-13, B-14, S-01, S-02, S-06, S-08). Same layout as before; content
- * from Supabase, sanitised again at render (B-15). Unknown slug -> 301 to the current slug when
+ * from Supabase, sanitised again at render (B-15). Unknown slug -> 308 to the current slug when
  * it was renamed, else 404. Drafts and future posts are 404 unless staff preview is on.
  */
 export const revalidate = 60;
@@ -57,7 +58,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: seoDescription(source),
     path: postPath(post.slug),
     canonical: canonicalUrl(source),
-    image: ownImage ? { url: ownImage, alt: post.og_image_url ? title : post.featured_image_alt || title } : null,
+    image: ownImage ? { url: ownImage, alt: post.og_image_url ? post.og_image_alt || title : post.featured_image_alt || title } : null,
     index: preview ? false : robots.index,
     follow: preview ? false : robots.follow,
     type: 'article',
@@ -80,7 +81,7 @@ export default async function BlogPostPage({ params }: Props) {
     notFound();
   }
   const { post, preview } = found;
-  const html = sanitizeHtml(post.content_html);
+  const html = renderHtml(post.content_html);
   const categories = orderCategories(post.categories.map((c) => c.name));
   const authorName = post.author?.name ?? 'Al Novelle';
   const base = siteUrl();
@@ -109,7 +110,7 @@ export default async function BlogPostPage({ params }: Props) {
         image: post.featured_image_url || settings['seo.default_og_image'].url,
         datePublished: post.published_at,
         dateModified: post.updated_at,
-        author: post.author ? { name: authorName } : null,
+        author: post.author && !isAcademyName(authorName, settings) ? { name: authorName } : null,
         categories,
         tags: post.tags.map((t) => t.name),
       },
@@ -145,7 +146,7 @@ export default async function BlogPostPage({ params }: Props) {
             <span>/</span>
             <Link href="/blog" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>Blog</Link>
             <span>/</span>
-            <span style={{ color: 'var(--deep-gold)', fontWeight: 500 }}>{post.title.slice(0, 30)}...</span>
+            <span style={{ color: 'var(--deep-gold)', fontWeight: 500 }}>{post.title.length > 30 ? `${post.title.slice(0, 30)}...` : post.title}</span>
           </div>
 
           {/* Inline badges directly in the container, exactly like the pre-CMS single badge. */}

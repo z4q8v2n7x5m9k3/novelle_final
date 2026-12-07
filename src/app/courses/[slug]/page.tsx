@@ -17,7 +17,7 @@ import {
   type PublicCourseDetail,
 } from "@/lib/data/public";
 import { getCoursePreview } from "@/lib/data/preview";
-import { htmlToText, sanitizeHtml } from "@/lib/sanitize";
+import { htmlToText, renderHtml } from "@/lib/sanitize";
 import {
   courseCanonicalUrl,
   coursePath,
@@ -79,7 +79,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     path: coursePath(course.slug),
     canonical: courseCanonicalUrl(source),
     image: ownImage
-      ? { url: ownImage, alt: course.og_image_url ? title : course.hero_image_alt || title }
+      ? { url: ownImage, alt: course.og_image_url ? course.og_image_alt || title : course.hero_image_alt || title }
       : null,
     index: preview ? false : course.robots_index !== false,
     follow: preview ? false : course.robots_follow !== false,
@@ -129,14 +129,14 @@ export default async function CoursePage({ params }: Props) {
   const { course, preview } = found;
   const settings = await getSiteSettings();
   const today = dubaiToday();
-  const overviewHtml = sanitizeHtml(course.overview_html);
+  const overviewHtml = renderHtml(course.overview_html);
   const modules = course.modules.map((m) => ({
     title: m.title,
-    html: sanitizeHtml(m.description_html),
+    html: renderHtml(m.description_html),
   }));
   const faqs = course.faqs.map((f) => ({
     title: f.question,
-    html: sanitizeHtml(f.answer_html),
+    html: renderHtml(f.answer_html),
   }));
   const batches = course.batches; // upcoming only, earliest first (shapeCourseDetail)
   const next = nextBatch(batches, today);
@@ -172,7 +172,7 @@ export default async function CoursePage({ params }: Props) {
     batches,
     faqs: course.faqs.map((f) => ({
       question: f.question,
-      answer_text: htmlToText(sanitizeHtml(f.answer_html)),
+      answer_text: htmlToText(renderHtml(f.answer_html)),
     })),
   });
 

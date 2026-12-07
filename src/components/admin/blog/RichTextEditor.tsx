@@ -49,6 +49,9 @@ body.article-body { margin: 24px 28px; max-width: 800px; background: #fff; }
 .article-body img[data-mce-selected] { outline: 3px solid #d3a13f; }
 `;
 
+/** Shown with the full editor (B-07, C-02). */
+export const H1_HINT = 'The title is already this page’s Heading 1. A Heading 1 in the text is shown as Heading 2 on the website.';
+
 type PickerCallback = (value: string, meta?: Record<string, string>) => void;
 
 export function RichTextEditor({

@@ -42,6 +42,7 @@ let ctx: BrowserContext;
 let api: APIRequestContext;
 let courseId = '';
 let hero: { id: string; url: string };
+let socialImage: { id: string; url: string };
 
 async function publicStatus(request: APIRequestContext, path: string): Promise<number> {
   return (await request.get(path, { maxRedirects: 0, headers: { 'Cache-Control': 'no-cache' } })).status();
@@ -71,11 +72,15 @@ test.beforeAll(async ({ browser, baseURL }) => {
   await cleanupCourseFixtures(run);
   ctx = await staffContext(browser, users().courseEditor, baseURL);
   api = ctx.request;
-  const res = await api.post('/api/admin/media', {
-    multipart: { file: { name: `${E2E_FILE_PREFIX}-${run}-hero.png`, mimeType: 'image/png', buffer: await samplePng() }, alt: 'E2E course hero' },
-  });
-  expect(res.status()).toBe(201);
-  hero = (await res.json()) as { id: string; url: string };
+  const upload = async (label: string, alt: string) => {
+    const res = await api.post('/api/admin/media', {
+      multipart: { file: { name: `${E2E_FILE_PREFIX}-${run}-${label}.png`, mimeType: 'image/png', buffer: await samplePng(1200, 630) }, alt },
+    });
+    expect(res.status()).toBe(201);
+    return (await res.json()) as { id: string; url: string };
+  };
+  hero = await upload('hero', 'E2E course hero');
+  socialImage = await upload('social', 'E2E course social');
 });
 
 test.afterAll(async () => {
@@ -205,6 +210,65 @@ test('a content editor builds a full course and saves a draft', async () => {
   expect(saved.trainer_ids).toHaveLength(1);
   expect(saved.overview_html).toContain('Overview paragraph');
   expect(saved.seo_title).toBe(`E2E course SEO ${run}`);
+  await page.close();
+});
+
+test('text typed during the first save of a course is kept, and saved by the next save', async () => {
+  test.setTimeout(120_000);
+  const page = await ctx.newPage();
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  let posts = 0;
+  await page.route('**/api/admin/courses', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    posts += 1;
+    await held;
+    await route.continue();
+  });
+  await page.goto('/admin/courses/new');
+  await page.getByLabel('Title', { exact: true }).fill('E2E typed course');
+  await page.getByLabel('Slug', { exact: true }).fill(`e2e-${run}-typed`);
+  const overview = section(page, 'overview').frameLocator('.tox-edit-area iframe').locator('body');
+  await overview.click();
+  await page.keyboard.type('Before the save.');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect.poll(() => posts).toBe(1);
+  await overview.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type(' During the save.');
+  await expect(overview).toContainText('During the save.');
+  await page.getByLabel('Tagline').fill('Tagline typed during the save.');
+  release();
+
+  await page.waitForURL(/\/admin\/courses\/[0-9a-f-]{36}$/);
+  const id = page.url().match(/([0-9a-f-]{36})$/)![1];
+  await expect(page.getByText('Course created as a draft.')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit course' })).toBeVisible();
+  await page.waitForTimeout(2_000); // a late remount would wipe the text here
+  await expect(overview).toContainText('Before the save. During the save.');
+  await expect(page.getByLabel('Tagline')).toHaveValue('Tagline typed during the save.');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByText('Draft saved.')).toBeVisible();
+  await page.reload();
+  await expect(overview).toContainText('Before the save. During the save.');
+  await expect(page.getByLabel('Tagline')).toHaveValue('Tagline typed during the save.');
+  expect((await api.delete(`/api/admin/courses/${id}`)).status()).toBe(204);
+  await page.close();
+});
+
+test('a course with only a title shows no empty sections and never "N/A" (C-03)', async () => {
+  const slug = `e2e-${run}-empty`;
+  const { course } = await (await api.post('/api/admin/courses', { data: { course: coursePayload(slug) } })).json();
+  const page = await ctx.newPage();
+  await page.goto(`/api/admin/preview?type=course&id=${course.id}`);
+  await expect(page.getByTestId('preview-banner')).toBeVisible();
+  for (const id of ['course-details', 'course-curriculum', 'course-faqs']) await expect(page.getByTestId(id), id).toHaveCount(0);
+  await expect(page.getByTestId('course-batches')).toContainText('Contact us for the next intake'); // by design, never blank
+  const main = page.locator('main.course-page');
+  for (const label of ['Duration', 'Eligibility', 'Fees']) await expect(main.getByText(label, { exact: true }), label).toHaveCount(0);
+  expect(await main.innerText()).not.toMatch(/\bN\/A\b|\bnull\b|\bundefined\b|\bTBC\b/i);
+  await page.goto(`/api/admin/preview/exit?type=course&slug=${slug}`);
+  expect((await api.delete(`/api/admin/courses/${course.id}`)).status()).toBe(204);
   await page.close();
 });
 
@@ -488,6 +552,21 @@ test.describe('publish lifecycle (slot swap when the 16-course cap is full)', ()
       const before = real[2].slug;
       const after = real[3].slug;
 
+      // A body Heading 1, a second FAQ and one blank key detail, for the public checks below.
+      const current = (await (await api.get(`/api/admin/courses/${courseId}`)).json()).course;
+      const put = await api.put(`/api/admin/courses/${courseId}`, {
+        data: {
+          course: {
+            ...current,
+            eligibility: '',
+            overview_html: `<h1>Body heading one</h1>${current.overview_html}`,
+            faqs: [...current.faqs, { question: 'Second e2e question?', answer_html: '<p>Second answer.</p>' }],
+          },
+          expected_updated_at: current.updated_at,
+        },
+      });
+      expect(put.status(), await put.text()).toBe(200);
+
       // 2. Publish from the editor.
       await page.goto(`/admin/courses/${courseId}`);
       await page.getByRole('button', { name: 'Publish' }).click();
@@ -508,6 +587,38 @@ test.describe('publish lifecycle (slot swap when the 16-course cap is full)', ()
       expect(await dropdownHas(visitor, TITLE)).toBe(true);
       expect(await (await anon.get('/sitemap.xml')).text()).toContain(`/courses/${SLUG}</loc>`);
 
+      // 2b. One H1; a blank detail is hidden (C-03); hero image shared by default.
+      await visitor.goto(`/courses/${SLUG}`);
+      await expect(visitor.locator('h1')).toHaveText([TITLE]);
+      await expect(visitor.locator('main.course-page h2', { hasText: 'Body heading one' })).toHaveCount(1);
+      await expect(visitor.getByTestId('course-details')).toContainText('Duration');
+      await expect(visitor.getByTestId('course-details')).not.toContainText('Eligibility');
+      await expect(visitor.locator('main.course-page')).not.toContainText('N/A');
+      await expect(visitor.locator('meta[property="og:image"]').first()).toHaveAttribute('content', hero.url);
+
+      // 2c. Reorder modules and FAQs and set a social image; the public page follows (C-06, C-07, C-13).
+      await page.reload();
+      await section(page, 'curriculum').getByRole('button', { name: 'Move module 2 up' }).click();
+      await section(page, 'faqs').getByRole('button', { name: /^Move (question|FAQ) 2 up/i }).click();
+      const social = page.getByTestId('social-image');
+      await social.getByRole('button', { name: 'Choose image' }).click();
+      const picker = page.getByTestId('media-picker');
+      await picker.getByLabel('Search images').fill(`${run}-social`);
+      await picker.getByTestId('media-tile').first().click();
+      await picker.getByRole('button', { name: 'Use image' }).click();
+      await page.getByRole('button', { name: 'Update' }).click();
+      await expect(page.getByText('Changes saved.')).toBeVisible();
+      await visitor.goto(`/courses/${SLUG}`);
+      const modules = visitor.getByTestId('course-curriculum').getByRole('button');
+      await expect(modules).toHaveCount(2);
+      await expect(modules.nth(0)).toContainText('Module Beta');
+      await expect(modules.nth(1)).toContainText('Module Alpha');
+      const questions = visitor.getByTestId('course-faqs').getByRole('button');
+      await expect(questions.nth(0)).toContainText('Second e2e question?');
+      await expect(questions.nth(1)).toContainText('Who is this e2e course for?');
+      await expect(visitor.locator('meta[property="og:image"]').first()).toHaveAttribute('content', socialImage.url);
+      await expect(visitor.locator('meta[property="og:image:alt"]').first()).toHaveAttribute('content', 'E2E course social');
+
       // 3. The cap is full again: publishing another course shows the limit message, nothing changes.
       const extraRes = await api.post('/api/admin/courses', { data: { course: coursePayload(extra) } });
       expect(extraRes.status()).toBe(201);
@@ -521,7 +632,7 @@ test.describe('publish lifecycle (slot swap when the 16-course cap is full)', ()
       // 4. Slug rename on the live course: the old address answers 308.
       await page.goto(`/admin/courses/${courseId}`);
       await page.getByLabel('Slug', { exact: true }).fill(renamed);
-      await expect(page.getByText('will redirect')).toBeVisible();
+      await expect(page.getByText('permanent (308) redirect')).toBeVisible();
       await page.getByRole('button', { name: 'Update' }).click();
       await expect(page.getByText('Changes saved.')).toBeVisible();
       await expect.poll(async () => (await anon.get(`/courses/${SLUG}`, { maxRedirects: 0 })).status(), { timeout: 30_000 }).toBe(308);

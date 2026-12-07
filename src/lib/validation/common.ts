@@ -74,6 +74,7 @@ export const seoFieldsSchema = z.object({
   seo_description: optionalText(SEO_LIMITS.description.hardMax),
   canonical_url: z.preprocess(blankToNull, httpUrlSchema.nullish()).transform((v) => v || null),
   og_image_url: optionalImageUrl,
+  og_image_alt: optionalText(300),
   robots_index: z.boolean().default(true),
   robots_follow: z.boolean().default(true),
 });

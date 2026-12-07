@@ -44,7 +44,7 @@ export function MediaPicker({
         e.preventDefault();
         onClose();
       }}
-      data-testid="media-picker"
+      data-testid={open ? 'media-picker' : undefined}
     >
       {open && <PickerBody titleId={titleId} title={title} onClose={onClose} onSelect={onSelect} />}
     </dialog>

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { cleanupBlogFixtures } from './e2e/support/blog';
 import { cleanupCourseFixtures, prepareSwap } from './e2e/support/courses';
+import { restoreSettings, snapshotLiveData } from './e2e/support/live-data';
 import { generateSync } from 'otplib';
 import {
   E2E_EMAIL_DOMAIN,
@@ -28,12 +29,14 @@ export default async function globalSetup() {
     return;
   }
   const db = serviceClient();
+  await restoreSettings(); // left changed by an aborted earlier run
   await cleanupBlogFixtures(); // leftovers of an aborted earlier run
   await cleanupCourseFixtures();
   // Restores a real course left unpublished by an aborted run, then snapshots the course the
   // publish-lifecycle test may swap out (only when all 16 slots are taken).
   await prepareSwap();
   await deleteE2EUsers(db);
+  await snapshotLiveData(); // teardown fails the run unless live data is identical afterwards (D-06)
 
   const run = crypto.randomBytes(4).toString('hex');
   const make = async (label: string, role: E2EUser['role']): Promise<E2EUser> => {
@@ -54,7 +57,7 @@ export default async function globalSetup() {
     return { id: data.user.id, email, password: pw, role };
   };
 
-  const state: E2EState = {
+  const state: Omit<E2EState, 'norole'> & Partial<E2EState> = {
     admin: await make('admin', 'admin'),
     editor: await make('editor', 'content_editor'),
     courseEditor: await make('course-editor', 'content_editor'),
@@ -62,6 +65,13 @@ export default async function globalSetup() {
     reset: await make('reset', 'content_editor'),
     securityAdmin: await make('security', 'admin'),
   };
+
+  // A bare auth user, as public sign-up would create it: no role in app_metadata, so no access.
+  const pw = password();
+  const email = `${E2E_EMAIL_PREFIX}${run}-norole@${E2E_EMAIL_DOMAIN}`;
+  const { data: bare, error: bareError } = await db.auth.admin.createUser({ email, password: pw, email_confirm: true });
+  if (bareError || !bare.user) throw new Error(`createUser(norole) failed: ${bareError?.message}`);
+  state.norole = { id: bare.user.id, email, password: pw };
 
   // Enrol a verified TOTP factor for the MFA user, the same way the Account page does.
   const client = anonClient();
@@ -77,5 +87,5 @@ export default async function globalSetup() {
   await client.auth.signOut({ scope: 'local' });
   state.mfa.totpSecret = enrol.totp.secret;
 
-  writeState(state);
+  writeState(state as E2EState);
 }

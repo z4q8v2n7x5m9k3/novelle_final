@@ -33,7 +33,7 @@ async function one(text: string, params: unknown[] = []): Promise<string> {
 beforeAll(async () => {
   adminId = await createAuthUser({ email: `${sfx}-admin@test.local`, appMeta: { role: 'admin' } });
   editorId = await createAuthUser({ email: `${sfx}-editor@test.local`, appMeta: { role: 'content_editor' } });
-  editor2Id = await createAuthUser({ email: `${sfx}-editor2@test.local` });
+  editor2Id = await createAuthUser({ email: `${sfx}-editor2@test.local`, appMeta: { role: 'content_editor' } });
   orphanUserId = await createAuthUser({ email: `${sfx}-orphan@test.local` });
   await sql('delete from public.profiles where id = $1', [orphanUserId]);
 

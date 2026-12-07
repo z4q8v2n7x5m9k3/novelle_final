@@ -75,7 +75,7 @@ export async function listPostsAdmin(db: Db, query: PostListQuery) {
   const category = query.category && UUID.test(query.category) ? query.category : null;
 
   let select =
-    'id, title, slug, status, published_at, updated_at, updated_by, author:authors(id, name), post_categories(category:categories(id, name))';
+    'id, title, slug, status, published_at, unpublished_at, updated_at, updated_by, author:authors(id, name), post_categories(category:categories(id, name))';
   if (category) select += ', cat_filter:post_categories!inner(category_id)';
 
   let q = db.from('posts').select(select, { count: 'exact' });
@@ -85,10 +85,10 @@ export async function listPostsAdmin(db: Db, query: PostListQuery) {
   if (term) q = q.ilike('title', `%${term}%`);
   switch (query.state) {
     case 'draft':
-      q = q.eq('status', 'draft').is('published_at', null);
+      q = q.eq('status', 'draft').is('unpublished_at', null);
       break;
     case 'unpublished':
-      q = q.eq('status', 'draft').not('published_at', 'is', null);
+      q = q.eq('status', 'draft').not('unpublished_at', 'is', null);
       break;
     case 'scheduled':
       q = q.eq('status', 'published').gt('published_at', nowIso);
@@ -109,6 +109,7 @@ export async function listPostsAdmin(db: Db, query: PostListQuery) {
     slug: string;
     status: string;
     published_at: string | null;
+    unpublished_at: string | null;
     updated_at: string;
     updated_by: string | null;
     author: { id: string; name: string } | null;
@@ -198,7 +199,7 @@ function mapSaveError(error: { code?: string; message: string }): never {
   throw new PostError('FAILED', 'The post could not be saved.', 502);
 }
 
-export type SavedPost = { id: string; slug: string; updated_at: string; status: string; published_at: string | null; previousSlug: string | null };
+export type SavedPost = { id: string; slug: string; updated_at: string; status: string; published_at: string | null; unpublished_at: string | null; previousSlug: string | null };
 
 /**
  * Create (id null) or update. `expectedUpdatedAt` is the exact string the editor loaded; it is
@@ -223,7 +224,12 @@ export async function savePost(db: Db, id: string | null, expectedUpdatedAt: str
   const row = data?.[0];
   if (!row) throw new PostError('FAILED', 'The post could not be saved.', 502);
   // PostgREST serialises timestamptz with microseconds, so this string round-trips exactly.
-  return { ...row, previousSlug };
+  let unpublished_at: string | null = null;
+  if (row.status === 'draft') {
+    const { data: draft } = await db.from('posts').select('unpublished_at').eq('id', row.id).maybeSingle();
+    unpublished_at = draft?.unpublished_at ?? null;
+  }
+  return { ...row, unpublished_at, previousSlug };
 }
 
 export async function deletePost(db: Db, id: string): Promise<string> {
@@ -271,6 +277,7 @@ export async function duplicatePost(db: Db, id: string): Promise<SavedPost> {
     seo_description: source.seo_description,
     canonical_url: null,
     og_image_url: source.og_image_url,
+    og_image_alt: source.og_image_alt,
     robots_index: source.robots_index,
     robots_follow: source.robots_follow,
   };

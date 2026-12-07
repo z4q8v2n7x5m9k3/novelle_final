@@ -93,6 +93,14 @@ export function sanitizeHtml(dirty: string | null | undefined): string {
   return wrapEmbeds(sanitize(dirty, OPTIONS).trim());
 }
 
+/**
+ * For public pages: sanitised, with Heading 1 shown as Heading 2, because the page title is the
+ * only H1 (S-05). Storage and the editor keep the heading the author chose.
+ */
+export function renderHtml(dirty: string | null | undefined): string {
+  return sanitizeHtml(dirty).replace(/<(\/?)h1>/g, '<$1h2>');
+}
+
 /** <img> tags in (sanitised) HTML with their src and alt. */
 export function listImages(html: string): { src: string; alt: string }[] {
   const out: { src: string; alt: string }[] = [];

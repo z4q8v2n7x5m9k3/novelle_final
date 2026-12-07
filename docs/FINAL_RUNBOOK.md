@@ -6,7 +6,7 @@ Every manual step the owner must do, in order. Each later prompt fills in its ow
 Details are in the sections named. Tick each one.
 
 - [ ] 1. **Repository visibility.** It is **public** on GitHub. No secrets are in it, but consider **Settings → General → Change visibility → Private**. The old admin passcode in `main`'s history opens nothing and needs no action.
-- [ ] 2. **Client information:** 3 staff names, emails and roles; the 16 courses and their content; trainers; address, hours and map position; social links; whether the "4.9" rating is accurate.
+- [ ] 2. **Client information:** 3 staff names, emails and roles; the 16 courses and their content; trainers; address, hours and map position; social links; whether the "4.9" rating is accurate and the testimonials are genuine; a photo of Aisha Al Mansoori (initials are shown until then).
 - [ ] 3. **Review and merge** `feature/sow-build` into `main`.
 - [ ] 4. **Resend:** account, API key, `novelle.ae` DNS records (§5).
 - [ ] 5. **Vercel:** project and environment variables, including `CRON_SECRET` (§6.1–6.2).

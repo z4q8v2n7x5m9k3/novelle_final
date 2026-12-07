@@ -36,11 +36,12 @@ describe('Dubai <-> UTC (B-05)', () => {
 describe('postState (B-04..B-06)', () => {
   const now = Date.parse('2026-12-06T12:00:00Z');
   it.each([
-    [{ status: 'draft', published_at: null }, 'draft'],
-    [{ status: 'draft', published_at: '2026-11-01T00:00:00Z' }, 'unpublished'],
-    [{ status: 'published', published_at: '2026-12-06T12:01:00Z' }, 'scheduled'],
-    [{ status: 'published', published_at: '2026-12-06T12:00:00Z' }, 'published'],
-    [{ status: 'published', published_at: null }, 'published'],
+    [{ status: 'draft', published_at: null, unpublished_at: null }, 'draft'],
+    [{ status: 'draft', published_at: '2026-11-01T00:00:00Z', unpublished_at: null }, 'draft'],
+    [{ status: 'draft', published_at: '2026-11-01T00:00:00Z', unpublished_at: '2026-11-02T00:00:00Z' }, 'unpublished'],
+    [{ status: 'published', published_at: '2026-12-06T12:01:00Z', unpublished_at: null }, 'scheduled'],
+    [{ status: 'published', published_at: '2026-12-06T12:00:00Z', unpublished_at: null }, 'published'],
+    [{ status: 'published', published_at: null, unpublished_at: null }, 'published'],
   ] as const)('%j -> %s', (post, state) => {
     expect(postState(post, now)).toBe(state);
   });

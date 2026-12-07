@@ -16,8 +16,10 @@ Supabase Postgres 17. Source of truth: `supabase/migrations/`.
 | `20261206000900_course_cms.sql` | `save_course(...)` (course plus modules, FAQs, batches and trainer links in one transaction, with an `updated_at` concurrency check; the publish cap still applies); `reorder_courses(ids)` (whole listing order in one statement); `courses_set_updated_at()` no longer bumps `updated_at` / `updated_by` for a pure reorder. SECURITY INVOKER, authenticated and service role only (C-02..C-11, S-01, S-02; DECISIONS #71) |
 | `20261206000910_course_updated_at_maintenance.sql` | `courses_set_updated_at()` keeps an explicit `updated_at` when the statement runs as `service_role` or `postgres` (exact restores, data repair); staff sessions still always get the server clock (C-11, S-04; DECISIONS #79) |
 | `20261206001000_save_settings.sql` | `save_settings(items jsonb)`: saves several `site_settings` keys in one transaction with an `updated_at` check per key. Checks the role before RLS (content editors `seo.*` only), so a forbidden key is `FORBIDDEN:<key>` (42501) rather than a silent no-op; a missing key is `MISSING:<key>` (P0002); a stale one `STALE:<key>` (P0001) and the whole save rolls back. SECURITY INVOKER, authenticated only (P5; DECISIONS #84) |
+| `20261207000100_access_hardening.sql` | No default role for new users; restrictive policies on all 16 tables that require aal2 from users with a verified MFA factor (A-01, A-05, A-10; DECISIONS #100, #101) |
+| `20261207000200_content_fields.sql` | `og_image_alt`, `posts.unpublished_at`, `contact.map_embed_url`, exact `site_settings.updated_at` restore for the service role (B-11, C-13, D-06; DECISIONS #102–#106) |
 
-**Cloud project:** `al-novelle` (ref `apabrtqzwtwzkdttqaiq`, region `ap-south-1`). All twelve migrations are applied, and `supabase_migrations.schema_migrations` carries the same versions as the files, so `supabase db push` sees nothing pending. Supabase security advisor: 0 findings. Performance advisor: only "unused index" notes (INFO), which are expected on an empty database. Those are the foreign-key and filter indexes and are kept on purpose.
+**Cloud project:** `al-novelle` (ref `apabrtqzwtwzkdttqaiq`, region `ap-south-1`). All fifteen migrations are applied, and `supabase_migrations.schema_migrations` carries the same versions as the files, so `supabase db push` sees nothing pending. Supabase security advisor: 0 findings. Performance advisor: only "unused index" notes (INFO), which are expected on an empty database. Those are the foreign-key and filter indexes and are kept on purpose.
 
 Every migration is re-runnable (`IF NOT EXISTS`, `OR REPLACE`, `DROP … IF EXISTS`), and this is tested.
 
@@ -26,7 +28,7 @@ Generated types live in `src/types/database.ts`. `npm run db:types:offline` emit
 ## Entity overview
 
 ```
-auth.users ──1:1──> profiles (role: admin | content_editor)
+auth.users ──1:1──> profiles (role: admin | content_editor | null)
                        │ created_by / updated_by / uploaded_by (SET NULL)
                        ▼
 authors ──1:n──> posts <──n:m──> categories      (post_categories)
@@ -56,7 +58,7 @@ site_settings (key → jsonb)
 | id | uuid PK | FK `auth.users(id)` ON DELETE CASCADE |
 | email | text NOT NULL | Copied from `auth.users` at creation |
 | full_name | text | From `raw_user_meta_data.full_name`; at most 120 characters; the user can edit it on Account |
-| role | text NOT NULL | `admin` \| `content_editor`, default `content_editor` |
+| role | text NULL | `admin` \| `content_editor`; null (the default) means no staff access |
 | created_at, updated_at | timestamptz | |
 
 Created by the `on_auth_user_created` trigger. The role is read **only** from `raw_app_meta_data->>'role'`, which only the service role can set. `raw_user_meta_data` is never used for the role.
@@ -80,7 +82,7 @@ Created by the `on_auth_user_created` trigger. The role is read **only** from `r
 | author_id | uuid | FK authors ON DELETE SET NULL |
 | status | text | `draft` \| `published` |
 | published_at | timestamptz | Required when published; `now()` if omitted |
-| seo_title (≤200), seo_description (≤400), canonical_url (http/https), og_image_url | text | S-01, S-02 |
+| seo_title (≤200), seo_description (≤400), canonical_url (http/https), og_image_url, og_image_alt (required with an image) | text | S-01, S-02 |
 | robots_index, robots_follow | boolean | Default true |
 | read_time | text | Display only, e.g. "6 min read" |
 | created_by, updated_by | uuid | FK profiles ON DELETE SET NULL; stamped from the JWT |
@@ -127,7 +129,7 @@ key (PK, dotted lowercase), value (jsonb), updated_by, updated_at.
 
 Every key and its value shape is defined (zod, one schema per key) in `src/lib/validation/settings.ts`; defaults (the values the site showed before P5) in `src/lib/settings/defaults.ts`. `npm run db:seed` inserts any missing key and never overwrites an edited one. Keys:
 - `brand.name`
-- `contact.phone`, `contact.whatsapp` (digits), `contact.email`, `contact.address`, `contact.map_url`, `contact.hours` (seven days, Monday first: `{ day, closed, opens, closes }`, 24-hour times)
+- `contact.phone`, `contact.whatsapp` (digits), `contact.email`, `contact.address`, `contact.map_url`, `contact.map_embed_url`, `contact.hours` (seven days, Monday first: `{ day, closed, opens, closes }`, 24-hour times)
 - `social.links` (`instagram`, `facebook`, `linkedin`, `youtube`, `tiktok`; null = hidden)
 - `business.info` (legal name, trade licence, structured address, logo, latitude/longitude, `addressConfirmed`: LocalBusiness data, address and hours are published in JSON-LD only once this is true, S-09)
 - `homepage.content` (hero tagline, two title lines, description, background image; statement section image)

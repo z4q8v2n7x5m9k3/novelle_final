@@ -31,6 +31,7 @@ export const postInputSchema = z
     tag_ids: z.array(uuidSchema).max(50).default([]),
   })
   .extend(seoFieldsSchema.shape)
-  .superRefine(requireAltWhenImage('featured_image_url', 'featured_image_alt'));
+  .superRefine(requireAltWhenImage('featured_image_url', 'featured_image_alt'))
+  .superRefine(requireAltWhenImage('og_image_url', 'og_image_alt'));
 
 export type PostInput = z.infer<typeof postInputSchema>;

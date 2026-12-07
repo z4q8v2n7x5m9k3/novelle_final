@@ -11,6 +11,19 @@ const nonEmpty = (max: number) => z.string().trim().min(1, 'Required').max(max, 
 const blankOk = (max: number) => z.string().trim().max(max, `At most ${max} characters`).default('');
 const nullableUrl = z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? null : v), httpUrlSchema.nullable()).default(null);
 
+/** Google Maps → Share → Embed a map. The only map address the CSP and the contact page accept. */
+const mapEmbedUrl = z
+  .preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? null : v),
+    z
+      .string()
+      .trim()
+      .max(2000)
+      .regex(/^https:\/\/www\.google\.com\/maps\/embed\?[^\s"'<>]+$/, 'Paste the address from Google Maps → Share → Embed a map (https://www.google.com/maps/embed?…)')
+      .nullable(),
+  )
+  .default(null);
+
 export const WEEK_DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const;
 export type WeekDay = (typeof WEEK_DAYS)[number];
 
@@ -116,6 +129,7 @@ export const settingsSchemas = {
   'contact.email': z.email('Enter a valid email address'),
   'contact.address': nonEmpty(300),
   'contact.map_url': nullableUrl,
+  'contact.map_embed_url': mapEmbedUrl,
   'contact.hours': hoursSchema,
   'social.links': socialLinksSchema,
   'business.info': businessInfoSchema,

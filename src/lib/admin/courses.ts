@@ -249,6 +249,7 @@ export function editableToInput(c: EditableCourse): Record<string, unknown> {
     seo_description: c.seo_description,
     canonical_url: c.canonical_url,
     og_image_url: c.og_image_url,
+    og_image_alt: c.og_image_alt,
     robots_index: c.robots_index,
     robots_follow: c.robots_follow,
     modules: c.modules,

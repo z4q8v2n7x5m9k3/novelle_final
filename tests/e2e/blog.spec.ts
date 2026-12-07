@@ -259,6 +259,7 @@ test('publishing puts it on /blog, the home preview and a full detail page', asy
   await expect(visitor.getByRole('list', { name: 'Tags' }).getByRole('listitem')).toHaveCount(2);
   await expect(visitor.getByText(fx.author.name).first()).toBeVisible();
   await expect(visitor).toHaveTitle(`E2E SEO title for the full post ${run} | Al Novelle`);
+  await expect(visitor.locator('meta[name="description"]')).toHaveAttribute('content', /^A search snippet written for the end-to-end test/);
   await expect(visitor.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`/blog/${SLUG}$`));
   await expect(visitor.locator('meta[property="og:image"]').first()).toHaveAttribute('content', fx.featured.url);
   await visitor.context().close();
@@ -268,6 +269,7 @@ test('changing the slug of a live post permanently redirects the old URL', async
   const page = await ctx.newPage();
   await page.goto(`/admin/blog/${postId}`);
   await page.getByLabel('Slug', { exact: true }).fill(`${SLUG}-renamed`);
+  await expect(page.getByText('permanent (308) redirect')).toBeVisible();
   await page.getByRole('button', { name: 'Update' }).click();
   await expect(page.getByText('Changes saved.')).toBeVisible();
   await page.close();
@@ -416,4 +418,223 @@ test('unsaved changes warn before leaving the editor', async () => {
   }));
   await page.close({ runBeforeUnload: true });
   expect(await unload).toBe('beforeunload');
+});
+
+// ---------------------------------------------------------------------------------------------
+// QA fixes
+// ---------------------------------------------------------------------------------------------
+
+test('text typed during the first save is kept, and saved by the next save', async () => {
+  test.setTimeout(120_000);
+  const slug = `e2e-${run}-typed`;
+  const page = await ctx.newPage();
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  let posts = 0;
+  await page.route('**/api/admin/posts', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    posts += 1;
+    await held;
+    await route.continue();
+  });
+  await page.goto('/admin/blog/new');
+  await expect(page.getByRole('heading', { level: 1, name: 'New post' })).toBeVisible();
+  await page.getByLabel('Title', { exact: true }).fill('E2E typed during save');
+  await page.getByLabel('Slug', { exact: true }).fill(slug);
+  const body = editorFrame(page).locator('body');
+  await body.click();
+  await page.keyboard.type('Before the save.');
+  await page.evaluate(() => ((window as unknown as { __mounted: boolean }).__mounted = true));
+
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect.poll(() => posts).toBe(1);
+  await body.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type(' During the save.');
+  await expect(body).toContainText('During the save.');
+  await page.getByLabel('Excerpt').fill('Excerpt typed during the save.');
+  release();
+
+  await page.waitForURL(/\/admin\/blog\/[0-9a-f-]{36}$/);
+  const id = page.url().match(/([0-9a-f-]{36})$/)![1];
+  await expect(page.getByText('Post created.')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit post' })).toBeVisible();
+  await page.waitForTimeout(2_000); // a late remount would wipe the text here
+  await expect(body).toContainText('Before the save. During the save.');
+  await expect(page.getByLabel('Excerpt')).toHaveValue('Excerpt typed during the save.');
+  await expect(page.getByText('Unsaved changes', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __mounted?: boolean }).__mounted)).toBe(true);
+
+  await page.getByRole('button', { name: 'Save draft' }).click(); // no conflict: updated_at is in sync
+  await expect(page.getByText('Draft saved.')).toBeVisible();
+  await page.reload();
+  await expect(editorFrame(page).locator('body')).toContainText('Before the save. During the save.');
+  await expect(page.getByLabel('Excerpt')).toHaveValue('Excerpt typed during the save.');
+  expect((await (await api.get(`/api/admin/posts/${id}`)).json()).post.content_html).toContain('During the save.');
+  await page.close();
+});
+
+test('Back to a post created in this tab opens that post, not an empty form', async () => {
+  const slug = `e2e-${run}-back`;
+  const page = await ctx.newPage();
+  await page.goto('/admin/blog');
+  await page.goto('/admin/blog/new');
+  await page.getByLabel('Title', { exact: true }).fill('E2E back');
+  await page.getByLabel('Slug', { exact: true }).fill(slug);
+  await editorFrame(page).locator('body').click();
+  await page.keyboard.type('Body.');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await page.waitForURL(/\/admin\/blog\/[0-9a-f-]{36}$/);
+  await expect(page.getByText('Post created.')).toBeVisible();
+  await page.getByRole('link', { name: '← All posts' }).click();
+  await page.waitForURL(/\/admin\/blog$/);
+  await page.goBack();
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('E2E back');
+  await page.close();
+});
+
+test('publish date: kept on drafts, backdated, scheduled, and now when blank (Dubai in, UTC stored)', async ({ playwright, baseURL }) => {
+  test.setTimeout(180_000);
+  const anon = await playwright.request.newContext({ baseURL });
+  const page = await ctx.newPage();
+  const date = page.getByLabel('Publish date and time');
+  const stored = async (id: string) => (await (await api.get(`/api/admin/posts/${id}`)).json()).post as { status: string; published_at: string | null };
+  const open = async (name: string) => {
+    const { post } = await (await api.post('/api/admin/posts', { data: { post: postPayload(`e2e-${run}-${name}`) } })).json();
+    await page.goto(`/admin/blog/${post.id}`);
+    await expect(page.getByLabel('Title', { exact: true })).toHaveValue(`E2E e2e-${run}-${name}`);
+    return post.id as string;
+  };
+
+  // Past date: survives Save draft and reload, still a Draft; Publish now keeps it.
+  const back = await open('backdated');
+  await date.fill('2026-01-15T09:30');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByText('Draft saved.')).toBeVisible();
+  await page.reload();
+  await expect(date).toHaveValue('2026-01-15T09:30');
+  await expect(page.locator('.adm-status-line')).toContainText('Draft');
+  expect(await stored(back)).toMatchObject({ status: 'draft', published_at: '2026-01-15T05:30:00+00:00' });
+  await page.getByRole('button', { name: 'Publish now' }).click();
+  await expect(page.getByText('Published. The article is live.')).toBeVisible();
+  expect(await stored(back)).toMatchObject({ status: 'published', published_at: '2026-01-15T05:30:00+00:00' });
+  const html = await (await anon.get(`/blog/e2e-${run}-backdated`)).text();
+  expect(html).toContain('"datePublished":"2026-01-15T05:30:00+00:00"');
+  await page.getByRole('button', { name: 'Unpublish' }).click();
+  await expect(page.locator('.adm-status-line')).toContainText('Unpublished');
+
+  // Future date: survives as a draft, then schedules.
+  const future = await open('future');
+  await date.fill('2031-03-01T18:00');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByText('Draft saved.')).toBeVisible();
+  await page.reload();
+  await expect(date).toHaveValue('2031-03-01T18:00');
+  await page.getByRole('button', { name: 'Schedule' }).click();
+  await expect(page.locator('.adm-status-line')).toContainText('Scheduled');
+  expect(await stored(future)).toMatchObject({ status: 'published', published_at: '2031-03-01T14:00:00+00:00' });
+  expect(await publicStatus(anon, `/blog/e2e-${run}-future`)).toBe(404);
+
+  // Blank: publishing means now.
+  const blank = await open('blank');
+  await expect(date).toHaveValue('');
+  await page.getByRole('button', { name: 'Publish now' }).click();
+  await expect(page.getByText('Published. The article is live.')).toBeVisible();
+  expect(Math.abs(Date.now() - Date.parse((await stored(blank)).published_at!))).toBeLessThan(60_000);
+  await anon.dispose();
+  await page.close();
+});
+
+test('one H1, image alignment, SEO edits and the social share image on the public page', async ({ baseURL }) => {
+  test.setTimeout(180_000);
+  const slug = `e2e-${run}-qa`;
+  const img = (n: string) => `<p><img src="${fx.inline.url}" alt="E2E ${n}"></p>`;
+  const { post } = await (
+    await api.post('/api/admin/posts', {
+      data: {
+        post: postPayload(slug, {
+          content_html: `<h1>Body heading one</h1>${img('left')}${img('right')}<p>Text.</p>`,
+          status: 'published',
+          featured_image_url: fx.featured.url,
+          featured_image_alt: 'E2E featured image',
+        }),
+      },
+    })
+  ).json();
+  const visitor = await (await ctx.browser()!.newContext({ baseURL })).newPage();
+  const head = async () => {
+    await visitor.goto(`/blog/${slug}`);
+    return visitor.evaluate(() => ({
+      title: document.title,
+      description: document.querySelector('meta[name="description"]')?.getAttribute('content'),
+      image: document.querySelector('meta[property="og:image"]')?.getAttribute('content'),
+      alt: document.querySelector('meta[property="og:image:alt"]')?.getAttribute('content'),
+    }));
+  };
+
+  // Single H1 (the title); the body's Heading 1 shows as H2. Short titles get no ellipsis.
+  expect((await head()).image).toBe(fx.featured.url);
+  await expect(visitor.locator('h1')).toHaveText([`E2E ${slug}`]);
+  await expect(visitor.locator('article h2')).toHaveText('Body heading one');
+  await expect(visitor.getByText(`E2E ${slug}...`)).toHaveCount(0);
+
+  // Alignment, SEO and the social image, all through the editor.
+  const page = await ctx.newPage();
+  await page.goto(`/admin/blog/${post.id}`);
+  await expect(page.getByText('The title is already this page’s Heading 1.')).toBeVisible();
+  await expect(editorFrame(page).locator('h1')).toHaveText('Body heading one'); // still Heading 1 for the author
+  for (const side of ['left', 'right']) {
+    await editorFrame(page).locator(`img[alt="E2E ${side}"]`).click();
+    await toolbar(page, `Align ${side}`);
+    await expect(editorFrame(page).locator(`img.align-${side}[alt="E2E ${side}"]`)).toHaveCount(1);
+  }
+  await page.getByLabel('SEO title').fill(`E2E edited title ${run}`);
+  await page.getByLabel('SEO description').fill(`E2E edited description ${run}`);
+  const social = page.getByTestId('social-image');
+  await social.getByRole('button', { name: 'Choose image' }).click();
+  const picker = page.getByTestId('media-picker');
+  await picker.getByLabel('Search images').fill(`${run}-inline`);
+  await picker.getByTestId('media-tile').first().click();
+  await picker.getByLabel('Alt text').fill('');
+  await picker.getByRole('button', { name: 'Use image' }).click();
+  await expect(picker.getByText('Add alt text before using this image.')).toBeVisible(); // alt required
+  await picker.getByLabel('Alt text').fill('E2E social image');
+  await picker.getByRole('button', { name: 'Use image' }).click();
+  await expect(social.getByText('Alt: E2E social image')).toBeVisible();
+  await page.getByRole('button', { name: 'Update' }).click();
+  await expect(page.getByText('Changes saved.')).toBeVisible();
+
+  expect(await head()).toEqual({ title: `E2E edited title ${run} | Al Novelle`, description: `E2E edited description ${run}`, image: fx.inline.url, alt: 'E2E social image' });
+  await expect(visitor.locator('article img.align-left[alt="E2E left"]')).toHaveCSS('float', 'left');
+  await expect(visitor.locator('article img.align-right[alt="E2E right"]')).toHaveCSS('float', 'right');
+
+  // Fallbacks: no social image → featured; no featured either → the site default.
+  await page.reload();
+  await social.getByRole('button', { name: 'Remove' }).click();
+  await page.getByRole('button', { name: 'Update' }).click();
+  await expect(page.getByText('Changes saved.')).toBeVisible();
+  expect(await head()).toMatchObject({ image: fx.featured.url, alt: 'E2E featured image' });
+  await page.reload();
+  await page.locator('.adm-card', { has: page.getByRole('heading', { name: 'Featured image' }) }).getByRole('button', { name: 'Remove' }).click();
+  await page.getByRole('button', { name: 'Update' }).click();
+  await expect(page.getByText('Changes saved.')).toBeVisible();
+  expect((await head()).image).toMatch(/^https?:\/\/.+\/og\/default\.png$/);
+  await visitor.context().close();
+  await page.close();
+});
+
+test('an inline image without alt text cannot be saved', async () => {
+  const slug = `e2e-${run}-no-alt`;
+  const bad = await api.post('/api/admin/posts', { data: { post: postPayload(slug, { content_html: `<p><img src="${fx.inline.url}" alt=""></p>` }) } });
+  expect(bad.status()).toBe(400);
+  expect((await bad.json()).fieldErrors.content_html).toContain('needs alt text');
+
+  const { data, error } = await serviceClient().from('posts').insert({ title: 'E2E no alt', slug, content_html: `<p>x<img src="${fx.inline.url}" alt=""></p>` }).select('id').single();
+  expect(error).toBeNull();
+  const page = await ctx.newPage();
+  await page.goto(`/admin/blog/${data!.id}`);
+  await expect(editorFrame(page).locator('img')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.locator('p.adm-error-text', { hasText: 'Every image needs alt text' })).toBeVisible();
+  await page.close();
 });

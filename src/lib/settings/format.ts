@@ -14,6 +14,8 @@ export type PublicSettings = {
   email: string;
   address: string;
   mapUrl: string | null;
+  /** Address of the contact page map, or null to show no map. */
+  mapEmbedUrl: string | null;
   hours: DayHours[];
   social: SettingsValues['social.links'];
 };
@@ -26,9 +28,18 @@ export function toPublicSettings(s: SettingsValues): PublicSettings {
     email: s['contact.email'],
     address: s['contact.address'],
     mapUrl: s['contact.map_url'],
+    mapEmbedUrl: mapEmbedUrl(s),
     hours: s['contact.hours'],
     social: s['social.links'],
   };
+}
+
+/** The map embed set in Settings, else one built from the confirmed coordinates, else none. */
+export function mapEmbedUrl(s: Pick<SettingsValues, 'contact.map_embed_url' | 'business.info'>): string | null {
+  if (s['contact.map_embed_url']) return s['contact.map_embed_url'];
+  const { addressConfirmed, latitude, longitude } = s['business.info'];
+  if (!addressConfirmed || latitude === null || longitude === null) return null;
+  return `https://www.google.com/maps?q=${latitude},${longitude}&output=embed`;
 }
 
 /** wa.me link; `text` is URI-encoded (same encoding the hardcoded links used). */

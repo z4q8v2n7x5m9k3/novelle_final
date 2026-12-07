@@ -248,6 +248,7 @@ export type Database = {
           hero_image_alt: string | null
           hero_image_url: string | null
           id: string
+          og_image_alt: string | null
           og_image_url: string | null
           overview_html: string
           pill_label: string | null
@@ -280,6 +281,7 @@ export type Database = {
           hero_image_alt?: string | null
           hero_image_url?: string | null
           id?: string
+          og_image_alt?: string | null
           og_image_url?: string | null
           overview_html?: string
           pill_label?: string | null
@@ -311,6 +313,7 @@ export type Database = {
           hero_image_alt?: string | null
           hero_image_url?: string | null
           id?: string
+          og_image_alt?: string | null
           og_image_url?: string | null
           overview_html?: string
           pill_label?: string | null
@@ -466,6 +469,7 @@ export type Database = {
           featured_image_alt: string | null
           featured_image_url: string | null
           id: string
+          og_image_alt: string | null
           og_image_url: string | null
           published_at: string | null
           read_time: string | null
@@ -476,6 +480,7 @@ export type Database = {
           slug: string
           status: string
           title: string
+          unpublished_at: string | null
           updated_at: string
           updated_by: string | null
         }
@@ -490,6 +495,7 @@ export type Database = {
           featured_image_alt?: string | null
           featured_image_url?: string | null
           id?: string
+          og_image_alt?: string | null
           og_image_url?: string | null
           published_at?: string | null
           read_time?: string | null
@@ -500,6 +506,7 @@ export type Database = {
           slug: string
           status?: string
           title: string
+          unpublished_at?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -513,6 +520,7 @@ export type Database = {
           featured_image_alt?: string | null
           featured_image_url?: string | null
           id?: string
+          og_image_alt?: string | null
           og_image_url?: string | null
           published_at?: string | null
           read_time?: string | null
@@ -523,6 +531,7 @@ export type Database = {
           slug?: string
           status?: string
           title?: string
+          unpublished_at?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -556,7 +565,7 @@ export type Database = {
           email: string
           full_name: string | null
           id: string
-          role: string
+          role: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -565,7 +574,7 @@ export type Database = {
           email: string
           full_name?: string | null
           id: string
-          role?: string
+          role?: string | null
           updated_at?: string
         }
         Update: {
@@ -573,7 +582,7 @@ export type Database = {
           email?: string
           full_name?: string | null
           id?: string
-          role?: string
+          role?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -700,7 +709,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      daily_maintenance: { Args: never; Returns: number }
+      daily_maintenance: {
+        Args: never
+        Returns: number
+      }
       hit_rate_limit: {
         Args: { key: string; window_seconds: number; max_hits: number }
         Returns: boolean

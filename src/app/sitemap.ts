@@ -49,7 +49,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     courses: latest(courses),
     blog: latest(posts),
     gallery: [],
-    contact: [stamps['contact.map_url']],
+    contact: [stamps['contact.map_url'], stamps['contact.map_embed_url']],
   };
   const priority: Record<SeoPageKey, number> = { home: 1, about: 0.9, courses: 0.95, blog: 0.85, gallery: 0.8, contact: 0.85 };
 

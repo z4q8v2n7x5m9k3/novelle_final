@@ -10,15 +10,9 @@ import { siteUrl } from '@/lib/seo/post';
 
 export const metadata: Metadata = { title: 'Edit course' };
 
-export default async function EditCoursePage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+export default async function EditCoursePage({ params }: { params: Promise<{ id: string }> }) {
   const { session } = await requireAdminPage();
-  const [{ id }, sp] = await Promise.all([params, searchParams]);
+  const { id } = await params;
   const [course, trainers, categories] = await Promise.all([
     getCourseForEdit(session.supabase, id),
     listTrainers(session.supabase).catch(() => []),
@@ -35,7 +29,6 @@ export default async function EditCoursePage({
         categories={categories}
         siteUrl={siteUrl()}
         limitMessage={COURSE_LIMIT_MESSAGE}
-        justCreated={sp.created === '1'}
       />
     </>
   );

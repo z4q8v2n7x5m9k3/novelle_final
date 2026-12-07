@@ -1,15 +1,16 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Alert, Badge, Button, Card, Input, Select, Textarea, useToast } from '@/components/admin/ui';
+import { showCreatedAddress } from '@/components/admin/EditorTitle';
 import { saveErrorMessage, saveRequest } from '@/components/admin/saveRequest';
 import { ImageField, type ImageValue } from '@/components/admin/media';
 import { formatDateTime } from '@/lib/admin/format';
+import { publishedAtFor, type PublishAction } from '@/lib/blog/publish-date';
 import { POST_STATE_LABELS, POST_STATE_TONES, postState } from '@/lib/blog/status';
 import { DUBAI_LABEL, dubaiLocalToUtcIso, utcIsoToDubaiLocal } from '@/lib/time/dubai';
 import { slugify } from '@/lib/validation/common';
-import { RichTextEditor } from './RichTextEditor';
+import { H1_HINT, RichTextEditor } from './RichTextEditor';
 import { SeoPanel } from './SeoPanel';
 import { TermPicker, type Term } from './TermPicker';
 import { ConflictDialog } from '@/components/admin/ConflictDialog';
@@ -31,17 +32,20 @@ export type EditorPost = {
   author_id: string | null;
   status: string;
   published_at: string | null;
+  unpublished_at: string | null;
   updated_at: string;
   seo_title: string | null;
   seo_description: string | null;
   canonical_url: string | null;
+  og_image_url: string | null;
+  og_image_alt: string | null;
   robots_index: boolean;
   robots_follow: boolean;
   category_ids: string[];
   tag_ids: string[];
 };
 
-type Saved = { id: string; slug: string; status: string; published_at: string | null; updated_at: string };
+type Saved = { id: string; slug: string; status: string; published_at: string | null; unpublished_at: string | null; updated_at: string };
 
 type Form = {
   title: string;
@@ -56,12 +60,13 @@ type Form = {
   seo_title: string;
   seo_description: string;
   canonical_url: string;
+  social: ImageValue;
   robots_index: boolean;
   robots_follow: boolean;
   publishLocal: string;
 };
 
-type Action = 'draft' | 'publish' | 'schedule' | 'update' | 'unpublish';
+type Action = PublishAction;
 
 function formFrom(post: EditorPost | null): Form {
   return {
@@ -77,6 +82,7 @@ function formFrom(post: EditorPost | null): Form {
     seo_title: post?.seo_title ?? '',
     seo_description: post?.seo_description ?? '',
     canonical_url: post?.canonical_url ?? '',
+    social: post?.og_image_url ? { url: post.og_image_url, alt: post.og_image_alt ?? '' } : null,
     robots_index: post?.robots_index ?? true,
     robots_follow: post?.robots_follow ?? true,
     publishLocal: utcIsoToDubaiLocal(post?.published_at),
@@ -104,23 +110,20 @@ export function PostEditor({
   categories: initialCategories,
   tags: initialTags,
   siteUrl,
-  justCreated = false,
 }: {
   post: EditorPost | null;
   authors: { id: string; name: string }[];
   categories: Term[];
   tags: Term[];
   siteUrl: string;
-  justCreated?: boolean;
 }) {
-  const router = useRouter();
   const toast = useToast();
   const ids = { title: useId(), body: useId(), bodyError: useId(), excerpt: useId(), date: useId() };
 
   const [form, setForm] = useState<Form>(() => formFrom(post));
   const [baseline, setBaseline] = useState<string>(() => fingerprint(formFrom(post)));
   const [saved, setSaved] = useState<Saved | null>(
-    post ? { id: post.id, slug: post.slug, status: post.status, published_at: post.published_at, updated_at: post.updated_at } : null,
+    post ? { id: post.id, slug: post.slug, status: post.status, published_at: post.published_at, unpublished_at: post.unpublished_at, updated_at: post.updated_at } : null,
   );
   const [categories, setCategories] = useState(initialCategories);
   const [tags, setTags] = useState(initialTags);
@@ -147,14 +150,10 @@ export function PostEditor({
     return () => window.clearInterval(t);
   }, []);
 
-  const createdShown = useRef(false);
+  // Going Back to a page whose first save happened here restores "new" under the saved address: load that record.
   useEffect(() => {
-    if (!justCreated || createdShown.current) return; // once, even when effects run twice (Strict Mode)
-    createdShown.current = true;
-    toast.show('Post created.');
-    // Drop ?created=1 so a reload does not show the message again.
-    router.replace(`/admin/blog/${post?.id}`, { scroll: false });
-  }, [justCreated, post?.id, router, toast]);
+    if (!post && !window.location.pathname.endsWith('/new')) window.location.reload();
+  }, [post]);
 
   const set = useCallback(<K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => ({ ...f, [key]: value })), []);
 
@@ -243,26 +242,7 @@ export function PostEditor({
 
   // ---- save -------------------------------------------------------------------------------
   function payloadFor(action: Action) {
-    let status: 'draft' | 'published' = 'draft';
-    let published_at: string | null = saved?.published_at ?? null;
-    switch (action) {
-      case 'draft':
-      case 'unpublish':
-        status = 'draft';
-        break;
-      case 'publish':
-        status = 'published';
-        published_at = isLive && saved?.published_at ? saved.published_at : new Date().toISOString();
-        break;
-      case 'schedule':
-        status = 'published';
-        published_at = scheduledIso;
-        break;
-      case 'update':
-        status = 'published';
-        published_at = scheduledIso ?? saved?.published_at ?? new Date().toISOString();
-        break;
-    }
+    const status = action === 'draft' || action === 'unpublish' ? 'draft' : 'published';
     return {
       title: form.title,
       slug: form.slug,
@@ -272,12 +252,14 @@ export function PostEditor({
       featured_image_alt: form.featured?.alt ?? null,
       author_id: form.author_id || null,
       status,
-      published_at,
+      published_at: publishedAtFor(action, form.publishLocal, saved?.published_at ?? null),
       category_ids: form.category_ids,
       tag_ids: form.tag_ids,
       seo_title: form.seo_title,
       seo_description: form.seo_description,
       canonical_url: form.canonical_url,
+      og_image_url: form.social?.url ?? null,
+      og_image_alt: form.social?.alt ?? null,
       robots_index: form.robots_index,
       robots_follow: form.robots_follow,
     };
@@ -310,8 +292,14 @@ export function PostEditor({
         return;
       }
       const next = data.post as Saved;
-      const nextForm: Form = { ...submitted, slug: next.slug, publishLocal: utcIsoToDubaiLocal(next.published_at) };
-      setForm((current) => (current === submitted ? nextForm : { ...current, publishLocal: nextForm.publishLocal }));
+      const nextForm: Form = { ...submitted, slug: next.slug, slugTouched: true, publishLocal: utcIsoToDubaiLocal(next.published_at) };
+      // Anything edited while the save was running is newer than what was saved: keep it, as unsaved.
+      setForm((current) => ({
+        ...current,
+        slugTouched: true,
+        slug: current.slug === submitted.slug ? nextForm.slug : current.slug,
+        publishLocal: current.publishLocal === submitted.publishLocal ? nextForm.publishLocal : current.publishLocal,
+      }));
       setBaseline(fingerprint(nextForm));
       setSaved(next);
       setNow(Date.now());
@@ -324,10 +312,10 @@ export function PostEditor({
         unpublish: 'Unpublished. The article is no longer public.',
       };
       if (!saved) {
-        router.replace(`/admin/blog/${next.id}?created=1`);
-        return;
+        // Only the address changes: navigating would remount the editor and drop text typed meanwhile.
+        showCreatedAddress(`/admin/blog/${next.id}`);
       }
-      toast.show(messages[action]);
+      toast.show(saved || action !== 'draft' ? messages[action] : 'Post created.');
     } catch (err) {
       setFormError(saveErrorMessage(err));
       setRetryAction(action);
@@ -458,7 +446,7 @@ export function PostEditor({
           {slugChangedOnLive && (
             <Alert tone="info">
               This article is live. Saving the new slug moves it to a new address; the old address <strong>/blog/{saved?.slug}</strong> will redirect
-              (301) to the new one.
+              to the new one with a permanent (308) redirect.
             </Alert>
           )}
 
@@ -466,6 +454,7 @@ export function PostEditor({
             <span className="adm-label" id={`${ids.body}-label`}>
               Body
             </span>
+            <p className="adm-hint">{H1_HINT}</p>
             <RichTextEditor
               id={ids.body}
               value={form.content_html}
@@ -631,6 +620,7 @@ export function PostEditor({
                 seo_title: form.seo_title,
                 seo_description: form.seo_description,
                 canonical_url: form.canonical_url,
+                social: form.social,
                 robots_index: form.robots_index,
                 robots_follow: form.robots_follow,
               }}

@@ -242,11 +242,11 @@ describeDb('last-admin protection', () => {
 // ---------------------------------------------------------------------------
 describeDb('profile creation: role only from app_metadata (A-01)', () => {
   it.each([
-    ['user_metadata role=admin is ignored', {}, { role: 'admin' }, 'content_editor'],
+    ['user_metadata role=admin is ignored', {}, { role: 'admin' }, null],
     ['app_metadata role=admin is honoured', { role: 'admin' }, {}, 'admin'],
     ['app_metadata role=content_editor', { role: 'content_editor' }, { role: 'admin' }, 'content_editor'],
-    ['unknown app_metadata role falls back', { role: 'superuser' }, {}, 'content_editor'],
-    ['no metadata defaults to content_editor', {}, {}, 'content_editor'],
+    ['unknown app_metadata role gives no access', { role: 'superuser' }, {}, null],
+    ['no metadata gives no access', {}, {}, null],
   ])('%s', async (_label, appMeta, userMeta, expected) => {
     const id = await createAuthUser({ appMeta, userMeta });
     const res = await sql('select role, email from profiles where id = $1', [id]);
@@ -256,7 +256,7 @@ describeDb('profile creation: role only from app_metadata (A-01)', () => {
   it('full_name is copied from user_metadata (harmless) while role is not', async () => {
     const id = await createAuthUser({ userMeta: { full_name: '  Jane Doe ', role: 'admin' } });
     const res = await sql('select role, full_name from profiles where id = $1', [id]);
-    expect(res.rows[0]).toEqual({ role: 'content_editor', full_name: 'Jane Doe' });
+    expect(res.rows[0]).toEqual({ role: null, full_name: 'Jane Doe' });
   });
 });
 
@@ -282,9 +282,9 @@ describeDb('role sync from app_metadata after insert (A-01, migration 0700)', ()
 
   it('user_metadata and unknown roles are ignored', async () => {
     const id = await createUserLikeGoTrue({ role: 'superuser' }, { role: 'admin' });
-    expect(await roleOf(id)).toBe('content_editor');
+    expect(await roleOf(id)).toBeNull();
     await sql(`update auth.users set raw_user_meta_data = '{"role":"admin"}' where id = $1`, [id]);
-    expect(await roleOf(id)).toBe('content_editor');
+    expect(await roleOf(id)).toBeNull();
   });
 
   it('respects the last-admin guard', async () => {

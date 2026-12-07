@@ -2,6 +2,18 @@
 
 Updated after every task. The newest entry is at the top.
 
+## QA fixes (2026-12-07)
+- [x] New accounts get no role; a role-less user has no access anywhere (A-01, A-07; DECISIONS #100)
+- [x] Two-step verification enforced by RLS on all 16 tables (A-05, A-10; DECISIONS #101)
+- [x] Text typed during the first save is kept, posts and courses (B-02, C-09; DECISIONS #103)
+- [x] Publish date kept, backdated, scheduled or now (B-11; DECISIONS #102)
+- [x] One H1 per page; social share image on posts and courses (B-07, C-02, C-13; DECISIONS #104)
+- [x] Low: testimonial photo, article author JSON-LD, breadcrumb ellipsis, 308 wording, contact map setting, /about description (DECISIONS #105)
+- [x] New tests for B-08, B-10, C-03, C-07, S-01, A-03, A-04; live-data guard for D-06 (DECISIONS #106)
+- [x] Migrations 20261207000100 and 20261207000200 applied to the cloud; security advisor: only the accepted Pro-only item
+- [x] Final gate: `npm run verify` (351 unit; e2e 130 passed, 43 skipped, including `settings.spec.ts` and the visual snapshots, none updated) and `npm run test:db` (127 passed, 3 skipped). Live data identical after the run. An earlier run failed 3 tests: a real leftover of the lost-edits bug (Next reloading the page on `replaceState`, fixed) and a wrong label in a new test
+- [ ] **Owner:** on 2026-12-07 Supabase still reported public sign-up as on, and GitHub reported the repository as public
+
 ## P6: Dependency security, performance, headers, cleanup, uptime/backups, launch readiness (2026-12-06)
 - [x] STEP 1, dependencies (D-06): next/eslint-config-next 16.5.0, react/react-dom 19.2.9, cheerio removed, lighthouse 13 (dev); `npm audit --omit=dev` 0 vulnerabilities (was 1 critical, 3 high, 1 moderate), full `npm audit` 0; build, lint, tsc, 306 unit and the 36 visual snapshots pass unchanged (DECISIONS #94)
 - [x] STEP 2, cleanup (D-04, D-06): 23 dead components, `ComingSoon`, unused browser Supabase client, `template.html` + 3 conversion scripts, 7 legacy `public/assets/js` files, 5 starter SVGs, the 6.8 MB mockup, old OG image, 5 unused logo/brand files and a duplicate photo removed; `public/` (tracked) 43.1 → 35.2 MB; `src` 2.0 → 1.6 MB; README rewritten; build, lint (0 warnings), tsc, unit and visual 36/36 unchanged (DECISIONS #95)

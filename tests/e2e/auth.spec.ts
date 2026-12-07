@@ -8,7 +8,9 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { generateSync } from 'otplib';
-import { missingServiceRole, readState, serviceClient, type E2EState, type E2EUser } from './support/e2e-users';
+import { createChunks } from '@supabase/ssr';
+import type { Session } from '@supabase/supabase-js';
+import { anonClient, missingServiceRole, readState, serviceClient, type E2EState, type E2EUser } from './support/e2e-users';
 
 const missing = missingServiceRole();
 
@@ -30,6 +32,26 @@ async function signIn(page: Page, user: Pick<E2EUser, 'email' | 'password'>, fro
   await page.getByLabel('Email').fill(user.email);
   await page.getByLabel('Password', { exact: true }).fill(user.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+const AUTH_COOKIE = `sb-${new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://none').hostname.split('.')[0]}-auth-token`;
+
+/** The session cookie exactly as the app's Supabase client stores it. */
+async function putSession(page: Page, session: Session, baseURL: string) {
+  const value = `base64-${Buffer.from(JSON.stringify(session)).toString('base64url')}`;
+  await page.context().addCookies(createChunks(AUTH_COOKIE, value).map((c) => ({ ...c, url: baseURL, httpOnly: true, sameSite: 'Lax' as const })));
+}
+
+async function readSession(page: Page): Promise<Session> {
+  const cookies = (await page.context().cookies()).filter((c) => c.name.startsWith(AUTH_COOKIE)).sort((a, b) => (a.name < b.name ? -1 : 1));
+  return JSON.parse(Buffer.from(cookies.map((c) => c.value).join('').replace(/^base64-/, ''), 'base64url').toString('utf8'));
+}
+
+async function apiSession(user: Pick<E2EUser, 'email' | 'password'>) {
+  const client = anonClient();
+  const { data, error } = await client.auth.signInWithPassword({ email: user.email, password: user.password });
+  expect(error).toBeNull();
+  return { client, session: data.session! };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -204,8 +226,62 @@ test.describe('with test accounts', () => {
     await expect(page).toHaveURL(/\/admin\?notice=password-updated/);
 
     await page.getByRole('button', { name: 'Log out' }).first().click();
+    await expect(page).toHaveURL(/notice=signed-out/);
+    await signIn(page, reset); // A-03: the old password no longer works
+    await expect(page.locator('.adm-alert--error')).toHaveText(/Email or password is incorrect\./);
     await signIn(page, { email: reset.email, password: newPassword });
     await expect(page).toHaveURL(/\/admin$/);
+  });
+
+  test('a user nobody gave a role has no access: sign-in, every admin API, pages and REST', async ({ page, baseURL }) => {
+    const { norole } = users();
+    const { data: profile } = await serviceClient().from('profiles').select('role').eq('id', norole.id).single();
+    expect(profile).toEqual({ role: null });
+
+    await signIn(page, norole);
+    await expect(page.locator('.adm-alert--error')).toHaveText(/Email or password is incorrect\./);
+
+    // Even with a genuine session cookie.
+    const { client, session } = await apiSession(norole);
+    await putSession(page, session, baseURL!);
+    for (const { url, method } of adminRoutes()) {
+      const res = await page.request.fetch(url, { method, headers: { 'Content-Type': 'application/json' }, data: method === 'GET' ? undefined : '{}', maxRedirects: 0 });
+      expect(res.status(), `${method} ${url}`).toBe(403);
+    }
+    expect((await page.goto('/admin'))?.status()).toBe(403);
+
+    // Straight to the database API: nothing to read, nothing can be written.
+    for (const table of ['profiles', 'media_assets']) expect((await client.from(table).select('*')).data ?? [], table).toEqual([]);
+    expect((await client.from('posts').select('id').eq('status', 'draft')).data ?? []).toEqual([]);
+    expect((await client.from('courses').select('id').eq('status', 'draft')).data ?? []).toEqual([]);
+    const slug = `e2e-norole-${crypto.randomBytes(3).toString('hex')}`;
+    expect((await client.from('posts').insert({ title: 'E2E', slug })).error).not.toBeNull();
+    expect((await client.from('courses').insert({ title: 'E2E', slug })).error).not.toBeNull();
+    expect((await client.rpc('save_post', { p_id: null, p_expected_updated_at: null, p_post: { title: 'E2E', slug, content_html: 'x' }, p_category_ids: [], p_tag_ids: [] })).error).not.toBeNull();
+    expect((await client.from('profiles').update({ role: 'admin' }).eq('id', norole.id).select()).data ?? []).toEqual([]);
+    expect((await serviceClient().from('posts').select('id').eq('slug', slug)).data).toEqual([]);
+  });
+
+  test('the database refuses a password-only session of a user with two-step verification', async () => {
+    const { client } = await apiSession(users().mfa);
+    const slug = `e2e-aal1-${crypto.randomBytes(3).toString('hex')}`;
+    expect((await client.from('posts').insert({ title: 'E2E', slug })).error).not.toBeNull();
+    expect((await client.from('media_assets').select('id')).data ?? []).toEqual([]);
+    expect((await client.from('profiles').select('id')).data).toEqual([{ id: users().mfa.id }]); // an admin, but only their own row
+  });
+
+  test('an expired access token is refreshed and the session continues (A-04)', async ({ page, baseURL }) => {
+    const { session } = await apiSession(users().courseEditor);
+    // Expired, and unusable even if it were tried: only the refresh token can keep the session alive.
+    await putSession(page, { ...session, access_token: `${session.access_token.slice(0, -8)}AAAAAAAA`, expires_at: Math.floor(Date.now() / 1000) - 600, expires_in: 0 }, baseURL!);
+
+    await page.goto('/admin/blog');
+    await expect(page).toHaveURL(/\/admin\/blog$/);
+    await expect(page.getByRole('heading', { name: 'Blog', level: 1 })).toBeVisible();
+    const renewed = await readSession(page);
+    expect(renewed.expires_at!).toBeGreaterThan(Date.now() / 1000 + 60);
+    expect(renewed.refresh_token).not.toBe(session.refresh_token);
+    expect((await page.request.get('/api/admin/posts')).status()).toBe(200);
   });
 
   test('a used or bogus recovery link is rejected', async ({ page }) => {

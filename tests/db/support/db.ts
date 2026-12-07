@@ -33,12 +33,12 @@ afterAll(async () => {
 
 export type Actor =
   | { role: 'anon' }
-  | { role: 'authenticated'; id: string }
+  | { role: 'authenticated'; id: string; aal?: 'aal1' | 'aal2' }
   | { role: 'service_role' };
 
 export const ANON: Actor = { role: 'anon' };
 export const SERVICE: Actor = { role: 'service_role' };
-export const user = (id: string): Actor => ({ role: 'authenticated', id });
+export const user = (id: string, aal?: 'aal1' | 'aal2'): Actor => ({ role: 'authenticated', id, aal });
 
 export type QueryOutcome = {
   ok: boolean;
@@ -53,7 +53,7 @@ async function setActor(client: pg.PoolClient, actor: Actor) {
   await client.query(`set local role ${actor.role}`);
   const claims =
     actor.role === 'authenticated'
-      ? { sub: actor.id, role: 'authenticated', aud: 'authenticated' }
+      ? { sub: actor.id, role: 'authenticated', aud: 'authenticated', ...(actor.aal ? { aal: actor.aal } : {}) }
       : { role: actor.role };
   await client.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(claims)]);
 }

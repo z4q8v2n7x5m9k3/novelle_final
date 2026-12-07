@@ -97,7 +97,7 @@ describeDb('role sync from app_metadata (migration 0700, A-01, A-07)', () => {
 
   it('applies the role once Auth stores app_metadata after the insert', async () => {
     const id = await createAuthUser({ appMeta: {} }); // as GoTrue: row first, metadata later
-    expect(await roleOf(id)).toBe('content_editor');
+    expect(await roleOf(id)).toBeNull();
     await sql(`update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"admin"}' where id = $1`, [id]);
     expect(await roleOf(id)).toBe('admin');
   });
@@ -106,6 +106,6 @@ describeDb('role sync from app_metadata (migration 0700, A-01, A-07)', () => {
     const id = await createAuthUser({ appMeta: {} });
     await sql(`update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"superuser"}' where id = $1`, [id]);
     await sql(`update auth.users set raw_user_meta_data = '{"role":"admin"}' where id = $1`, [id]);
-    expect(await roleOf(id)).toBe('content_editor');
+    expect(await roleOf(id)).toBeNull();
   });
 });

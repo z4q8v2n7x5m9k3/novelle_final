@@ -1,6 +1,7 @@
 'use client';
 
 import { Input, Switch, Textarea } from '@/components/admin/ui';
+import { ImageField, type ImageValue } from '@/components/admin/media';
 import { SEO_LIMITS } from '@/lib/validation/common';
 import { canonicalUrl, lengthStatus, seoDescription, seoTitle, type PostSeoSource } from '@/lib/seo/post';
 
@@ -13,9 +14,9 @@ export function SeoPanel({
   pathPrefix = '/blog/',
   subject = 'article',
 }: {
-  source: PostSeoSource & { seo_title: string; seo_description: string; canonical_url: string; robots_index: boolean; robots_follow: boolean };
+  source: PostSeoSource & { seo_title: string; seo_description: string; canonical_url: string; social: ImageValue; robots_index: boolean; robots_follow: boolean };
   siteUrl: string;
-  onChange: (patch: Partial<{ seo_title: string; seo_description: string; canonical_url: string; robots_index: boolean; robots_follow: boolean }>) => void;
+  onChange: (patch: Partial<{ seo_title: string; seo_description: string; canonical_url: string; social: ImageValue; robots_index: boolean; robots_follow: boolean }>) => void;
   errors: Record<string, string>;
   /** Public path before the slug: '/blog/' or '/courses/'. */
   pathPrefix?: string;
@@ -57,6 +58,17 @@ export function SeoPanel({
         hint={`Leave empty to use this ${subject}'s own address.`}
         onChange={(e) => onChange({ canonical_url: e.target.value })}
       />
+      <div role="group" aria-label="Social share image" data-testid="social-image">
+        <ImageField
+          label="Social share image"
+          value={source.social}
+          error={errors.og_image_alt ?? errors.og_image_url}
+          onChange={(social) => onChange({ social })}
+        />
+        <p className="adm-hint">
+          Shown when the page is shared. 1200 × 630 pixels recommended. Leave empty to use the {subject === 'course' ? 'hero' : 'featured'} image, then the site default.
+        </p>
+      </div>
       <div className="adm-stack-tight">
         <Switch checked={source.robots_index} onChange={(v) => onChange({ robots_index: v })} label="Show in search results (index)" />
         <Switch checked={source.robots_follow} onChange={(v) => onChange({ robots_follow: v })} label="Let search engines follow links (follow)" />

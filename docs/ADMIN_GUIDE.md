@@ -74,10 +74,10 @@ Open **Blog** to see every article with its state, author, categories, publish d
 **States**
 | State | Meaning | Public? |
 |---|---|---|
-| Draft | Never published | No: the address shows "Article Not Found" |
+| Draft | Never public. It may already have a publish date for later | No: the address shows "Article Not Found" |
 | Scheduled | Published with a future date and time | Not yet. It goes live by itself within about a minute of that time; nobody has to do anything |
 | Published | Live | Yes, on `/blog`, the home page and in the sitemap |
-| Unpublished | Was live or scheduled, then taken down | No |
+| Unpublished | Was live, then taken down | No |
 
 ### Writing an article
 Click **New post**.
@@ -85,7 +85,7 @@ Click **New post**.
 ![Editor](screenshots/admin-post-editor.png)
 
 1. **Title.** The slug (the end of the web address) fills in from it. You can edit it; it must be lowercase letters, numbers and single hyphens, and the editor tells you straight away if another article uses it.
-2. **Body.** The toolbar has headings (Heading 2 for sections, Heading 3 below that), bold, italic, underline, bullet and numbered lists, quotes, links, images, video, alignment and "clear formatting".
+2. **Body.** The toolbar has headings (Heading 2 for sections, Heading 3 below that; the title is already the page's Heading 1, so a Heading 1 in the text is shown as Heading 2 on the website), bold, italic, underline, bullet and numbered lists, quotes, links, images, video, alignment and "clear formatting".
    - **Links:** select text, click the link button, paste the address. Choose **Open link in… New tab** for other websites. Set **Rel** to *nofollow* for links you don't vouch for, and *sponsored* for paid or affiliate links.
    - **Images:** click the image button, then the folder icon to pick from the media library or upload a new one. Every image needs an **Alternative description** (what the image shows, for screen readers and Google); the article won't save without it. Use the alignment buttons to place it left, centre or right. Images pasted from other websites are refused: upload them instead.
    - **Video:** click the video button and paste a YouTube or Vimeo address (for example `https://www.youtube.com/watch?v=…`). Other sites can't be embedded. YouTube videos play from its privacy-enhanced domain.
@@ -96,7 +96,7 @@ Click **New post**.
 
 ### Saving, previewing and publishing
 - **Save draft** keeps it private. **Preview** (after the first save) opens the article as visitors will see it, with a "Preview — not public" banner; only signed-in staff can open it.
-- **Publish now** makes it live at once.
+- **Publish now** makes it live at once. If you chose a date in the past, the article shows that date; with no date it uses the current time. A date you choose is kept when you save a draft.
 - To **schedule**, pick a date and time in **Publish date and time** (Dubai time), then click **Schedule**.
 - On a live article, **Update** saves your changes and **Unpublish** takes it down.
 - **Ctrl+S** (Windows) or **Cmd+S** (Mac) saves.
@@ -111,6 +111,7 @@ If saving takes more than 20 seconds you'll see "Save is taking too long — you
 
 - **SEO title** (aim for 50–60 characters) and **SEO description** (120–160). Leave them blank to use the article title and excerpt. The counters turn red when outside the range; you can still save.
 - The **snippet preview** shows roughly how the article will look in Google.
+- **Social share image:** the picture shown when the page is shared on WhatsApp, Facebook or LinkedIn. 1200 × 630 pixels works best, and alt text is required. Left empty, the featured image (hero image on a course) is used, then the site default.
 - **Canonical URL:** leave blank unless the article was first published on another website.
 - **Show in search results** and **Let search engines follow links:** leave both on unless you have a reason to hide the article from Google. Hidden articles are also left out of the sitemap.
 
@@ -144,7 +145,7 @@ Click **New course**, or a course title. The editor has a section menu on the le
 - **Basics:** title, address (slug), Arabic title, category (pick one or add a new one), tagline, the pill label and badge shown on the course card, and availability ("Coming Soon" changes the card button to **Register Your Interest**).
 - **Hero:** the banner image from the media library. Alt text is required.
 - **Key details:** duration, certification, fees (free text, e.g. "AED 2,500 + VAT") and eligibility. Empty details are hidden on the page.
-- **Overview:** formatted text, like an article.
+- **Overview:** formatted text, like an article. The course title is already the page's Heading 1.
 - **Curriculum:** click **Add module**, give it a title and a description. Click a module's title to open or close it. Reorder with the handle or the arrows. **Remove** shows an **Undo** button for a few seconds.
 - **Batches:** label, start date, optional end date and note. Batches that have ended are marked **Past** and disappear from the public page by themselves. **Sort by start date** puts them in date order. With no upcoming batch the page says "Contact us for the next intake."
 - **Trainers:** choose existing trainers, or click **New trainer** to add one without leaving the course. The order here is the order on the page.
@@ -170,7 +171,7 @@ Open **Site Settings**. Everything here appears on the website within a minute o
 
 ![Site settings](screenshots/admin-site-settings.png)
 
-- **Contact details:** the phone number exactly as it should be shown, the WhatsApp number (digits only, with the country code, e.g. 971507629543), email, brand name, address (separate the parts with commas) and the Google Maps link behind "Open in Google Maps".
+- **Contact details:** the phone number exactly as it should be shown, the WhatsApp number (digits only, with the country code, e.g. 971507629543), email, brand name, address (separate the parts with commas) the Google Maps link behind "Open in Google Maps", and the **contact page map** (in Google Maps: **Share → Embed a map**, then paste only the address inside `src="…"`).
 - **Opening hours:** switch each day open or closed and set its times. Days with the same hours are grouped automatically ("Monday – Saturday · 9:00 AM – 6:00 PM").
 - **Social links:** paste the full address of each profile. Empty ones are hidden.
 - **Business information:** legal name, trade licence, structured address, logo and map position, used by Google. Switch on **"Address, opening hours and map position are confirmed"** only once the details are correct: from then on Google is told the academy is a local business at that address with those hours.

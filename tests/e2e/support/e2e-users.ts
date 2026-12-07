@@ -14,7 +14,7 @@ export const STATE_FILE = path.resolve(__dirname, '..', '..', '..', 'node_module
 
 export type E2EUser = { id: string; email: string; password: string; role: 'admin' | 'content_editor'; totpSecret?: string };
 /** courseEditor is a second content editor for the course suites, so their sign-ins never share the per-email login limit (5 per 15 min) with the blog and auth suites; securityAdmin does the same for the security suite. */
-export type E2EState = { admin: E2EUser; editor: E2EUser; courseEditor: E2EUser; mfa: E2EUser; reset: E2EUser; securityAdmin: E2EUser };
+export type E2EState = { admin: E2EUser; editor: E2EUser; courseEditor: E2EUser; mfa: E2EUser; reset: E2EUser; securityAdmin: E2EUser; /** An auth user nobody gave a role. */ norole: Omit<E2EUser, 'role'> };
 
 export function loadEnv() {
   const envFile = path.resolve(__dirname, '..', '..', '..', '.env.local');
