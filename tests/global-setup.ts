@@ -60,6 +60,7 @@ export default async function globalSetup() {
     courseEditor: await make('course-editor', 'content_editor'),
     mfa: await make('mfa', 'admin'),
     reset: await make('reset', 'content_editor'),
+    securityAdmin: await make('security', 'admin'),
   };
 
   // Enrol a verified TOTP factor for the MFA user, the same way the Account page does.

@@ -80,7 +80,7 @@ test('admin: every page, an upload, and a preview with YouTube and Vimeo embeds:
   test.skip(Boolean(missingServiceRole()), 'needs the service role');
   test.setTimeout(300_000);
   const run = runId();
-  const context = await staffContext(browser, readState()!.admin, baseURL);
+  const context = await staffContext(browser, readState()!.securityAdmin, baseURL);
   const violations = watchCsp(context);
   try {
     const page = await context.newPage();

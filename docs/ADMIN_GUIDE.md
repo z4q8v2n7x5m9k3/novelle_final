@@ -2,6 +2,23 @@
 
 The admin is at **`/admin`** on the website (for example `https://novelle.ae/admin`). Search engines never index it.
 
+## Contents
+- [Signing in](#signing-in)
+- [Forgot your password](#forgot-your-password)
+- [Your account](#your-account)
+- [Two-step verification (strongly recommended)](#two-step-verification-strongly-recommended)
+- [Dashboard](#dashboard)
+- [Blog articles](#blog-articles)
+- [Authors, categories and tags](#authors-categories-and-tags)
+- [Media library](#media-library)
+- [Courses](#courses)
+- [Site settings (admins only)](#site-settings-admins-only)
+- [SEO settings](#seo-settings)
+- [Enquiries](#enquiries)
+- [Roles](#roles)
+- [Managing users (admins only)](#managing-users-admins-only)
+- [If something goes wrong](#if-something-goes-wrong)
+
 ## Signing in
 1. Open `/admin`. You are taken to the sign-in page.
 2. Enter your email and password, then click **Sign in**. **Show** reveals the password while you type.
@@ -20,6 +37,8 @@ To sign out, click **Log out** at the top right.
 4. Choose a new password: at least 10 characters, with letters and numbers. You are then signed in.
 
 You can request at most 3 reset emails per hour.
+
+![Forgot password page](screenshots/admin-forgot-password.png)
 
 ## Your account
 **Account** in the sidebar lets you:
@@ -40,8 +59,10 @@ From then on, every sign-in asks for a code. To remove the authenticator, sign i
 
 **Lost your phone?** Ask an admin to click **Reset 2FA** next to your name on **Users**, then set it up again.
 
+![Account page with two-step verification](screenshots/admin-account.png)
+
 ## Dashboard
-The dashboard shows how many articles are published, scheduled and in draft, how many courses are published (out of the 16 allowed), the latest changes, and shortcuts. Sections still marked "Coming in this build" (SEO settings, site settings) are delivered in later stages.
+The dashboard shows how many articles are published, scheduled and in draft, how many courses are published (out of the 16 allowed), the latest changes, and shortcuts.
 
 ![Dashboard](screenshots/admin-dashboard.png)
 
@@ -83,6 +104,8 @@ Click **New post**.
 - If you try to leave with unsaved changes, the browser asks first. If the browser crashes, the editor offers to **restore** what you typed.
 - If someone else saved the same article while you were editing, you'll see "This post was updated by someone else". **Reload** shows their version (your unsaved changes are lost); **Overwrite** replaces theirs with yours; **Keep editing** lets you copy your text first.
 
+If saving takes more than 20 seconds you'll see "Save is taking too long — your changes are kept, try again." Nothing you typed is lost: click **Try again**.
+
 ### SEO panel
 ![SEO panel](screenshots/admin-seo-panel.png)
 
@@ -96,6 +119,8 @@ Click **New post**.
 
 ## Authors, categories and tags
 **Authors & Trainers** has two tabs. **Authors** holds the people shown on articles (name, slug, short bio and photo). **Categories & Tags** has a tab for each. You can rename a category or tag, or change its slug, at any time; articles update automatically. Deleting one removes it from its articles, not the articles themselves; the confirmation says how many articles use it.
+
+![Categories](screenshots/admin-categories.png)
 
 ## Media library
 Open **Media** to see every uploaded image. Drag images onto the drop area, or click **Upload images**. JPEG, PNG and WebP up to 8 MB are accepted; each image is resized to at most 2000 px wide, converted to WebP and stripped of hidden data such as GPS location.
@@ -130,6 +155,8 @@ Click **New course**, or a course title. The editor has a section menu on the le
 
 ### Trainers
 **Authors & Trainers → Trainers** lists every trainer with the courses they teach. A trainer has a name, address (slug), title or credentials, short bio and photo. Deleting a trainer removes them from their courses (the courses stay); the confirmation lists those courses first.
+
+![Trainers](screenshots/admin-trainers.png)
 
 ### The public course page
 Each course page has the banner with **Enquire now** and **Ask on WhatsApp**, the key details, overview, curriculum, upcoming batches, trainers, FAQs, related courses from the same category and a closing call to action. On a phone an **Enquire now** bar stays at the bottom of the screen; on a computer the enquiry card stays beside the content. **Enquire now** opens the contact form with the course already selected.
@@ -190,4 +217,12 @@ Two safety rules apply:
 - You can't deactivate or remove your own account.
 - The site always keeps at least one active admin. Make someone else an admin before you demote, deactivate or remove the last one.
 
-If the page says user management "needs the Supabase service-role key", the server isn't fully configured yet (FINAL_RUNBOOK §3).
+If the page says user management "needs the Supabase service-role key", contact your developer.
+
+## If something goes wrong
+| You see | Do this |
+|---|---|
+| "Save is taking too long" or an offline message | Keep the tab open, check your internet, click **Try again** |
+| "Something went wrong" page | Reload. If it continues, send your developer the page address and the time |
+| A change isn't on the website | Wait a minute, then reload |
+| No invitation or reset email | Check spam; ask an admin to check the address |

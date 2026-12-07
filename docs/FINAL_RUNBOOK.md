@@ -2,6 +2,22 @@
 
 Every manual step the owner must do, in order. Each later prompt fills in its own section. Commands are copy-pasteable. Never paste secret values into this file.
 
+## Pre-launch checklist (do these in order)
+Details are in the sections named. Tick each one.
+
+- [ ] 1. **Repository visibility.** It is **public** on GitHub. No secrets are in it, but consider **Settings → General → Change visibility → Private**. The old admin passcode in `main`'s history opens nothing and needs no action.
+- [ ] 2. **Client information:** 3 staff names, emails and roles; the 16 courses and their content; trainers; address, hours and map position; social links; whether the "4.9" rating is accurate.
+- [ ] 3. **Review and merge** `feature/sow-build` into `main`.
+- [ ] 4. **Resend:** account, API key, `novelle.ae` DNS records (§5).
+- [ ] 5. **Vercel:** project and environment variables, including `CRON_SECRET` (§6.1–6.2).
+- [ ] 6. **Domain:** `novelle.ae`, with `www` redirecting to it (§6.3).
+- [ ] 7. **Supabase Auth:** sign-ups off, Site URL, redirect URLs, SMTP through Resend, email templates (§3a). "Prevent leaked passwords" is Pro-only: accepted, skip it.
+- [ ] 8. **Accounts:** create the 3 client accounts; each person sets a password and turns on two-step verification (§4).
+- [ ] 9. **Backups:** add `SUPABASE_DB_URL` and `BACKUP_PASSPHRASE` to GitHub, run once, do a restore drill ([BACKUP_RESTORE.md](BACKUP_RESTORE.md)).
+- [ ] 10. **Content:** enter the client's information; switch on "Address … confirmed" once it is right.
+- [ ] 11. **Post-launch smoke test** (§6.4).
+- [ ] 12. **Google:** Search Console, sitemap, Rich Results Test (§5a).
+
 ## 1. Local environment
 1. Copy the env template:
    ```bash
@@ -94,7 +110,7 @@ The Supabase MCP cannot change Auth settings, so these are dashboard steps. Open
    - "Secure password change": **on**.
    - "Minimum password length": `10`.
    - "Password requirements": **Letters and digits**.
-   - "Prevent use of leaked passwords": **on**. It checks new passwords against HaveIBeenPwned. This clears the only remaining Supabase security-advisor warning (`auth_leaked_password_protection`). If the dashboard says it needs the Pro plan, note that here and leave it off until the plan is upgraded; the 10-character letters-and-digits rule still applies.
+   - "Prevent use of leaked passwords": needs the Pro plan, so leave it **off** (accepted). It is the one remaining security-advisor warning.
 3. **Multi-Factor:** set "TOTP (App Authenticator)" to **Enabled** (enrol and verify). Leave Phone off.
 4. **URL Configuration:**
    - **Site URL:** the value of `NEXT_PUBLIC_SITE_URL` for the environment the project serves. Use `https://novelle.ae` once production is live. Until then use `http://localhost:3100`.
@@ -201,5 +217,40 @@ Run after the production deployment is live on `https://novelle.ae`.
 4. **URL Inspection** → `https://novelle.ae/` → **Request indexing**.
 5. Preview deployments (`*.vercel.app`) are never indexed: they serve `robots.txt` “Disallow: /” and an `X-Robots-Tag: noindex` header. Only the production deployment (`VERCEL_ENV=production`) is crawlable.
 
-## 6. Vercel (filled in during P6)
-1. _Project settings, environment variables per environment, domain: added in P6._
+## 6. Vercel
+**6.1 Project**
+1. https://vercel.com/new → import the GitHub repository. Framework: Next.js; leave every build setting as it is.
+2. **Settings → Git → Production Branch:** `main`. Every other branch gets a private preview address that search engines cannot index.
+
+**6.2 Environment variables** (**Settings → Environment Variables**). Never set `VERCEL_ENV`; Vercel does.
+| Variable | Production | Preview |
+|---|---|---|
+| `NEXT_PUBLIC_SITE_URL` | `https://novelle.ae` | `https://novelle.ae` |
+| `NEXT_PUBLIC_SUPABASE_URL` | from Supabase | same |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | from Supabase | same |
+| `SUPABASE_SERVICE_ROLE_KEY` (Sensitive) | from Supabase | same |
+| `RESEND_API_KEY` (Sensitive) | from Resend | leave out, so previews cannot email |
+| `ENQUIRY_TO_EMAIL` | admissions inbox | same |
+| `ENQUIRY_FROM_EMAIL` | `Al Novelle Website <website@novelle.ae>` | same |
+| `CRON_SECRET` (Sensitive) | output of the command below | leave out |
+
+```bash
+openssl rand -hex 32
+```
+Previews use the **live** database: an edit made in a preview's admin is real.
+
+Redeploy after changing a variable. `vercel.json` schedules `/api/cron/daily` at 03:00 UTC; it keeps the Free-plan database from being paused. After the first production deployment, open **Settings → Cron Jobs → Run** and check the log shows status 200.
+
+**6.3 Domain**
+1. **Settings → Domains → Add** `novelle.ae` (Production) and `www.novelle.ae` (**Redirect to** `novelle.ae`, 308).
+2. Add the DNS records Vercel shows at the DNS host. Change only those; leave the `MX` records alone, or email stops.
+3. Wait for both to show **Valid Configuration**.
+4. HTTPS-only (HSTS) is sent for this hostname for two years, so keep HTTPS working. Subdomains are not affected.
+
+**6.4 Post-launch smoke test**
+1. Open `https://www.novelle.ae`: it lands on `https://novelle.ae`.
+2. Open home, About, Courses, one course, Gallery, Blog, one article, Contact, on a computer and a phone.
+3. Send one enquiry from `/contact` and one from the homepage. Both arrive.
+4. Sign in at `/admin`, upload an image, publish a test article, see it on `/blog`, delete it.
+5. Request a password reset: the branded email arrives and its link works.
+6. Open `/sitemap.xml` and `/robots.txt`: both name `https://novelle.ae`, and robots does not say `Disallow: /` on its own.
