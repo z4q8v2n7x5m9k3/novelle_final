@@ -4,6 +4,7 @@ import Link from 'next/link';
 
 import { DEFAULT_SETTINGS } from '@/lib/settings/defaults';
 import type { HomepageContent } from '@/lib/validation/settings';
+import { LOGOMARK_IMG, optimizedImg } from '@/lib/images/optimized';
 
 export default function BigStatement({ content = DEFAULT_SETTINGS['homepage.content'].bigStatement }: { content?: HomepageContent['bigStatement'] }) {
   const stats = [
@@ -81,7 +82,8 @@ export default function BigStatement({ content = DEFAULT_SETTINGS['homepage.cont
                 flexShrink: 0
               }}>
                 <img 
-                  src="/founders/dr-azaiba-salim-kara.jpg" 
+                  loading="lazy"
+                  {...optimizedImg('/founders/dr-azaiba-salim-kara.jpg', '72px')}
                   alt="Dr. Azaiba Salim Kara" 
                   style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top' }}
                 />
@@ -98,7 +100,8 @@ export default function BigStatement({ content = DEFAULT_SETTINGS['homepage.cont
                 flexShrink: 0
               }}>
                 <img 
-                  src="/founders/dr-seeta-yadav.jpg" 
+                  loading="lazy"
+                  {...optimizedImg('/founders/dr-seeta-yadav.jpg', '72px')}
                   alt="Dr. Seeta Yadav" 
                   style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top' }}
                 />
@@ -110,7 +113,7 @@ export default function BigStatement({ content = DEFAULT_SETTINGS['homepage.cont
               className="btn-premium-light"
               style={{ marginTop: '10px' }}
             >
-              <span className="btn-icon-wrapper"><img src="/logos/gold-logomark.png" alt="" /></span>
+              <span className="btn-icon-wrapper"><img {...LOGOMARK_IMG} alt="" /></span>
               Meet Our Specialists
             </Link>
           </div>
@@ -206,7 +209,8 @@ export default function BigStatement({ content = DEFAULT_SETTINGS['homepage.cont
             height: '280px'
           }}>
             <img 
-              src={content.image} 
+              loading="lazy"
+              {...optimizedImg(content.image, '(max-width: 768px) 100vw, 40vw')}
               alt="Al Novelle practical clinical laser training in Abu Dhabi"
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />

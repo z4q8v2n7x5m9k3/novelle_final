@@ -5,6 +5,7 @@ import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
 import { compactAddress, withWhatsapp } from '@/lib/settings/format';
 import { fieldA11y, useEnquiryForm } from '@/lib/enquiry/useEnquiryForm';
 import { EnquiryErrorPanel, FieldError, Honeypot } from '@/components/enquiry/EnquiryParts';
+import { LOGOMARK_IMG, optimizedImg } from '@/lib/images/optimized';
 
 const FORM_ID = 'visit-form';
 const WA_TEXT = 'Hello Al Novelle, I would like to book an academy visit.';
@@ -273,7 +274,7 @@ export default function BookConsultation() {
                     aria-disabled={isPending}
                     className="btn-premium-dark"
                   >
-                    <span className="btn-icon-wrapper"><img src="/logos/gold-logomark.png" alt="" /></span>
+                    <span className="btn-icon-wrapper"><img {...LOGOMARK_IMG} alt="" /></span>
                     <span>{isPending ? 'Booking...' : 'Book a Visit'}</span>
                   </button>
 
@@ -385,7 +386,8 @@ export default function BookConsultation() {
             background: '#D9CDBF'
           }}>
             <img
-              src="/academy-images/al-novelle-training-centre-interior.png"
+              loading="lazy"
+              {...optimizedImg('/academy-images/al-novelle-training-centre-interior.png', '(max-width: 768px) 100vw, 50vw')}
               alt="Al Novelle training centre reception in Abu Dhabi"
               style={{
                 width: '100%',

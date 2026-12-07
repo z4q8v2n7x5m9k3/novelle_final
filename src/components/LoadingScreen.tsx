@@ -1,5 +1,6 @@
 'use client';
 import React, { useState, useEffect } from 'react';
+import { LOGOMARK_IMG } from '@/lib/images/optimized';
 
 export default function LoadingScreen() {
   const [visible, setVisible] = useState(false);
@@ -84,7 +85,8 @@ export default function LoadingScreen() {
       `}} />
       <div className="loader-logo-wrap">
         <img 
-          src="/logos/gold-logomark.png" 
+          {...LOGOMARK_IMG}
+          fetchPriority="high"
           alt="NOVELLE" 
           className="loader-logo-spin" 
         />

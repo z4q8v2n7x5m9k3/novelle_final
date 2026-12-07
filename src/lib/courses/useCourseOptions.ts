@@ -10,7 +10,9 @@ import { preselectedCourse, type CourseOption } from './preselect';
 let pending: Promise<CourseOption[]> | null = null;
 
 function load(): Promise<CourseOption[]> {
-  pending ??= fetch('/api/courses')
+  // no-store: skip the browser's own cache, which would otherwise serve a stale list (the response's
+  // stale-while-revalidate applies to browsers too). The server/CDN cache still answers.
+  pending ??= fetch('/api/courses', { cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : { items: [] }))
     .then((d: { items?: CourseOption[] }) => d.items ?? [])
     .catch(() => {

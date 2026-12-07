@@ -1,7 +1,9 @@
 import { z } from 'zod';
 
 /** Same rule as the `public.slug` domain in supabase/migrations (B-12). */
-export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+import { SLUG_PATTERN } from './patterns';
+
+export { SLUG_PATTERN };
 export const SLUG_MAX = 120;
 
 /** Recommended SEO lengths shown by the editor counters (S-01). Saving outside them is allowed. */

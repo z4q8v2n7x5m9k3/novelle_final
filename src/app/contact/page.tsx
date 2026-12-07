@@ -9,6 +9,7 @@ import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
 import { mapHref, openHoursSummary, shortAddress, telHref, whatsappUrl } from '@/lib/settings/format';
 import { fieldA11y, useEnquiryForm } from '@/lib/enquiry/useEnquiryForm';
 import { EnquiryErrorPanel, FieldError, Honeypot } from '@/components/enquiry/EnquiryParts';
+import { LOGOMARK_IMG, optimizedBackground, optimizedImg } from '@/lib/images/optimized';
 
 const FORM_ID = 'enquiry-form';
 const WA_TEXT = 'Hello Al Novelle, I would like to know more about your courses.';
@@ -86,7 +87,7 @@ export default function ContactPage() {
         position: 'relative',
         paddingTop: '140px', 
         paddingBottom: '60px',
-        background: 'linear-gradient(180deg, rgba(250, 248, 245, 0.88) 0%, rgba(250, 248, 245, 0.98) 100%), url("/academy-images/al-novelle-training-centre-interior.png") center/cover no-repeat',
+        background: `linear-gradient(180deg, rgba(250, 248, 245, 0.88) 0%, rgba(250, 248, 245, 0.98) 100%), url("${optimizedBackground('/academy-images/al-novelle-training-centre-interior.png')}") center/cover no-repeat`,
         borderBottom: '1px solid rgba(197, 160, 89, 0.2)'
       }}>
         <div className="container" style={{ maxWidth: '1260px', margin: '0 auto', padding: '0 24px' }}>
@@ -400,7 +401,7 @@ export default function ContactPage() {
                         disabled={isPending} 
                         className="btn-premium-dark"
                       >
-                        <span className="btn-icon-wrapper"><img src="/logos/gold-logomark.png" alt="" /></span>
+                        <span className="btn-icon-wrapper"><img {...LOGOMARK_IMG} alt="" /></span>
                         <span>{isPending ? 'Sending…' : 'Send Enquiry'}</span>
                       </button>
 
@@ -410,7 +411,7 @@ export default function ContactPage() {
                         rel="noopener noreferrer" 
                         className="btn-premium-light"
                       >
-                        <span className="btn-icon-wrapper"><img src="/logos/gold-logomark.png" alt="" /></span>
+                        <span className="btn-icon-wrapper"><img {...LOGOMARK_IMG} alt="" /></span>
                         <span>Chat on WhatsApp</span>
                       </a>
                     </div>
@@ -419,7 +420,7 @@ export default function ContactPage() {
               ) : (
                 <div role="status" data-testid="enquiry-success" style={{ textAlign: 'center', padding: '40px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px' }}>
                   <div style={{ width: '72px', height: '72px', borderRadius: '50%', background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 10px 30px rgba(132, 94, 53, 0.1)' }}>
-                    <img src="/logos/gold-logomark.png" alt="" style={{ width: '38px', height: '38px', objectFit: 'contain' }} />
+                    <img {...LOGOMARK_IMG} alt="" style={{ width: '38px', height: '38px', objectFit: 'contain' }} />
                   </div>
                   <div>
                     <h3 ref={successRef} tabIndex={-1} style={{ fontFamily: '"Hedvig Letters Serif", Georgia, serif', fontSize: '26px', color: '#633b2c', fontWeight: 400, margin: '0 0 10px 0', outline: 'none' }}>Enquiry Received</h3>
@@ -437,7 +438,8 @@ export default function ContactPage() {
             {/* RIGHT: Authentic Training Centre Photo with Clean Floating Badge */}
             <div className="appointment-image-side" style={{ width: '46%', position: 'relative', minHeight: '520px', background: '#E0D5C7' }}>
               <img 
-                src="/academy-images/elegant-al-novelle-training-centre-1.png" 
+                loading="lazy"
+                {...optimizedImg('/academy-images/elegant-al-novelle-training-centre-1.png', '(max-width: 768px) 100vw, 46vw')}
                 alt="Al Novelle training space in Abu Dhabi" 
                 style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
               />

@@ -2,6 +2,7 @@
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { LOGOMARK_IMG } from '@/lib/images/optimized';
 
 /**
  * Homepage "Academy Insights" (B-13): the three newest live articles, passed in by the server
@@ -97,7 +98,7 @@ export default function BlogPreview({ blogs }: { blogs: BlogPreviewItem[] }) {
               href="/blog"
               className="btn-premium-light"
             >
-              <span className="btn-icon-wrapper"><img src="/logos/gold-logomark.png" alt="" /></span>
+              <span className="btn-icon-wrapper"><img {...LOGOMARK_IMG} alt="" /></span>
               Explore All Insights
             </Link>
           </div>

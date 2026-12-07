@@ -8,6 +8,7 @@ import Footer from '@/components/Footer';
 import WhatsAppButton from '@/components/WhatsAppButton';
 import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
 import { withWhatsapp } from '@/lib/settings/format';
+import { LOGOMARK_IMG, optimizedBackground, optimizedImg } from '@/lib/images/optimized';
 
 const WA_URL = 'https://wa.me/971507629543?text=Hello%20Al%20Novelle%2C%20I%20would%20like%20to%20know%20more%20about%20your%20courses.';
 
@@ -29,7 +30,7 @@ export default function AboutPage() {
         position: 'relative',
         paddingTop: '140px',
         paddingBottom: '60px',
-        background: 'linear-gradient(180deg, rgba(250, 248, 245, 0.88) 0%, rgba(250, 248, 245, 0.98) 100%), url("/academy-images/al-novelle-training-centre-interior.png") center/cover no-repeat',
+        background: `linear-gradient(180deg, rgba(250, 248, 245, 0.88) 0%, rgba(250, 248, 245, 0.98) 100%), url("${optimizedBackground('/academy-images/al-novelle-training-centre-interior.png')}") center/cover no-repeat`,
         borderBottom: '1px solid rgba(197, 160, 89, 0.2)'
       }}>
         <div className="container" style={{ maxWidth: '1260px', margin: '0 auto', padding: '0 24px' }}>
@@ -79,7 +80,7 @@ export default function AboutPage() {
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
               <Link href="/courses" className="btn-premium">
-                <span className="btn-icon-wrapper"><img src="/logos/gold-logomark.png" alt="" /></span>
+                <span className="btn-icon-wrapper"><img {...LOGOMARK_IMG} alt="" /></span>
                 Explore Courses
               </Link>
               <a href={withWhatsapp(WA_URL, whatsapp)} target="_blank" rel="noopener noreferrer" className="editorial-link">
@@ -109,7 +110,7 @@ export default function AboutPage() {
               background: '#F5EFE6'
             }}>
               <img 
-                src="/academy-images/al-novelle-training-centre-interior.png" 
+                {...optimizedImg('/academy-images/al-novelle-training-centre-interior.png', '(max-width: 768px) 100vw, 50vw')}
                 alt="Al Novelle training space in Abu Dhabi"
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               />
@@ -342,7 +343,8 @@ export default function AboutPage() {
                   boxShadow: '0 6px 18px rgba(99, 59, 44, 0.08)'
                 }}>
                   <img 
-                    src="/founders/dr-azaiba-salim-kara.jpg" 
+                    loading="lazy"
+                    {...optimizedImg('/founders/dr-azaiba-salim-kara.jpg', '160px')}
                     alt="Dr. Azaiba Salim Kara" 
                     style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top' }} 
                   />
@@ -417,7 +419,8 @@ export default function AboutPage() {
                   boxShadow: '0 6px 18px rgba(99, 59, 44, 0.08)'
                 }}>
                   <img 
-                    src="/founders/dr-seeta-yadav.jpg" 
+                    loading="lazy"
+                    {...optimizedImg('/founders/dr-seeta-yadav.jpg', '160px')}
                     alt="Dr. Seeta Yadav" 
                     style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top' }} 
                   />

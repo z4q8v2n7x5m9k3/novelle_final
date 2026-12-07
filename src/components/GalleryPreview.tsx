@@ -1,6 +1,7 @@
 'use client';
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { LOGOMARK_IMG, optimizedImg } from '@/lib/images/optimized';
 
 function useInView(options = { threshold: 0.1, triggerOnce: true }) {
   const [inView, setInView] = useState(false);
@@ -105,7 +106,7 @@ export default function GalleryPreview({ hideHeader = false }: GalleryPreviewPro
           <div className="gallery-masonry-col">
             <div className="gallery-frame scroll-reveal reveal-from-left reveal-delay-1" style={{ height: '420px' }}>
               <img 
-                src="/academy-images/polished-al-novelle-training-centre-interior.png" 
+                {...optimizedImg('/academy-images/polished-al-novelle-training-centre-interior.png', '(max-width: 768px) 100vw, 33vw')}
                 alt="Al Novelle training suite" 
                 className="gallery-frame-img"
                 loading="lazy"
@@ -113,7 +114,7 @@ export default function GalleryPreview({ hideHeader = false }: GalleryPreviewPro
             </div>
             <div className="gallery-frame scroll-reveal reveal-from-left reveal-delay-3" style={{ height: '300px' }}>
               <img 
-                src="/academy-images/refined-al-novelle-training-centre-interior-1.png" 
+                {...optimizedImg('/academy-images/refined-al-novelle-training-centre-interior-1.png', '(max-width: 768px) 100vw, 33vw')}
                 alt="Aesthetic treatment workstations" 
                 className="gallery-frame-img"
                 loading="lazy"
@@ -125,7 +126,7 @@ export default function GalleryPreview({ hideHeader = false }: GalleryPreviewPro
           <div className="gallery-masonry-col col-shifted">
             <div className="gallery-frame scroll-reveal reveal-from-right reveal-delay-2" style={{ height: '320px' }}>
               <img 
-                src="/academy-images/elegant-al-novelle-training-centre-1.png" 
+                {...optimizedImg('/academy-images/elegant-al-novelle-training-centre-1.png', '(max-width: 768px) 100vw, 33vw')}
                 alt="Supervised practical practice stations" 
                 className="gallery-frame-img"
                 loading="lazy"
@@ -133,7 +134,7 @@ export default function GalleryPreview({ hideHeader = false }: GalleryPreviewPro
             </div>
             <div className="gallery-frame scroll-reveal reveal-from-right reveal-delay-4" style={{ height: '400px' }}>
               <img 
-                src="/academy-images/al-novelle-training-centre-interior.png" 
+                {...optimizedImg('/academy-images/al-novelle-training-centre-interior.png', '(max-width: 768px) 100vw, 33vw')}
                 alt="Training Auditorium space for lectures and demonstrations" 
                 className="gallery-frame-img"
                 loading="lazy"
@@ -145,7 +146,7 @@ export default function GalleryPreview({ hideHeader = false }: GalleryPreviewPro
           <div className="gallery-masonry-col">
             <div className="gallery-frame scroll-reveal reveal-from-left reveal-delay-3" style={{ height: '450px' }}>
               <img 
-                src="/academy-images/refined-aesthetic-training-centre-interior.png" 
+                {...optimizedImg('/academy-images/refined-aesthetic-training-centre-interior.png', '(max-width: 768px) 100vw, 33vw')}
                 alt="Al Novelle Reception and Welcome Area" 
                 className="gallery-frame-img"
                 loading="lazy"
@@ -153,7 +154,7 @@ export default function GalleryPreview({ hideHeader = false }: GalleryPreviewPro
             </div>
             <div className="gallery-frame scroll-reveal reveal-from-right reveal-delay-5" style={{ height: '280px' }}>
               <img 
-                src="/academy-images/polished-aesthetic-training-centre-interior.png" 
+                {...optimizedImg('/academy-images/polished-aesthetic-training-centre-interior.png', '(max-width: 768px) 100vw, 33vw')}
                 alt="Aesthetic equipment and clinical suite" 
                 className="gallery-frame-img"
                 loading="lazy"
@@ -170,7 +171,7 @@ export default function GalleryPreview({ hideHeader = false }: GalleryPreviewPro
           }}>
             <Link href="/gallery" className="btn-premium">
               <div className="btn-icon-wrapper">
-                <img src="/logos/gold-logomark.png" alt="" />
+                <img {...LOGOMARK_IMG} alt="" />
               </div>
               Explore Full Gallery
             </Link>

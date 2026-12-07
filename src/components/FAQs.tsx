@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
 import { withWhatsapp } from '@/lib/settings/format';
 import { homeFaqs } from '@/lib/content/home-faqs';
+import { optimizedImg } from '@/lib/images/optimized';
 
 export default function FAQs() {
   const settings = useSiteSettings();
@@ -86,7 +87,8 @@ export default function FAQs() {
               boxShadow: '0 8px 30px rgba(74, 55, 40, 0.02)'
             }}>
               <img 
-                src="/academy-images/al-novelle-training-centre-interior.png" 
+                loading="lazy"
+                {...optimizedImg('/academy-images/al-novelle-training-centre-interior.png', '(max-width: 768px) 100vw, 40vw')}
                 alt="Al Novelle admissions and training space" 
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               />

@@ -3,6 +3,7 @@ import React from 'react';
 import Link from 'next/link';
 import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
 import { withWhatsapp } from '@/lib/settings/format';
+import { LOGOMARK_IMG, optimizedImg } from '@/lib/images/optimized';
 
 const WA_URL = 'https://wa.me/971507629543?text=Hello%20Al%20Novelle%2C%20I%20would%20like%20to%20know%20more%20about%20your%20clinical%20training%20facilities.';
 
@@ -123,7 +124,7 @@ export default function VisionMission() {
                 rel="noopener noreferrer" 
                 className="btn-premium"
               >
-                <span className="btn-icon-wrapper"><img src="/logos/gold-logomark.png" alt="" /></span>
+                <span className="btn-icon-wrapper"><img {...LOGOMARK_IMG} alt="" /></span>
                 Enquire About Training Suites
               </a>
 
@@ -131,7 +132,7 @@ export default function VisionMission() {
                 href="/gallery" 
                 className="btn-premium-light"
               >
-                <span className="btn-icon-wrapper"><img src="/logos/gold-logomark.png" alt="" /></span>
+                <span className="btn-icon-wrapper"><img {...LOGOMARK_IMG} alt="" /></span>
                 View Academy Spaces
               </Link>
             </div>
@@ -149,7 +150,8 @@ export default function VisionMission() {
               height: '420px'
             }}>
               <img 
-                src="/academy-images/al-novelle-training-centre-interior.png" 
+                loading="lazy"
+                {...optimizedImg('/academy-images/al-novelle-training-centre-interior.png', '(max-width: 768px) 100vw, 45vw')}
                 alt="Al Novelle practical training facility in Abu Dhabi"
                 style={{
                   width: '100%',

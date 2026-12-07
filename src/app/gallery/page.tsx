@@ -3,6 +3,7 @@ import Navigation from '@/components/Navigation';
 import BookConsultation from '@/components/BookConsultation';
 import Footer from '@/components/Footer';
 import WhatsAppButton from '@/components/WhatsAppButton';
+import { optimizedBackground, optimizedImg } from '@/lib/images/optimized';
 
 
 const GALLERY_IMAGES = [
@@ -63,7 +64,7 @@ export default function GalleryPage() {
         position: 'relative',
         paddingTop: '140px', 
         paddingBottom: '60px',
-        background: 'linear-gradient(180deg, rgba(250, 248, 245, 0.88) 0%, rgba(250, 248, 245, 0.98) 100%), url("/academy-images/polished-al-novelle-training-centre-interior.png") center/cover no-repeat',
+        background: `linear-gradient(180deg, rgba(250, 248, 245, 0.88) 0%, rgba(250, 248, 245, 0.98) 100%), url("${optimizedBackground('/academy-images/polished-al-novelle-training-centre-interior.png')}") center/cover no-repeat`,
         borderBottom: '1px solid rgba(197, 160, 89, 0.2)' 
       }}>
         <div className="container" style={{ maxWidth: '1260px', margin: '0 auto', padding: '0 24px' }}>
@@ -137,7 +138,8 @@ export default function GalleryPage() {
               >
                 <div style={{ height: '260px', overflow: 'hidden', background: '#F5EFE6' }}>
                   <img 
-                    src={item.src} 
+                    loading="lazy"
+                    {...optimizedImg(item.src, '(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw')}
                     alt={item.title} 
                     style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.6s ease' }}
                     className="gallery-card-img"

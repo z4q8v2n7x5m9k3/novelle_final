@@ -1,18 +1,20 @@
+/* Brand fonts, self-hosted (P6, DECISIONS #96): same files and family names as before, served
+   from this site with long-lived caching instead of fonts.gstatic.com / framerusercontent.com. */
 @font-face {
   font-family: "Hedvig Letters Serif";
-  src: url("https://fonts.gstatic.com/s/hedviglettersserif/v4/OD5puN2I2mekHmyoU1Kj2AXOd5_7v7gIDlX8quj7viQ_N1HixEAZerfcvSGpZg.woff2");
+  src: url("/fonts/hedvig-letters-serif-400.woff2");
   font-display: swap;
   font-weight: 400;
 }
 @font-face {
   font-family: "General Sans";
-  src: url("https://framerusercontent.com/third-party-assets/fontshare/wf/3RZHWSNONLLWJK3RLPEKUZOMM56GO4LJ/BPDRY7AHVI3MCDXXVXTQQ76H3UXA63S3/SB2OEB6IKZPRR6JT4GFJ2TFT6HBB6AZN.woff2");
+  src: url("/fonts/general-sans-500.woff2");
   font-display: swap;
   font-weight: 500;
 }
 @font-face {
   font-family: "General Sans";
-  src: url("https://framerusercontent.com/third-party-assets/fontshare/wf/K46YRH762FH3QJ25IQM3VAXAKCHEXXW4/ISLWQPUZHZF33LRIOTBMFOJL57GBGQ4B/3ZLMEXZEQPLTEPMHTQDAUXP5ZZXCZAEN.woff2");
+  src: url("/fonts/general-sans-600.woff2");
   font-display: swap;
   font-weight: 600;
 }

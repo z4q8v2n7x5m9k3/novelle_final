@@ -1,0 +1,77 @@
+{
+  "home": {
+    "path": "/",
+    "performance": 99,
+    "performanceRuns": [
+      89,
+      99,
+      100
+    ],
+    "accessibility": 96,
+    "bestPractices": 100,
+    "seo": 100,
+    "lcpMs": 2184,
+    "cls": 0,
+    "tbtMs": 18,
+    "fcpMs": 907,
+    "failing": [
+      "color-contrast: Background and foreground colors do not have a sufficient contrast ratio."
+    ]
+  },
+  "courses": {
+    "path": "/courses",
+    "performance": 90,
+    "performanceRuns": [
+      89,
+      99,
+      90
+    ],
+    "accessibility": 93,
+    "bestPractices": 100,
+    "seo": 100,
+    "lcpMs": 1807,
+    "cls": 0,
+    "tbtMs": 6,
+    "fcpMs": 907,
+    "failing": [
+      "heading-order: Heading elements are not in a sequentially-descending order",
+      "select-name: Select elements do not have associated label elements."
+    ]
+  },
+  "course": {
+    "path": "/courses/facial-skin-care-treatments",
+    "performance": 99,
+    "performanceRuns": [
+      99,
+      100,
+      99
+    ],
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100,
+    "lcpMs": 1884,
+    "cls": 0,
+    "tbtMs": 13,
+    "fcpMs": 907,
+    "failing": []
+  },
+  "article": {
+    "path": "/blog/why-structured-training-opens-doors-globally",
+    "performance": 100,
+    "performanceRuns": [
+      100,
+      100,
+      100
+    ],
+    "accessibility": 96,
+    "bestPractices": 100,
+    "seo": 100,
+    "lcpMs": 1730,
+    "cls": 0,
+    "tbtMs": 11,
+    "fcpMs": 905,
+    "failing": [
+      "color-contrast: Background and foreground colors do not have a sufficient contrast ratio."
+    ]
+  }
+}

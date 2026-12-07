@@ -6,6 +6,7 @@ import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
 import { whatsappUrl } from '@/lib/settings/format';
 import { DEFAULT_SETTINGS } from '@/lib/settings/defaults';
 import type { HomepageContent } from '@/lib/validation/settings';
+import { LOGOMARK_IMG, optimizedBackground, optimizedImg } from '@/lib/images/optimized';
 
 export const GENERAL_WA_TEXT = 'Hello Al Novelle Academy, I would like to know more about your courses.';
 
@@ -94,7 +95,7 @@ export default function Hero({ content = DEFAULT_SETTINGS['homepage.content'].he
           left: 0;
           width: 100%;
           height: 120%;
-          background-image: url('${content.backgroundImage}');
+          background-image: url('${optimizedBackground(content.backgroundImage)}');
           background-size: cover;
           background-position: center;
           z-index: 0;
@@ -510,11 +511,11 @@ export default function Hero({ content = DEFAULT_SETTINGS['homepage.content'].he
           {/* SIGNATURE NOVELLE BUTTONS WITH ROTATING LOGOMARK */}
           <div className="hero-btn-container" style={{ display: 'flex', gap: '16px', justifyContent: 'center', flexWrap: 'wrap', marginBottom: '24px', zIndex: 10 }}>
             <Link href="/courses" className="btn-premium">
-              <span className="btn-icon-wrapper"><img src="/logos/gold-logomark.png" alt="" /></span>
+              <span className="btn-icon-wrapper"><img {...LOGOMARK_IMG} alt="" /></span>
               Explore Courses
             </Link>
             <a href={WA_URL} target="_blank" rel="noopener noreferrer" className="btn-premium-glass">
-              <span className="btn-icon-wrapper"><img src="/logos/gold-logomark.png" alt="" /></span>
+              <span className="btn-icon-wrapper"><img {...LOGOMARK_IMG} alt="" /></span>
               Speak to Admissions
             </a>
           </div>
@@ -532,7 +533,7 @@ export default function Hero({ content = DEFAULT_SETTINGS['homepage.content'].he
                   style={{ transform: `rotate(${angle}deg)` } as React.CSSProperties}
                 >
                   <Link href={`/courses/${cat.slug}`} className="hero-treatment-pill" aria-label={`Explore ${cat.title}`}>
-                    <img src={cat.hero_image_url ?? ''} alt="" className="hero-pill-img" />
+                    <img {...optimizedImg(cat.hero_image_url, '96px')} alt="" className="hero-pill-img" />
                     <span className="hero-pill-text">{cat.pill_label}</span>
                   </Link>
                 </div>
@@ -549,7 +550,7 @@ export default function Hero({ content = DEFAULT_SETTINGS['homepage.content'].he
         {/* INNER PREMIUM CENTER BUTTON */}
         <Link href="/courses" className="hero-center-badge">
           <div className="hero-badge-logo-container">
-            <img src="/logos/gold-logomark.png" alt="Al Novelle" className="hero-badge-logo" />
+            <img {...LOGOMARK_IMG} alt="Al Novelle" className="hero-badge-logo" />
           </div>
           <span className="hero-badge-cta">Explore our programmes</span>
         </Link>

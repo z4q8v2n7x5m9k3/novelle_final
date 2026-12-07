@@ -41,9 +41,9 @@ const VALID_ELEMENTS = [
 
 /** Variables and fonts the public site defines in globals.css, for the editor iframe. */
 const CONTENT_STYLE = `
-@font-face { font-family: "Hedvig Letters Serif"; src: url("https://fonts.gstatic.com/s/hedviglettersserif/v4/OD5puN2I2mekHmyoU1Kj2AXOd5_7v7gIDlX8quj7viQ_N1HixEAZerfcvSGpZg.woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "General Sans"; src: url("https://framerusercontent.com/third-party-assets/fontshare/wf/3RZHWSNONLLWJK3RLPEKUZOMM56GO4LJ/BPDRY7AHVI3MCDXXVXTQQ76H3UXA63S3/SB2OEB6IKZPRR6JT4GFJ2TFT6HBB6AZN.woff2"); font-weight: 500; font-display: swap; }
-@font-face { font-family: "General Sans"; src: url("https://framerusercontent.com/third-party-assets/fontshare/wf/K46YRH762FH3QJ25IQM3VAXAKCHEXXW4/ISLWQPUZHZF33LRIOTBMFOJL57GBGQ4B/3ZLMEXZEQPLTEPMHTQDAUXP5ZZXCZAEN.woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Hedvig Letters Serif"; src: url("/fonts/hedvig-letters-serif-400.woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "General Sans"; src: url("/fonts/general-sans-500.woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "General Sans"; src: url("/fonts/general-sans-600.woff2"); font-weight: 600; font-display: swap; }
 :root { --deep-gold: #986a3e; --charcoal: #633b2c; --text-secondary: #7a685d; --font-heading: "Hedvig Letters Serif", Georgia, serif; --font-body: "General Sans", "Inter", sans-serif; }
 body.article-body { margin: 24px 28px; max-width: 800px; background: #fff; }
 .article-body img[data-mce-selected] { outline: 3px solid #d3a13f; }

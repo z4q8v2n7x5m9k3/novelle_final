@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
 import { withWhatsapp } from '@/lib/settings/format';
+import { LOGOMARK_IMG } from '@/lib/images/optimized';
 
 const links = [
   ['01', 'Home', '/'],
@@ -63,14 +64,14 @@ export default function Navigation() {
 
         <div className="navbar-cta desktop-only">
           <Link href="/contact#admissions" className="btn-premium">
-            <span className="btn-icon-wrapper"><img src="/logos/gold-logomark.png" alt="" /></span>
+            <span className="btn-icon-wrapper"><img {...LOGOMARK_IMG} alt="" /></span>
             Apply Today
           </Link>
         </div>
 
         <div className="mobile-actions-wrapper">
           <Link href="/contact#admissions" className="mobile-cta">
-            <span><img src="/logos/gold-logomark.png" alt="" /></span>
+            <span><img {...LOGOMARK_IMG} alt="" /></span>
             Apply
           </Link>
           <button

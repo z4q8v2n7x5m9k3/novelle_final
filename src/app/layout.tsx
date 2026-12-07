@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { preload } from "react-dom";
 import "./globals.css";
 import ClientProviders from "@/components/ClientProviders";
 import { getSiteSettings } from "@/lib/data/public";
@@ -6,6 +7,7 @@ import { toPublicSettings } from "@/lib/settings/format";
 import { siteUrl } from "@/lib/seo/post";
 import { OG_LOCALE, OG_SIZE } from "@/lib/seo/metadata";
 import { serializeJsonLd, siteGraph } from "@/lib/seo/jsonld";
+import { LOGOMARK_IMG } from "@/lib/images/optimized";
 
 /**
  * Root layout (S-03, S-09). Sitewide defaults come from site settings: the title template, the
@@ -56,6 +58,13 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const settings = await getSiteSettings();
+  // Self-hosted brand fonts (DECISIONS #96): preload the two faces used above the fold so text
+  // renders in the brand fonts sooner; the 600 weight loads on demand.
+  for (const font of ["/fonts/hedvig-letters-serif-400.woff2", "/fonts/general-sans-500.woff2"]) {
+    preload(font, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+  }
+  // The loading screen's logo is the first large paint on a first visit (LCP); fetch it early.
+  preload(LOGOMARK_IMG.src, { as: "image", imageSrcSet: LOGOMARK_IMG.srcSet, imageSizes: LOGOMARK_IMG.sizes, fetchPriority: "high" });
   return (
     <html lang="en">
       <body>

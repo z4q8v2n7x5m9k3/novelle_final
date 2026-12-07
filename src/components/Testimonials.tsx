@@ -1,5 +1,6 @@
 'use client';
 import React, { useState } from 'react';
+import { optimizedImg } from '@/lib/images/optimized';
 
 interface Review {
   id: string;
@@ -166,7 +167,7 @@ export default function Testimonials() {
                 border: '1px solid rgba(197, 160, 89, 0.3)',
                 flexShrink: 0
               }}>
-                <img src={current.avatar} alt={current.author} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 20%' }} />
+                <img loading="lazy" {...optimizedImg(current.avatar, '96px')} alt={current.author} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 20%' }} />
               </div>
               <div>
                 <strong style={{

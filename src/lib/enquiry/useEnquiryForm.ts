@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { enquirySchema, type EnquirySource } from './schema';
+import type { EnquirySource } from './schema';
 
 /**
  * Shared behaviour for every enquiry form (D-02): the homepage "Book your visit" form and the
@@ -62,23 +62,25 @@ export function useEnquiryForm(source: EnquirySource) {
 
   const submit = async (values: Record<string, unknown>) => {
     if (inFlight.current) return; // double-submit prevention (also covers double clicks before re-render)
+    inFlight.current = true;
     setFormError(null);
     const payload = { ...values, source, website, startedAt: startedAt.current };
 
-    const check = enquirySchema.safeParse(payload);
-    if (!check.success) {
-      const errors: Record<string, string> = {};
-      for (const issue of check.error.issues) {
-        const key = issue.path.map(String).join('.') || '_form';
-        errors[key] ??= issue.message;
-      }
-      showFieldErrors(errors);
-      return;
-    }
-
-    inFlight.current = true;
-    setStatus('sending');
     try {
+      // The schema (and zod) load on the first submit, not with the page (P6, D-03).
+      const { enquirySchema } = await import('./schema');
+      const check = enquirySchema.safeParse(payload);
+      if (!check.success) {
+        const errors: Record<string, string> = {};
+        for (const issue of check.error.issues) {
+          const key = issue.path.map(String).join('.') || '_form';
+          errors[key] ??= issue.message;
+        }
+        showFieldErrors(errors);
+        return;
+      }
+
+      setStatus('sending');
       const res = await fetch('/api/inquiries', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

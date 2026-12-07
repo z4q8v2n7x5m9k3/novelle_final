@@ -1,4 +1,4 @@
-import { SLUG_PATTERN } from '@/lib/validation/common';
+import { SLUG_PATTERN } from '@/lib/validation/patterns';
 
 /**
  * Enquiry pre-selection (C-08): a course page links to the enquiry form with ?course=<slug>. The

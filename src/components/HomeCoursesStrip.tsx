@@ -1,6 +1,7 @@
 'use client';
 import React, { useRef } from 'react';
 import Link from 'next/link';
+import { optimizedImg } from '@/lib/images/optimized';
 
 /** One card in the strip: the first published courses in listing order (C-12). */
 export interface CourseTrack {
@@ -127,7 +128,8 @@ export default function HomeCoursesStrip({ tracks = [] }: { tracks?: CourseTrack
                     background: '#F5EFE6'
                   }}>
                     <img 
-                      src={img} 
+                      loading="lazy"
+                      {...optimizedImg(img, '72px')}
                       alt="Al Novelle Learner" 
                       style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 20%' }} 
                     />
@@ -244,7 +246,8 @@ export default function HomeCoursesStrip({ tracks = [] }: { tracks?: CourseTrack
                 className="track-card-item"
               >
                 <img 
-                  src={t.image} 
+                  loading="lazy"
+                  {...optimizedImg(t.image, '(max-width: 768px) 80vw, 25vw')}
                   alt={t.title} 
                   style={{
                     position: 'absolute',

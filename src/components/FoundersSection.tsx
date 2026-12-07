@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
 import { withWhatsapp } from '@/lib/settings/format';
+import { LOGOMARK_IMG, optimizedImg } from '@/lib/images/optimized';
 
 interface Specialist {
   id: string;
@@ -260,7 +261,8 @@ export default function FoundersSection() {
           >
             <img 
               key={active.id}
-              src={active.image} 
+              loading="lazy"
+              {...optimizedImg(active.image, '(max-width: 768px) 100vw, 40vw')}
               alt={active.name}
               style={{
                 width: '100%',
@@ -431,7 +433,7 @@ export default function FoundersSection() {
                 rel="noopener noreferrer"
                 className="btn-premium"
               >
-                <span className="btn-icon-wrapper"><img src="/logos/gold-logomark.png" alt="" /></span>
+                <span className="btn-icon-wrapper"><img {...LOGOMARK_IMG} alt="" /></span>
                 <span>Consult with {active.shortName}</span>
               </a>
 
@@ -439,7 +441,7 @@ export default function FoundersSection() {
                 href={active.aboutHash}
                 className="btn-premium-light"
               >
-                <span className="btn-icon-wrapper"><img src="/logos/gold-logomark.png" alt="" /></span>
+                <span className="btn-icon-wrapper"><img {...LOGOMARK_IMG} alt="" /></span>
                 <span>Know More on About Page</span>
               </Link>
             </div>

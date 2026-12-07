@@ -5,6 +5,7 @@ import BookConsultation from '@/components/BookConsultation';
 import Footer from '@/components/Footer';
 import { CourseCard, type CourseCardData } from '@/components/course/CourseCard';
 import { categoriesInOrder } from '@/lib/courses/related';
+import { optimizedBackground } from '@/lib/images/optimized';
 
 /**
  * /courses listing UI (pre-CMS design, unchanged). Published courses come from the database in
@@ -48,7 +49,7 @@ export function CoursesListing({ courses }: { courses: CourseCardData[] }) {
         position: 'relative',
         paddingTop: '140px', 
         paddingBottom: '60px', 
-        background: 'linear-gradient(180deg, rgba(250, 248, 245, 0.88) 0%, rgba(250, 248, 245, 0.98) 100%), url("/academy-images/al-novelle-training-centre-interior.png") center/cover no-repeat', 
+        background: `linear-gradient(180deg, rgba(250, 248, 245, 0.88) 0%, rgba(250, 248, 245, 0.98) 100%), url("${optimizedBackground('/academy-images/al-novelle-training-centre-interior.png')}") center/cover no-repeat`, 
         borderBottom: '1px solid rgba(197, 160, 89, 0.2)' 
       }}>
         <div className="container" style={{ maxWidth: '1260px', margin: '0 auto', padding: '0 24px' }}>
@@ -136,6 +137,7 @@ export function CoursesListing({ courses }: { courses: CourseCardData[] }) {
           <div className="courses-mobile-select" style={{ display: 'none' }}>
             <div style={{ position: 'relative', width: '100%' }}>
               <select
+                aria-label="Filter courses by category"
                 value={activeCategory}
                 onChange={e => setActiveCategory(e.target.value)}
                 style={{
@@ -176,7 +178,7 @@ export function CoursesListing({ courses }: { courses: CourseCardData[] }) {
             gap: '28px' 
           }}>
             {filteredCourses.map((course, i) => (
-              <CourseCard key={course.slug} course={course} index={i} />
+              <CourseCard key={course.slug} course={course} index={i} headingLevel="h2" />
             ))}
           </div>
         </div>

@@ -1,0 +1,81 @@
+Route (app)                                                     Revalidate  Expire
+┌ ○ /                                                                   1m      1y
+├ ○ /_not-found                                                         5m      1y
+├ ○ /about                                                              5m      1y
+├ ƒ /admin
+├ ƒ /admin/account
+├ ƒ /admin/auth/confirm
+├ ƒ /admin/authors
+├ ƒ /admin/blog
+├ ƒ /admin/blog/[id]
+├ ƒ /admin/blog/new
+├ ƒ /admin/categories
+├ ƒ /admin/courses
+├ ƒ /admin/courses/[id]
+├ ƒ /admin/courses/new
+├ ○ /admin/forgot-password                                              5m      1y
+├ ƒ /admin/login
+├ ƒ /admin/media
+├ ƒ /admin/mfa
+├ ƒ /admin/people
+├ ƒ /admin/reset-password
+├ ƒ /admin/seo
+├ ƒ /admin/settings
+├ ƒ /admin/tags
+├ ƒ /admin/taxonomy
+├ ƒ /admin/trainers
+├ ƒ /admin/users
+├ ƒ /api/admin/authors
+├ ƒ /api/admin/authors/[id]
+├ ƒ /api/admin/categories
+├ ƒ /api/admin/categories/[id]
+├ ƒ /api/admin/courses
+├ ƒ /api/admin/courses/[id]
+├ ƒ /api/admin/courses/[id]/duplicate
+├ ƒ /api/admin/courses/[id]/status
+├ ƒ /api/admin/courses/reorder
+├ ƒ /api/admin/courses/slug-check
+├ ƒ /api/admin/media
+├ ƒ /api/admin/media/[id]
+├ ƒ /api/admin/posts
+├ ƒ /api/admin/posts/[id]
+├ ƒ /api/admin/posts/[id]/duplicate
+├ ƒ /api/admin/posts/slug-check
+├ ƒ /api/admin/preview
+├ ƒ /api/admin/preview/exit
+├ ƒ /api/admin/seo
+├ ƒ /api/admin/settings
+├ ƒ /api/admin/tags
+├ ƒ /api/admin/tags/[id]
+├ ƒ /api/admin/trainers
+├ ƒ /api/admin/trainers/[id]
+├ ƒ /api/admin/users
+├ ƒ /api/admin/users/[id]
+├ ○ /api/courses                                                        1m      1y
+├ ƒ /api/inquiries
+├ ○ /apple-icon.png
+├ ○ /blog                                                               1m      1y
+├   /blog/[slug]
+│ ├ ● /blog/understanding-laser-hair-removal-safety-skin-types          1m      1y
+│ ├ ● /blog/why-structured-training-opens-doors-globally                1m      1y
+│ ├ ● /blog/rise-of-medical-aesthetics-uae-opportunities                1m      1y
+│ └ ● /blog/skin-science-foundations-for-aesthetic-practice             1m      1y
+├ ○ /contact                                                            5m      1y
+├ ○ /courses                                                            1m      1y
+├   /courses/[slug]
+│ ├ ● /courses/facial-skin-care-treatments                              1m      1y
+│ ├ ● /courses/body-treatment-techniques                                1m      1y
+│ ├ ● /courses/massage-therapy-fundamentals                             1m      1y
+│ └ ● [+13 more paths]
+├ ○ /gallery                                                            5m      1y
+├ ○ /icon.png
+├ ƒ /robots.txt
+├ ○ /sitemap                                                            5m      1y
+└ ○ /sitemap.xml                                                        1m      1y
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+ƒ  (Dynamic)  server-rendered on demand

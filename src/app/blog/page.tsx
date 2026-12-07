@@ -4,6 +4,7 @@ import Footer from '@/components/Footer';
 import BlogIndex from '@/components/blog/BlogIndex';
 import { getPostSummaries, getPublicCategories } from '@/lib/data/public';
 import { orderCategories, toCard } from '@/lib/blog/public-view';
+import { optimizedBackground } from '@/lib/images/optimized';
 
 /**
  * /blog (B-13): live articles from Supabase, same design as before. Statically generated and
@@ -24,7 +25,7 @@ export default async function BlogPage() {
         position: 'relative',
         paddingTop: '140px', 
         paddingBottom: '60px', 
-        background: 'linear-gradient(180deg, rgba(250, 248, 245, 0.88) 0%, rgba(250, 248, 245, 0.98) 100%), url("/academy-images/al-novelle-training-centre-interior.png") center/cover no-repeat', 
+        background: `linear-gradient(180deg, rgba(250, 248, 245, 0.88) 0%, rgba(250, 248, 245, 0.98) 100%), url("${optimizedBackground('/academy-images/al-novelle-training-centre-interior.png')}") center/cover no-repeat`, 
         borderBottom: '1px solid rgba(197, 160, 89, 0.2)' 
       }}>
         <div className="container" style={{ maxWidth: '1260px', margin: '0 auto', padding: '0 24px' }}>

@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
 import { withWhatsapp } from '@/lib/settings/format';
+import { optimizedImg } from '@/lib/images/optimized';
 
 /**
  * Course card from the /courses listing (pre-CMS design, unchanged), shared with the related
@@ -54,7 +55,12 @@ export const WhatsAppIcon = () => (
   </svg>
 );
 
-export function CourseCard({ course, index }: { course: CourseCardData; index: number }) {
+/**
+ * `headingLevel`: h2 on the /courses listing (directly under the page h1), h3 under "Related
+ * courses" (an h2). The inline styles fix the look, so the level never changes the design.
+ */
+export function CourseCard({ course, index, headingLevel = 'h3' }: { course: CourseCardData; index: number; headingLevel?: 'h2' | 'h3' }) {
+  const Heading = headingLevel;
   const { ref, visible } = useInView();
   const { whatsapp } = useSiteSettings();
 
@@ -104,7 +110,8 @@ export function CourseCard({ course, index }: { course: CourseCardData; index: n
       <div style={{ height: '210px', overflow: 'hidden', position: 'relative', background: '#F5EFE6' }}>
         <Link href={href} tabIndex={-1} aria-hidden="true" style={{ display: 'block', width: '100%', height: '100%' }}>
           <img
-            src={course.hero_image_url ?? ''}
+            loading="lazy"
+            {...optimizedImg(course.hero_image_url, '(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw')}
             alt={course.hero_image_alt || course.title}
             style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.6s ease' }}
             onMouseEnter={e => (e.currentTarget.style.transform = 'scale(1.05)')}
@@ -152,7 +159,7 @@ export function CourseCard({ course, index }: { course: CourseCardData; index: n
           <span style={{ fontSize: '13px', color: '#c5a059', fontFamily: '"General Sans", sans-serif', fontWeight: 600, display: 'block', direction: 'rtl', textAlign: 'left' }}>
             {course.title_ar}
           </span>
-          <h3 style={{
+          <Heading style={{
             fontFamily: '"Hedvig Letters Serif", Georgia, serif',
             fontSize: '20px',
             color: '#633b2c',
@@ -164,7 +171,7 @@ export function CourseCard({ course, index }: { course: CourseCardData; index: n
             <Link href={href} className="course-card-title-link" style={{ color: 'inherit', textDecoration: 'none' }}>
               {course.title}
             </Link>
-          </h3>
+          </Heading>
         </div>
 
         <p style={{
