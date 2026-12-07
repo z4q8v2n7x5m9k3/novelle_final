@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { requireRole } from '@/lib/auth/session';
 import { STAFF } from '@/lib/auth/roles';
-import { jsonError, jsonOk, readJson } from '@/lib/api/json';
+import { jsonError, jsonOk, readJson, serverError } from '@/lib/api/json';
 import { MediaError, deleteMedia, mediaUsage, updateMediaAlt } from '@/lib/admin/media';
 
 /** M-04: edit alt text, list usage, delete (blocked while the image is used). Staff only. */
@@ -18,7 +18,7 @@ async function idFrom(ctx: Ctx) {
 
 function fail(err: unknown) {
   if (err instanceof MediaError) return jsonError(err.status, err.message, err.code, err.usage ? { usage: err.usage } : undefined);
-  throw err;
+  return serverError(err);
 }
 
 export async function GET(_req: NextRequest, ctx: Ctx) {

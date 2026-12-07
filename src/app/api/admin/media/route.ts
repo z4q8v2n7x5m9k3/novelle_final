@@ -3,7 +3,7 @@ import { requireRole } from '@/lib/auth/session';
 import { STAFF } from '@/lib/auth/roles';
 import { consumeLimits } from '@/lib/auth/rate-limit';
 import { LIMITS, retryMessage } from '@/lib/auth/rate-limit-policy';
-import { jsonError, jsonOk } from '@/lib/api/json';
+import { jsonError, jsonOk, serverError } from '@/lib/api/json';
 import { MediaError, listMedia, uploadMedia } from '@/lib/admin/media';
 import { UploadRejected } from '@/lib/media/process';
 import { MAX_UPLOAD_BYTES, UPLOAD_MESSAGES } from '@/lib/media/rules';
@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
     return jsonOk(await listMedia(auth.session.supabase, { q: sp.get('q') ?? '', page: Number(sp.get('page') ?? 1) || 1 }));
   } catch (err) {
     if (err instanceof MediaError) return jsonError(err.status, err.message, err.code);
-    throw err;
+    return serverError(err);
   }
 }
 
@@ -66,6 +66,6 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     if (err instanceof UploadRejected) return jsonError(400, err.message, err.code, { fieldErrors: { file: err.message } });
     if (err instanceof MediaError) return jsonError(err.status, err.message, err.code);
-    throw err;
+    return serverError(err);
   }
 }

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { requireRole } from '@/lib/auth/session';
 import { ADMIN_ONLY, ROLES } from '@/lib/auth/roles';
 import { inviteStaff, listStaff, UserAdminError } from '@/lib/admin/users';
-import { jsonError, readJson } from '@/lib/api/json';
+import { jsonError, readJson, serverError } from '@/lib/api/json';
 
 /** A-01, A-07: staff list and invitations. Admins only (401 signed out, 403 editors / pending MFA). */
 
@@ -15,7 +15,7 @@ export async function GET() {
     return NextResponse.json({ users: await listStaff() }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
     if (err instanceof UserAdminError) return jsonError(err.status, err.message, err.code);
-    throw err;
+    return serverError(err);
   }
 }
 
@@ -34,6 +34,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ user: await inviteStaff(body.data) }, { status: 201 });
   } catch (err) {
     if (err instanceof UserAdminError) return jsonError(err.status, err.message, err.code);
-    throw err;
+    return serverError(err);
   }
 }

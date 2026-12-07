@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
+import { connection } from 'next/server';
 import './admin.css';
 
 // Admin UI typeface: self-hosted by next/font at build time (no runtime request to Google).
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
   twitter: null,
 };
 
-export default function AdminRootLayout({ children }: { children: React.ReactNode }) {
+export default async function AdminRootLayout({ children }: { children: React.ReactNode }) {
+  await connection(); // render every admin page per request, so its scripts carry the CSP nonce
   return <div className={`adm-root ${inter.variable}`}>{children}</div>;
 }

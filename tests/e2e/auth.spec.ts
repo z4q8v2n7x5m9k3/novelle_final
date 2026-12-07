@@ -120,6 +120,12 @@ test.describe('with test accounts', () => {
     await expect(page).toHaveURL(/\/admin\/users$/);
     await expect(page.getByRole('heading', { name: 'Users', level: 1 })).toBeVisible();
 
+    // A-04: the session lives only in httpOnly cookies, out of reach of page scripts.
+    const authCookies = (await page.context().cookies()).filter((c) => /^sb-.*auth-token/.test(c.name));
+    expect(authCookies.length).toBeGreaterThan(0);
+    for (const c of authCookies) expect(c).toMatchObject({ httpOnly: true, sameSite: 'Lax' });
+    expect(await page.evaluate(() => document.cookie + JSON.stringify(localStorage))).not.toContain('auth-token');
+
     await page.goto('/admin');
     await expect(page.getByTestId('stat-published-posts')).toBeVisible();
     await expect(page.getByTestId('stat-published-courses')).toContainText('of 16');
@@ -220,6 +226,8 @@ test.describe('admin screenshots', () => {
     fs.mkdirSync(dir, { recursive: true });
     await page.goto('/admin/login');
     await page.screenshot({ path: path.join(dir, 'admin-login.png'), fullPage: true });
+    await page.goto('/admin/forgot-password');
+    await page.screenshot({ path: path.join(dir, 'admin-forgot-password.png'), fullPage: true });
   });
 
   test('dashboard and users', async ({ page }) => {
@@ -228,6 +236,10 @@ test.describe('admin screenshots', () => {
     await signIn(page, users().admin);
     await expect(page.getByTestId('stat-published-posts')).toBeVisible();
     await page.screenshot({ path: path.join(dir, 'admin-dashboard.png'), fullPage: true });
+    for (const name of ['account', 'categories', 'trainers']) {
+      await page.goto(`/admin/${name}`, { waitUntil: 'networkidle' });
+      await page.screenshot({ path: path.join(dir, `admin-${name}.png`), fullPage: true });
+    }
     await page.goto('/admin/users');
     await expect(page.getByRole('heading', { name: 'Users', level: 1 })).toBeVisible();
     // Mask every real (non-test) account so no personal email ends up in the repo.

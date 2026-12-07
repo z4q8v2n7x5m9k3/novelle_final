@@ -1,6 +1,6 @@
 import 'server-only';
 import type { NextRequest } from 'next/server';
-import { jsonError } from '@/lib/api/json';
+import { jsonError, serverError } from '@/lib/api/json';
 import { PostError } from './posts';
 
 /** Shared helpers for the /api/admin/posts handlers. */
@@ -9,7 +9,7 @@ export function postErrorResponse(err: unknown) {
   if (err instanceof PostError) {
     return jsonError(err.status, err.message, err.code, err.fieldErrors ? { fieldErrors: err.fieldErrors } : undefined);
   }
-  throw err;
+  return serverError(err);
 }
 
 export function validation(fieldErrors: Record<string, string>) {

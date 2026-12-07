@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { NextResponse, type NextRequest } from 'next/server';
 import type { z } from 'zod';
 
@@ -10,6 +11,16 @@ export function jsonError(status: number, error: string, code?: string, extra?: 
     { error, ...(code ? { code } : {}), ...(extra ?? {}) },
     { status, headers: { 'Cache-Control': 'no-store' } },
   );
+}
+
+/**
+ * Unexpected error → the same JSON shape as every other API error, with no internal detail. The
+ * cause goes to the server log. Next's own control-flow errors are passed on.
+ */
+export function serverError(err: unknown) {
+  unstable_rethrow(err);
+  console.error('[api] unexpected error', err);
+  return jsonError(500, 'Something went wrong. Please try again.', 'SERVER_ERROR');
 }
 
 /** zod issues -> { field: message } (first message per field; nested paths joined with dots). */

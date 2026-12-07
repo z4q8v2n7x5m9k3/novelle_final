@@ -21,7 +21,7 @@ const width = (w: number, h: number) => ({
 const BLOG_CMS = ['e2e/blog.spec.ts', 'e2e/blog-api.spec.ts', 'e2e/blog-screenshots.spec.ts'];
 const COURSE_CMS = ['e2e/course-api.spec.ts', 'e2e/courses.spec.ts', 'e2e/course-screenshots.spec.ts'];
 // P5: change site settings, create posts and send enquiries, so they also run after the visual baseline.
-const P5 = ['e2e/seo.spec.ts', 'e2e/settings.spec.ts', 'e2e/enquiry.spec.ts', 'e2e/settings-screenshots.spec.ts'];
+const P5 = ['e2e/seo.spec.ts', 'e2e/settings.spec.ts', 'e2e/enquiry.spec.ts', 'e2e/settings-screenshots.spec.ts', 'e2e/security.spec.ts'];
 const CMS = [...BLOG_CMS, ...COURSE_CMS, ...P5];
 
 export default defineConfig({

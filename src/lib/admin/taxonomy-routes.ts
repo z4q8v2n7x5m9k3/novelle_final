@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { requireRole } from '@/lib/auth/session';
 import { STAFF } from '@/lib/auth/roles';
-import { jsonError, jsonOk, readJson } from '@/lib/api/json';
+import { jsonError, jsonOk, readJson, serverError } from '@/lib/api/json';
 import { authorInputSchema, categoryInputSchema, tagInputSchema } from '@/lib/validation/taxonomy';
 import { TaxonomyError, createTaxonomy, deleteTaxonomy, listTaxonomy, updateTaxonomy, type TaxonomyKind } from './taxonomy';
 import { revalidateBlog } from './revalidate';
@@ -17,7 +17,7 @@ function fail(err: unknown) {
   if (err instanceof TaxonomyError) {
     return jsonError(err.status, err.message, err.code, err.fieldErrors ? { fieldErrors: err.fieldErrors } : undefined);
   }
-  throw err;
+  return serverError(err);
 }
 
 async function idFrom(ctx: Ctx): Promise<string | null> {

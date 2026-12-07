@@ -11,6 +11,7 @@
 import { expect, test, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
 import { missingServiceRole, readState, serviceClient, type E2EState } from './support/e2e-users';
 import { E2E_FILE_PREFIX, cleanupBlogFixtures, runId, samplePng, staffContext } from './support/blog';
+import { expectNoCspViolations } from './support/csp';
 import {
   MAX_PUBLISHED,
   cleanupCourseFixtures,
@@ -83,6 +84,7 @@ test.afterAll(async () => {
     await cleanupCourseFixtures(run); // courses first: they reference the media
     await cleanupBlogFixtures(run);
   }
+  expectNoCspViolations();
 });
 
 test('a content editor builds a full course and saves a draft', async () => {

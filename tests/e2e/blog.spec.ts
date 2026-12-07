@@ -9,6 +9,7 @@
 import { expect, test, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
 import { missingServiceRole, readState, serviceClient, type E2EState } from './support/e2e-users';
 import { E2E_FILE_PREFIX, cleanupBlogFixtures, postPayload, runId, samplePng, staffContext } from './support/blog';
+import { expectNoCspViolations } from './support/csp';
 
 const missing = missingServiceRole();
 test.describe.configure({ mode: 'serial' });
@@ -101,6 +102,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
 test.afterAll(async () => {
   await ctx?.close();
   if (!missing) await cleanupBlogFixtures(run);
+  expectNoCspViolations();
 });
 
 test('editor builds a full post in TinyMCE and saves a draft', async () => {

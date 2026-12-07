@@ -28,6 +28,7 @@ const STATIC_CACHE_HEADERS = [
 ].map(({ source, value }) => ({ source, headers: [{ key: 'Cache-Control', value }] }));
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   async headers() {
     return STATIC_CACHE_HEADERS;
   },

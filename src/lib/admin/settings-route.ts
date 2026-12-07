@@ -2,7 +2,7 @@ import 'server-only';
 import type { NextRequest } from 'next/server';
 import { requireRole } from '@/lib/auth/session';
 import type { Role } from '@/lib/auth/roles';
-import { jsonError, jsonOk, readJson } from '@/lib/api/json';
+import { jsonError, jsonOk, readJson, serverError } from '@/lib/api/json';
 import { parseSettingsSave, settingsSaveSchema, type SettingsKey } from '@/lib/validation/settings';
 import { SettingsError, loadSettings, saveSettings } from './settings';
 import { revalidateSettings } from './revalidate';
@@ -15,7 +15,7 @@ import { revalidateSettings } from './revalidate';
 export function settingsRoute(roles: readonly Role[], keys: readonly SettingsKey[]) {
   function fail(err: unknown) {
     if (err instanceof SettingsError) return jsonError(err.status, err.message, err.code, err.key ? { key: err.key } : undefined);
-    throw err;
+    return serverError(err);
   }
 
   async function GET() {

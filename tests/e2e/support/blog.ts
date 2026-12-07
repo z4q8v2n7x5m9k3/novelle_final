@@ -7,6 +7,7 @@
 import crypto from 'node:crypto';
 import sharp from 'sharp';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
+import { watchContext } from './csp';
 import { serviceClient, type E2EUser } from './e2e-users';
 
 export const E2E_SLUG_PREFIX = 'e2e-';
@@ -32,6 +33,7 @@ export async function signIn(page: Page, user: Pick<E2EUser, 'email' | 'password
 /** A signed-in browser context (cookies shared by context.request). */
 export async function staffContext(browser: Browser, user: E2EUser, baseURL: string | undefined): Promise<BrowserContext> {
   const context = await browser.newContext({ baseURL, extraHTTPHeaders: { 'x-forwarded-for': randomIp() } });
+  watchContext(context);
   const page = await context.newPage();
   await signIn(page, user);
   await page.close();

@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { requireRole } from '@/lib/auth/session';
 import { STAFF } from '@/lib/auth/roles';
-import { jsonError, jsonOk, readJson } from '@/lib/api/json';
+import { jsonError, jsonOk, readJson, serverError } from '@/lib/api/json';
 import { trainerInputSchema } from '@/lib/validation/trainer';
 import { TrainerError, createTrainer, listTrainers } from '@/lib/admin/trainers';
 
@@ -9,7 +9,7 @@ import { TrainerError, createTrainer, listTrainers } from '@/lib/admin/trainers'
 
 function fail(err: unknown) {
   if (err instanceof TrainerError) return jsonError(err.status, err.message, err.code, err.fieldErrors ? { fieldErrors: err.fieldErrors } : undefined);
-  throw err;
+  return serverError(err);
 }
 
 export async function GET() {

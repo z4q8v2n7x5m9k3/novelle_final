@@ -1,6 +1,6 @@
 import 'server-only';
 import type { NextRequest } from 'next/server';
-import { jsonError } from '@/lib/api/json';
+import { jsonError, serverError } from '@/lib/api/json';
 import { CourseError, isUuid } from './courses';
 
 /** Shared helpers for the /api/admin/courses handlers. */
@@ -9,7 +9,7 @@ export function courseErrorResponse(err: unknown) {
   if (err instanceof CourseError) {
     return jsonError(err.status, err.message, err.code, err.fieldErrors ? { fieldErrors: err.fieldErrors } : undefined);
   }
-  throw err;
+  return serverError(err);
 }
 
 export function courseValidation(fieldErrors: Record<string, string>) {

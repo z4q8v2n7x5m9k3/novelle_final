@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { requireRole } from '@/lib/auth/session';
 import { ADMIN_ONLY, ROLES } from '@/lib/auth/roles';
 import { changeRole, removeStaff, resetMfa, setActive, UserAdminError } from '@/lib/admin/users';
-import { jsonError, readJson } from '@/lib/api/json';
+import { jsonError, readJson, serverError } from '@/lib/api/json';
 
 /** A-01, A-07: change role, deactivate/reactivate, reset 2FA, remove. Admins only. */
 
@@ -19,7 +19,7 @@ const patchSchema = z.discriminatedUnion('action', [
 
 function fail(err: unknown) {
   if (err instanceof UserAdminError) return jsonError(err.status, err.message, err.code);
-  throw err;
+  return serverError(err);
 }
 
 export async function PATCH(req: NextRequest, { params }: Ctx) {

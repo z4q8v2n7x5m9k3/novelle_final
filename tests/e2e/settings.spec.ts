@@ -6,6 +6,7 @@
 import { expect, test, type APIRequestContext, type BrowserContext } from '@playwright/test';
 import { readState } from './support/e2e-users';
 import { runId, staffContext } from './support/blog';
+import { expectNoCspViolations } from './support/csp';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -46,6 +47,7 @@ test.afterAll(async () => {
   if (admin) await restore(admin.request);
   await admin?.close();
   await editor?.close();
+  expectNoCspViolations();
 });
 
 test.describe('settings API', () => {
@@ -84,6 +86,29 @@ test.describe('settings API', () => {
   });
 });
 
+test('a save that stalls says so, keeps the edit and offers a retry (nothing reaches the server)', async () => {
+  test.setTimeout(90_000);
+  const page = await admin.newPage();
+  let calls = 0;
+  await page.route('**/api/admin/settings', async (route) => {
+    if (route.request().method() !== 'PATCH') return route.continue();
+    calls += 1;
+    if (calls === 1) return; // never answered
+    await route.fulfill({ status: 503, json: { error: 'The server is taking too long to respond. Your changes are kept, try again.', code: 'UNAVAILABLE' } });
+  });
+  await page.goto('/admin/settings');
+  await page.getByTestId('settings-phone').fill('+971 50 111 2222');
+  await page.getByTestId('settings-save').click();
+  await expect(page.getByText('Save is taking too long — your changes are kept, try again.')).toBeVisible({ timeout: 25_000 });
+  await expect(page.getByTestId('settings-phone')).toHaveValue('+971 50 111 2222');
+  await page.getByTestId('save-retry').click();
+  await expect(page.getByTestId('settings-save-bar').getByText('The server is taking too long to respond.')).toBeVisible();
+  await expect(page.getByTestId('settings-phone')).toHaveValue('+971 50 111 2222');
+  expect(calls).toBe(2);
+  page.on('dialog', (d) => void d.accept());
+  await page.close();
+});
+
 test.describe('admin edits show on the site', () => {
   test('content editor is blocked from /admin/settings and can open /admin/seo', async () => {
     const page = await editor.newPage();
@@ -108,13 +133,13 @@ test.describe('admin edits show on the site', () => {
     await page.getByLabel('Saturday opens').fill('10:00');
     await page.getByRole('switch', { name: /Address, opening hours and map position are confirmed/ }).click();
     await page.getByTestId('settings-save').click();
-    await expect(page.getByText('All changes saved')).toBeVisible();
+    await expect(page.getByText('All changes saved')).toBeVisible({ timeout: 25_000 }); // the save's own deadline is 20 s
 
     await page.goto('/admin/seo');
     await page.getByTestId('seo-page-about').getByLabel('SEO title').fill(aboutTitle);
     await expect(page.getByTestId('seo-page-about').getByTestId('seo-snippet')).toContainText(`${aboutTitle} | Al Novelle`);
     await page.getByTestId('settings-save').click();
-    await expect(page.getByText('All changes saved')).toBeVisible();
+    await expect(page.getByText('All changes saved')).toBeVisible({ timeout: 25_000 }); // the save's own deadline is 20 s
 
     // Public site: footer and contact page.
     const site = await admin.newPage();
