@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { useState, type FormEvent } from 'react';
 import { Alert, Button, Card, ConfirmDialog, EmptyState, Input, Table, Textarea, useToast } from '@/components/admin/ui';
+import { saveErrorMessage, saveRequest, type SaveResult } from '@/components/admin/saveRequest';
 import { ImageField, type ImageValue } from '@/components/admin/media';
 import { slugify } from '@/lib/validation/common';
 
@@ -65,13 +66,16 @@ export function TaxonomyManager({ kind, initialItems }: { kind: TaxonomyKind; in
       payload.photo_url = draft.photo?.url ?? null;
       payload.photo_alt = draft.photo?.alt ?? null;
     }
-    const res = await fetch(draft.id ? `/api/admin/${kind}/${draft.id}` : `/api/admin/${kind}`, {
-      method: draft.id ? 'PATCH' : 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json().catch(() => ({}));
-    setSaving(false);
+    let result: SaveResult;
+    try {
+      result = await saveRequest(draft.id ? `/api/admin/${kind}/${draft.id}` : `/api/admin/${kind}`, draft.id ? 'PATCH' : 'POST', payload);
+    } catch (err) {
+      setFormError(saveErrorMessage(err)); // the form keeps its values; its Save button is the retry
+      return;
+    } finally {
+      setSaving(false);
+    }
+    const { res, data } = result;
     if (!res.ok) {
       setErrors(data.fieldErrors ?? {});
       if (!data.fieldErrors) setFormError(data.error ?? 'The change could not be saved.');

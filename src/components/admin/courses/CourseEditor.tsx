@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Alert, Badge, Button, Card, Input, Textarea, useToast } from '@/components/admin/ui';
+import { saveErrorMessage, saveRequest } from '@/components/admin/saveRequest';
 import { ImageField, type ImageValue } from '@/components/admin/media';
 import { ConflictDialog } from '@/components/admin/ConflictDialog';
 import { RichTextEditor } from '@/components/admin/blog/RichTextEditor';
@@ -180,6 +181,8 @@ export function CourseEditor({
   const [addingCategory, setAddingCategory] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  /** Set when a save timed out or never reached the server: offers "Try again" for that action. */
+  const [retryAction, setRetryAction] = useState<Action | null>(null);
   const [limitHit, setLimitHit] = useState(false);
   const [busy, setBusy] = useState<Action | null>(null);
   const [conflict, setConflict] = useState<{ action: Action } | null>(null);
@@ -378,15 +381,14 @@ export function CourseEditor({
     setBusy(action);
     setErrors({});
     setFormError(null);
+    setRetryAction(null);
     setLimitHit(false);
     const submitted = form;
     try {
-      const res = await fetch(saved ? `/api/admin/courses/${saved.id}` : '/api/admin/courses', {
-        method: saved ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ course: payloadFor(action), expected_updated_at: expectedOverride ?? saved?.updated_at ?? null }),
+      const { res, data } = await saveRequest(saved ? `/api/admin/courses/${saved.id}` : '/api/admin/courses', saved ? 'PUT' : 'POST', {
+        course: payloadFor(action),
+        expected_updated_at: expectedOverride ?? saved?.updated_at ?? null,
       });
-      const data = await res.json().catch(() => ({}));
       if (res.status === 409 && data.code === 'COURSE_LIMIT') {
         setLimitHit(true);
         toast.show(limitMessage, 'error');
@@ -421,8 +423,9 @@ export function CourseEditor({
         unpublish: 'Unpublished. The course is no longer on the website.',
       };
       toast.show(messages[action]);
-    } catch {
-      setFormError('Could not reach the server. Your changes are kept in this browser; try again.');
+    } catch (err) {
+      setFormError(saveErrorMessage(err));
+      setRetryAction(action);
     } finally {
       setBusy(null);
     }
@@ -521,7 +524,16 @@ export function CourseEditor({
         </Alert>
       )}
       {formError && (
-        <Alert tone="error">
+        <Alert
+          tone="error"
+          action={
+            retryAction && (
+              <Button variant="secondary" size="sm" onClick={() => void save(retryAction)} data-testid="save-retry">
+                Try again
+              </Button>
+            )
+          }
+        >
           {formError}
           {Object.keys(errors).length > 1 && ' Check the highlighted fields.'}
         </Alert>

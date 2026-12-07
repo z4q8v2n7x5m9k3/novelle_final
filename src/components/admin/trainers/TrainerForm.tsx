@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { Alert, Button, Input, Textarea } from '@/components/admin/ui';
+import { saveErrorMessage, saveRequest, type SaveResult } from '@/components/admin/saveRequest';
 import { ImageField, type ImageValue } from '@/components/admin/media';
 import { slugify } from '@/lib/validation/common';
 
@@ -46,20 +47,23 @@ export function TrainerForm({
     setSaving(true);
     setErrors({});
     setFormError(null);
-    const res = await fetch(editing ? `/api/admin/trainers/${editing.id}` : '/api/admin/trainers', {
-      method: editing ? 'PATCH' : 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    let result: SaveResult;
+    try {
+      result = await saveRequest(editing ? `/api/admin/trainers/${editing.id}` : '/api/admin/trainers', editing ? 'PATCH' : 'POST', {
         name: draft.name,
         slug: draft.slug,
         credentials: draft.credentials,
         bio: draft.bio,
         photo_url: draft.photo?.url ?? null,
         photo_alt: draft.photo?.alt ?? null,
-      }),
-    });
-    const data = await res.json().catch(() => ({}));
-    setSaving(false);
+      });
+    } catch (err) {
+      setFormError(saveErrorMessage(err)); // the form keeps its values; its Save button is the retry
+      return;
+    } finally {
+      setSaving(false);
+    }
+    const { res, data } = result;
     if (!res.ok) {
       setErrors(data.fieldErrors ?? {});
       if (!data.fieldErrors) setFormError(data.error ?? 'The trainer could not be saved.');

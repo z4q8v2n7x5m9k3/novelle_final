@@ -3,7 +3,7 @@ import { cache } from 'react';
 import { headers } from 'next/headers';
 import { forbidden, redirect } from 'next/navigation';
 import { NextResponse } from 'next/server';
-import type { SupabaseClient, User } from '@supabase/supabase-js';
+import { isAuthRetryableFetchError, type SupabaseClient, type User } from '@supabase/supabase-js';
 import type { Database } from '@/types/database';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { DENIAL_MESSAGES, decideAccess, mfaRequired, type AccessDenial, type AuthSnapshot } from './access';
@@ -30,10 +30,14 @@ export type Profile = {
   role: Role;
 };
 
+/** The auth server or database did not answer: neither signed in nor signed out (DECISIONS #97). */
+export class AuthUnavailableError extends Error {}
+
 /** Verified session for this request, or null. Memoised per request. */
 export const getSession = cache(async (): Promise<Session | null> => {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.getUser();
+  if (isAuthRetryableFetchError(error)) throw new AuthUnavailableError('auth unavailable');
   if (error || !data.user) return null;
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   return {
@@ -48,11 +52,12 @@ export const getSession = cache(async (): Promise<Session | null> => {
 export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
   const session = await getSession();
   if (!session) return null;
-  const { data } = await session.supabase
+  const { data, error } = await session.supabase
     .from('profiles')
     .select('id, email, full_name, role')
     .eq('id', session.user.id)
     .maybeSingle();
+  if (error) throw new AuthUnavailableError('profile unavailable');
   if (!data || !isRole(data.role)) return null;
   return { ...data, role: data.role };
 });
@@ -79,17 +84,32 @@ async function snapshot(): Promise<{ snap: AuthSnapshot; session: Session | null
 }
 
 export type Authorized = { ok: true; session: Session; profile: Profile };
-export type Denied = { ok: false; status: 401 | 403; reason: AccessDenial; response: NextResponse };
+export type Denied = { ok: false; status: 401 | 403 | 503; reason: AccessDenial | 'UNAVAILABLE'; response: NextResponse };
 
 /**
  * For Route Handlers and Server Functions. Call it FIRST:
  *   const auth = await requireRole(['admin']);
  *   if (!auth.ok) return auth.response;
  * 401 without a session; 403 for a wrong role or when a verified MFA factor exists but the
- * session is still aal1.
+ * session is still aal1; 503 when the auth server or database does not answer.
  */
 export async function requireRole(roles: readonly Role[] = STAFF): Promise<Authorized | Denied> {
-  const { snap, session, profile } = await snapshot();
+  let state: Awaited<ReturnType<typeof snapshot>>;
+  try {
+    state = await snapshot();
+  } catch (err) {
+    if (!(err instanceof AuthUnavailableError)) throw err;
+    return {
+      ok: false,
+      status: 503,
+      reason: 'UNAVAILABLE',
+      response: NextResponse.json(
+        { error: 'The server is taking too long to respond. Your changes are kept, try again.', code: 'UNAVAILABLE' },
+        { status: 503, headers: { 'Cache-Control': 'no-store' } },
+      ),
+    };
+  }
+  const { snap, session, profile } = state;
   const decision = decideAccess(snap, roles);
   if (decision.ok) return { ok: true, session: session!, profile: profile! };
   return {

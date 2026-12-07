@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { saveErrorMessage, saveRequest } from '@/components/admin/saveRequest';
 import { useToast } from '@/components/admin/ui';
 import type { SettingsKey, SettingsValues } from '@/lib/validation/settings';
 
@@ -64,12 +65,9 @@ export function useSettingsEditor<K extends SettingsKey>(endpoint: string, initi
     setFormError(null);
     const useStamps = overrideStamps ?? stamps;
     try {
-      const res = await fetch(endpoint, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items: changedKeys.map((key) => ({ key, value: values[key], expectedUpdatedAt: useStamps[key] })) }),
+      const { res, data } = await saveRequest(endpoint, 'PATCH', {
+        items: changedKeys.map((key) => ({ key, value: values[key], expectedUpdatedAt: useStamps[key] })),
       });
-      const data = await res.json().catch(() => ({}));
       if (res.status === 409 && data.code === 'STALE') {
         setConflict(true);
         return;
@@ -87,8 +85,8 @@ export function useSettingsEditor<K extends SettingsKey>(endpoint: string, initi
       setBaseline((b) => ({ ...b, ...values, ...savedValues }));
       setErrors({});
       toast.show('Saved. The website shows the change on the next page load.');
-    } catch {
-      setFormError('Could not reach the server. Check your connection and try again.');
+    } catch (err) {
+      setFormError(saveErrorMessage(err));
     } finally {
       setSaving(false);
     }

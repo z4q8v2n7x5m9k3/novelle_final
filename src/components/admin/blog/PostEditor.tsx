@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Alert, Badge, Button, Card, Input, Select, Textarea, useToast } from '@/components/admin/ui';
+import { saveErrorMessage, saveRequest } from '@/components/admin/saveRequest';
 import { ImageField, type ImageValue } from '@/components/admin/media';
 import { formatDateTime } from '@/lib/admin/format';
 import { POST_STATE_LABELS, POST_STATE_TONES, postState } from '@/lib/blog/status';
@@ -125,6 +126,8 @@ export function PostEditor({
   const [tags, setTags] = useState(initialTags);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  /** Set when a save timed out or never reached the server: offers "Try again" for that action. */
+  const [retryAction, setRetryAction] = useState<Action | null>(null);
   const [busy, setBusy] = useState<Action | null>(null);
   const [conflict, setConflict] = useState<{ action: Action } | null>(null);
   const [backup, setBackup] = useState<Backup | null>(null);
@@ -289,14 +292,13 @@ export function PostEditor({
     setBusy(action);
     setErrors({});
     setFormError(null);
+    setRetryAction(null);
     const submitted = form;
     try {
-      const res = await fetch(saved ? `/api/admin/posts/${saved.id}` : '/api/admin/posts', {
-        method: saved ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ post: payloadFor(action), expected_updated_at: expectedOverride ?? saved?.updated_at ?? null }),
+      const { res, data } = await saveRequest(saved ? `/api/admin/posts/${saved.id}` : '/api/admin/posts', saved ? 'PUT' : 'POST', {
+        post: payloadFor(action),
+        expected_updated_at: expectedOverride ?? saved?.updated_at ?? null,
       });
-      const data = await res.json().catch(() => ({}));
       if (res.status === 409) {
         setConflict({ action });
         return;
@@ -326,8 +328,9 @@ export function PostEditor({
         return;
       }
       toast.show(messages[action]);
-    } catch {
-      setFormError('Could not reach the server. Your changes are kept in this browser; try again.');
+    } catch (err) {
+      setFormError(saveErrorMessage(err));
+      setRetryAction(action);
     } finally {
       setBusy(null);
     }
@@ -407,7 +410,16 @@ export function PostEditor({
         </Alert>
       )}
       {formError && (
-        <Alert tone="error">
+        <Alert
+          tone="error"
+          action={
+            retryAction && (
+              <Button variant="secondary" size="sm" onClick={() => void save(retryAction)} data-testid="save-retry">
+                Try again
+              </Button>
+            )
+          }
+        >
           {formError}
           {Object.keys(errors).length > 1 && ' Check the highlighted fields.'}
         </Alert>
