@@ -10,7 +10,7 @@ Updated after every task. The newest entry is at the top.
 - [x] STEP 4, security (A-04, A-11): CSP, HSTS, nosniff, Referrer-Policy, Permissions-Policy, frame-ancestors; branded error pages; no secrets found in the branch (DECISIONS #98)
 - [x] STEP 5, uptime and backups (D-05): `/api/cron/daily`, `vercel.json`, migration 1100 (applied to the cloud), weekly encrypted backup workflow (not yet run: needs the owner's secrets), `BACKUP_RESTORE.md` (DECISIONS #99)
 - [x] STEP 6, docs (D-05): `SOW_COMPLIANCE.md`, `HANDOVER.md`, pre-launch checklist, admin guide with contents and screenshots
-- [x] Final gate (D-06): `npm run verify` and `npm run test:db` pass: 323 unit, 112 DB (+3 skipped: need Docker), e2e 323 passed / 37 skipped. The first run had one failure, in the tests: the new security spec's sign-in used up the shared test admin's login limit; it now has its own account. Advisors: leaked-password protection (Pro only, accepted) and 2 INFO unused indexes
+- [x] Final gate (D-06): `npm run verify` and `npm run test:db` pass: 323 unit, 112 DB (+3 skipped: need Docker), e2e 114 passed / 37 skipped. The first run had one failure, in the tests: the new security spec's sign-in used up the shared test admin's login limit; it now has its own account. Advisors: leaked-password protection (Pro only, accepted) and 2 INFO unused indexes
 - [ ] **Owner / client:** the pre-launch checklist in FINAL_RUNBOOK.md
 
 **Next:** P7.
