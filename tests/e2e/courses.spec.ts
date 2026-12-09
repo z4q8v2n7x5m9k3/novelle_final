@@ -113,7 +113,8 @@ test('a content editor builds a full course and saves a draft', async () => {
   await heroSection.getByRole('button', { name: 'Choose image' }).click();
   const picker = page.getByTestId('media-picker');
   await picker.getByLabel('Search images').fill(`${run}-hero`);
-  await picker.getByTestId('media-tile').first().click();
+  // Wait for the search to apply: pick the tile whose name matches, not whatever was first.
+  await picker.getByTestId('media-tile').filter({ hasText: `${run}-hero` }).first().click();
   await picker.getByRole('button', { name: 'Use image' }).click();
   await expect(heroSection.getByText('Alt: E2E course hero')).toBeVisible();
 
@@ -604,7 +605,8 @@ test.describe('publish lifecycle (slot swap when the 16-course cap is full)', ()
       await social.getByRole('button', { name: 'Choose image' }).click();
       const picker = page.getByTestId('media-picker');
       await picker.getByLabel('Search images').fill(`${run}-social`);
-      await picker.getByTestId('media-tile').first().click();
+      // Wait for the search to apply: pick the tile whose name matches, not whatever was first.
+      await picker.getByTestId('media-tile').filter({ hasText: `${run}-social` }).first().click();
       await picker.getByRole('button', { name: 'Use image' }).click();
       await page.getByRole('button', { name: 'Update' }).click();
       await expect(page.getByText('Changes saved.')).toBeVisible();

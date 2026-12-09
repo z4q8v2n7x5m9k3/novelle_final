@@ -151,7 +151,8 @@ test('editor builds a full post in TinyMCE and saves a draft', async () => {
   await imgDialog.getByRole('button', { name: /Browse/ }).click();
   const picker = page.getByTestId('media-picker');
   await picker.getByLabel('Search images').fill(`${run}-inline`);
-  await picker.getByTestId('media-tile').first().click();
+  // Wait for the search to apply: pick the tile whose name matches, not whatever was first.
+  await picker.getByTestId('media-tile').filter({ hasText: `${run}-inline` }).first().click();
   await expect(picker.getByLabel('Alt text')).toHaveValue('E2E inline image');
   await picker.getByRole('button', { name: 'Use image' }).click();
   await expect(imgDialog.getByLabel('Alternative description')).toHaveValue('E2E inline image');
@@ -177,7 +178,8 @@ test('editor builds a full post in TinyMCE and saves a draft', async () => {
   await featured.getByRole('button', { name: 'Choose image' }).click();
   const picker2 = page.getByTestId('media-picker');
   await picker2.getByLabel('Search images').fill(`${run}-featured`);
-  await picker2.getByTestId('media-tile').first().click();
+  // Wait for the search to apply: pick the tile whose name matches, not whatever was first.
+  await picker2.getByTestId('media-tile').filter({ hasText: `${run}-featured` }).first().click();
   await picker2.getByRole('button', { name: 'Use image' }).click();
   await expect(featured.getByText('Alt: E2E featured image')).toBeVisible();
 
@@ -594,7 +596,8 @@ test('one H1, image alignment, SEO edits and the social share image on the publi
   await social.getByRole('button', { name: 'Choose image' }).click();
   const picker = page.getByTestId('media-picker');
   await picker.getByLabel('Search images').fill(`${run}-inline`);
-  await picker.getByTestId('media-tile').first().click();
+  // Wait for the search to apply: pick the tile whose name matches, not whatever was first.
+  await picker.getByTestId('media-tile').filter({ hasText: `${run}-inline` }).first().click();
   await picker.getByLabel('Alt text').fill('');
   await picker.getByRole('button', { name: 'Use image' }).click();
   await expect(picker.getByText('Add alt text before using this image.')).toBeVisible(); // alt required
