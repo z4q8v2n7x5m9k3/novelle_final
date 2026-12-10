@@ -76,7 +76,7 @@ export default function BookConsultation() {
     border: '1px solid rgba(197, 160, 89, 0.35)',
     background: '#FFFFFF',
     fontSize: '13.5px',
-    color: '#1D130C',
+    color: '#633b2c',
     outline: 'none',
     fontFamily: '"General Sans", sans-serif',
     width: '100%',
@@ -290,7 +290,7 @@ export default function BookConsultation() {
                       border: '1px solid rgba(37, 211, 102, 0.45)',
                       padding: '12px 22px',
                       borderRadius: '100px',
-                      color: '#1D130C',
+                      color: '#633b2c',
                       fontSize: '13px',
                       fontWeight: 600,
                       textDecoration: 'none',
@@ -409,6 +409,11 @@ export default function BookConsultation() {
           .form-double-col {
             grid-template-columns: 1fr !important;
           }
+        }
+        @media (max-width: 640px) {
+          /* Give the form fields the width on phones instead of the card's inner padding. */
+          .visit-split-card { border-radius: 24px !important; }
+          .visit-split-card > div:first-child { padding: 32px 20px !important; }
         }
       `}} />
     </section>

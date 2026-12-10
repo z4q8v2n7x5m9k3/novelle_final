@@ -169,7 +169,7 @@ export default function FoundersSection() {
                     key={s.id}
                     onClick={() => setActiveIndex(idx)}
                     style={{
-                      background: isSelected ? '#1D130C' : 'transparent',
+                      background: isSelected ? '#633b2c' : 'transparent',
                       color: isSelected ? '#FFFFFF' : '#633b2c',
                       border: 'none',
                       padding: '8px 18px',
@@ -221,7 +221,7 @@ export default function FoundersSection() {
                   width: '38px',
                   height: '38px',
                   borderRadius: '50%',
-                  background: '#1D130C',
+                  background: '#633b2c',
                   color: '#FFFFFF',
                   border: 'none',
                   cursor: 'pointer',

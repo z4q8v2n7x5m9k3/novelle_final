@@ -63,11 +63,13 @@ export default function BigStatement({ content = DEFAULT_SETTINGS['homepage.cont
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <span style={{
               fontFamily: '"General Sans", sans-serif',
-              fontSize: '13px',
-              color: '#8c776e',
-              fontWeight: 500
+              fontSize: '11.5px',
+              color: '#8a5f36',
+              fontWeight: 600,
+              letterSpacing: '0.16em',
+              textTransform: 'uppercase'
             }}>
-              Clinical Leadership /
+              Clinical Leadership
             </span>
 
             <div style={{ display: 'flex', gap: '12px' }}>
@@ -122,10 +124,11 @@ export default function BigStatement({ content = DEFAULT_SETTINGS['homepage.cont
           <div>
             <h2 style={{
               fontFamily: '"Hedvig Letters Serif", Georgia, serif',
-              fontSize: 'clamp(1.6rem, 2.5vw, 2.2rem)',
+              fontSize: 'clamp(1.5rem, 2.7vw, 2.45rem)',
               color: '#633b2c',
               fontWeight: 400,
-              lineHeight: 1.35,
+              lineHeight: 1.28,
+              textWrap: 'pretty',
               letterSpacing: '-0.02em',
               margin: 0
             }}>
@@ -148,10 +151,12 @@ export default function BigStatement({ content = DEFAULT_SETTINGS['homepage.cont
             <span style={{
               display: 'block',
               fontFamily: '"General Sans", sans-serif',
-              fontSize: '12.5px',
-              color: '#8c776e',
+              fontSize: '11.5px',
+              color: '#8a5f36',
               marginBottom: '20px',
-              fontWeight: 500
+              fontWeight: 600,
+              letterSpacing: '0.16em',
+              textTransform: 'uppercase'
             }}>
               Numbers from our Abu Dhabi academy
             </span>
@@ -177,7 +182,7 @@ export default function BigStatement({ content = DEFAULT_SETTINGS['homepage.cont
                   <span style={{
                     fontFamily: '"Hedvig Letters Serif", Georgia, serif',
                     fontSize: 'clamp(2.1rem, 3.2vw, 2.8rem)',
-                    color: '#633b2c',
+                    color: '#986a3e',
                     fontWeight: 400,
                     lineHeight: 1,
                     letterSpacing: '-0.03em'
@@ -186,8 +191,8 @@ export default function BigStatement({ content = DEFAULT_SETTINGS['homepage.cont
                   </span>
                   <span style={{
                     fontFamily: '"General Sans", sans-serif',
-                    fontSize: '12px',
-                    color: '#8c776e',
+                    fontSize: '13px',
+                    color: '#756860',
                     lineHeight: 1.45,
                     fontWeight: 500
                   }}>

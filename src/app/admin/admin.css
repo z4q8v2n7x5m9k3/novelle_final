@@ -555,9 +555,10 @@ a.adm-tab[aria-current='page'] { color: var(--adm-brown); border-bottom-color: v
 .adm-course-meter--near { border-color: rgba(211, 161, 63, 0.55); background: var(--adm-gold-tint); }
 .adm-course-meter--near .adm-course-meter-track span { background: var(--adm-gold); }
 .adm-course-meter--near .adm-course-meter-note { color: var(--adm-gold-text); }
-.adm-course-meter--full { border-color: rgba(180, 35, 24, 0.35); background: var(--adm-danger-soft); }
-.adm-course-meter--full .adm-course-meter-track span { background: var(--adm-danger); }
-.adm-course-meter--full .adm-course-meter-note { color: var(--adm-danger); font-weight: 500; }
+/* A full catalogue is the normal state, not an error: calm brand gold, not alarm red. */
+.adm-course-meter--full { border-color: rgba(211, 161, 63, 0.55); background: var(--adm-gold-tint); }
+.adm-course-meter--full .adm-course-meter-track span { background: linear-gradient(90deg, var(--adm-gold), #b8873a); }
+.adm-course-meter--full .adm-course-meter-note { color: var(--adm-gold-text); font-weight: 500; }
 .adm-order-cell { display: flex; align-items: center; gap: 4px; }
 .adm-order-arrows { display: flex; flex-direction: column; gap: 2px; }
 .adm-drag-handle, .adm-icon-btn {

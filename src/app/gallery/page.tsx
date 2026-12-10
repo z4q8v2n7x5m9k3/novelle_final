@@ -115,57 +115,21 @@ export default function GalleryPage() {
         </div>
       </section>
 
-      {/* Gallery Grid - Unified 1260px Container */}
-      <section style={{ padding: '64px 24px 120px 24px', background: '#FAF6F0' }}>
+      {/* Gallery: photographs only, each with a short caption over a gradient at its foot. */}
+      <section className="gallery-wall" style={{ padding: '48px 24px 110px 24px', background: '#FAF6F0' }}>
         <div className="container" style={{ maxWidth: '1260px', margin: '0 auto', padding: '0 24px' }}>
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
-            gap: '28px'
-          }}>
+          <div className="gallery-grid">
             {GALLERY_IMAGES.map((item, idx) => (
-              <div 
-                key={idx}
-                style={{
-                  background: '#FFFFFF',
-                  borderRadius: '24px',
-                  overflow: 'hidden',
-                  border: '1px solid rgba(197, 160, 89, 0.22)',
-                  boxShadow: '0 4px 20px rgba(99, 59, 44, 0.04)',
-                  transition: 'transform 0.4s ease, box-shadow 0.4s ease'
-                }}
-                className="gallery-card"
-              >
-                <div style={{ height: '260px', overflow: 'hidden', background: '#F5EFE6' }}>
-                  <img 
-                    loading="lazy"
-                    {...optimizedImg(item.src, '(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw')}
-                    alt={item.title} 
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.6s ease' }}
-                    className="gallery-card-img"
-                  />
-                </div>
-                <div style={{ padding: '24px', textAlign: 'left' }}>
-                  <h3 style={{ 
-                    fontFamily: '"Hedvig Letters Serif", Georgia, serif', 
-                    fontSize: '19px', 
-                    color: '#633b2c', 
-                    margin: '0 0 6px 0', 
-                    fontWeight: 400 
-                  }}>
-                    {item.title}
-                  </h3>
-                  <p style={{ 
-                    fontFamily: '"General Sans", sans-serif', 
-                    fontSize: '13.5px', 
-                    color: '#8c776e', 
-                    margin: 0, 
-                    lineHeight: 1.5 
-                  }}>
-                    {item.desc}
-                  </p>
-                </div>
-              </div>
+              <figure key={item.src} className={`gallery-tile${idx % 5 === 0 ? ' gallery-tile--wide' : ''}`}>
+                <img
+                  loading={idx < 2 ? 'eager' : 'lazy'}
+                  {...optimizedImg(item.src, idx % 5 === 0 ? '(max-width: 768px) 100vw, 66vw' : '(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw')}
+                  alt={item.desc}
+                />
+                <figcaption>
+                  <h2>{item.title}</h2>
+                </figcaption>
+              </figure>
             ))}
           </div>
         </div>
@@ -177,15 +141,6 @@ export default function GalleryPage() {
       <Footer />
       <WhatsAppButton />
 
-      <style dangerouslySetInnerHTML={{__html: `
-        .gallery-card:hover {
-          transform: translateY(-4px);
-          box-shadow: 0 16px 40px rgba(99, 59, 44, 0.08) !important;
-        }
-        .gallery-card:hover .gallery-card-img {
-          transform: scale(1.04);
-        }
-      `}} />
     </main>
   );
 }

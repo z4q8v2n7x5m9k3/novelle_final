@@ -2,6 +2,14 @@
 
 Updated after every task. The newest entry is at the top.
 
+## Design polish and full verification (2026-12-10)
+- [x] Test fix committed (`bfbee65`): image-picker specs select their own upload
+- [x] Full gate on a clean tree: build, lint, typecheck, unit, e2e (port 3200), `test:db`; live data identical afterwards
+- [x] Owner-requested design passes (DECISIONS #107, #108, #109): hero, nav bar, buttons in brand brown, courses page grouped by category, gallery image wall, contact and about on phones, original footer kept
+- [x] Bugs fixed on the way: nav bar un-fixed by the page animation, hero pills overlapping, 375px overflow on About, blank tall sections, footer gutters
+- [x] Three demo articles added to the blog (owner request)
+- [ ] Owner steps still open: see `docs/FINAL_RUNBOOK.md` (repo private, sign-up off, Vercel preview build and env vars)
+
 ## QA fixes (2026-12-07)
 - [x] New accounts get no role; a role-less user has no access anywhere (A-01, A-07; DECISIONS #100)
 - [x] Two-step verification enforced by RLS on all 16 tables (A-05, A-10; DECISIONS #101)

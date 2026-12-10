@@ -139,9 +139,9 @@ export default function ContactPage() {
       {/* ── CONTACT INFO CARDS ──────────────────── */}
       <section style={{ padding: '64px 24px 32px 24px' }}>
         <div className="container" style={{ maxWidth: '1260px', margin: '0 auto', padding: '0 24px' }}>
-          <div style={{ 
+          <div className="contact-methods" style={{ 
             display: 'grid', 
-            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', 
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', 
             gap: '24px',
             marginBottom: '48px'
           }}>

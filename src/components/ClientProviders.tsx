@@ -26,7 +26,9 @@ export default function ClientProviders({ children, settings }: { children: Reac
           observer.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.05, rootMargin: '0px 0px -30px 0px' });
+    // threshold 0 + a bottom margin: reveal once 60px of the section is on screen. A percentage
+    // threshold never fires for sections much taller than the screen, which left them blank.
+    }, { threshold: 0, rootMargin: '0px 0px -60px 0px' });
 
     const setupElement = (el: HTMLElement) => {
       // Don't apply scroll hide to hero sections, header, or footer

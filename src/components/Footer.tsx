@@ -60,7 +60,10 @@ export default function Footer() {
         {/* Footer Bottom */}
         <div className="footer-bottom">
           <span>© 2026 Al Novelle Advanced Aesthetic Training LLC. Licence No. CN-6573432. All rights reserved.</span>
-          <span>Designed &amp; Developed by <a href="https://repixelx.com" target="_blank" rel="noopener noreferrer">RepixelX Studio</a></span>
+          <a className="footer-credit" href="https://repixelx.com" target="_blank" rel="noopener noreferrer" aria-label="Designed and developed by RepixelX Studio">
+            <span>Designed &amp; developed by</span>
+            <strong>repixelx studio</strong>
+          </a>
         </div>
       </div>
     </footer>

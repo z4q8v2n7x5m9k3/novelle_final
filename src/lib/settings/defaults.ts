@@ -46,7 +46,7 @@ export const DEFAULT_SETTINGS: SettingsValues = {
       titleLine1: 'Build Your Future',
       titleLine2: 'in Aesthetic Education',
       description:
-        'Abu Dhabi’s training academy for beauty therapy, clinical aesthetics, and laser technologies — delivering structured science, supervised practice, and professional confidence.',
+        'Structured training in beauty therapy, clinical aesthetics and laser technologies, with supervised hands-on practice in Abu Dhabi.',
       backgroundImage: '/academy-images/al-novelle-training-centre-interior.png',
     },
     bigStatement: { image: '/academy-images/laser-device-training.png' },

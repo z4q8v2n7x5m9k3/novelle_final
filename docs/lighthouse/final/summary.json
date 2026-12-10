@@ -1,0 +1,72 @@
+{
+  "home": {
+    "path": "/",
+    "performance": 99,
+    "performanceRuns": [
+      98,
+      99,
+      99
+    ],
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100,
+    "lcpMs": 1358,
+    "cls": 0,
+    "tbtMs": 16,
+    "fcpMs": 908,
+    "failing": []
+  },
+  "courses": {
+    "path": "/courses",
+    "performance": 100,
+    "performanceRuns": [
+      100,
+      100,
+      100
+    ],
+    "accessibility": 96,
+    "bestPractices": 100,
+    "seo": 100,
+    "lcpMs": 1356,
+    "cls": 0,
+    "tbtMs": 12,
+    "fcpMs": 906,
+    "failing": [
+      "color-contrast: Background and foreground colors do not have a sufficient contrast ratio."
+    ]
+  },
+  "course": {
+    "path": "/courses/facial-skin-care-treatments",
+    "performance": 100,
+    "performanceRuns": [
+      100,
+      100,
+      100
+    ],
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100,
+    "lcpMs": 1506,
+    "cls": 0,
+    "tbtMs": 11,
+    "fcpMs": 1055,
+    "failing": []
+  },
+  "article": {
+    "path": "/blog/understanding-laser-hair-removal-safety-skin-types",
+    "performance": 100,
+    "performanceRuns": [
+      100,
+      100,
+      100
+    ],
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100,
+    "lcpMs": 1355,
+    "cls": 0,
+    "tbtMs": 14,
+    "fcpMs": 1055,
+    "failing": []
+  }
+}

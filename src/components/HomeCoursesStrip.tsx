@@ -194,7 +194,7 @@ export default function HomeCoursesStrip({ tracks = [] }: { tracks?: CourseTrack
                   height: '42px',
                   borderRadius: '50%',
                   border: 'none',
-                  background: '#1D130C',
+                  background: '#633b2c',
                   color: '#FFFFFF',
                   display: 'flex',
                   alignItems: 'center',
@@ -203,7 +203,7 @@ export default function HomeCoursesStrip({ tracks = [] }: { tracks?: CourseTrack
                   transition: 'all 0.25s ease'
                 }}
                 onMouseEnter={e => (e.currentTarget.style.background = '#845E35')}
-                onMouseLeave={e => (e.currentTarget.style.background = '#1D130C')}
+                onMouseLeave={e => (e.currentTarget.style.background = '#633b2c')}
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
               </button>
@@ -360,7 +360,7 @@ export default function HomeCoursesStrip({ tracks = [] }: { tracks?: CourseTrack
         .track-card-item:hover .track-card-arrow {
           background: #c5a059 !important;
           border-color: #c5a059 !important;
-          color: #1D130C !important;
+          color: #633b2c !important;
         }
         @media (max-width: 900px) {
           .tracks-header-grid {

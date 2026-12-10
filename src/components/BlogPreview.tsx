@@ -25,7 +25,7 @@ export default function BlogPreview({ blogs }: { blogs: BlogPreviewItem[] }) {
 
   return (
     <section 
-      className="scroll-reveal"
+      className="scroll-reveal blog-preview-section"
       style={{ 
         background: '#FAF8F5', 
         padding: '110px 24px',
@@ -71,10 +71,11 @@ export default function BlogPreview({ blogs }: { blogs: BlogPreviewItem[] }) {
           <div>
             <h2 style={{
               fontFamily: '"Hedvig Letters Serif", Georgia, serif',
-              fontSize: 'clamp(2rem, 3.2vw, 2.75rem)',
+              fontSize: 'clamp(1.75rem, 3.2vw, 2.75rem)',
               color: '#633b2c',
               fontWeight: 400,
-              lineHeight: 1.2,
+              lineHeight: 1.15,
+              maxWidth: '620px',
               margin: '0 0 10px 0',
               letterSpacing: '-0.02em'
             }}>
@@ -107,8 +108,8 @@ export default function BlogPreview({ blogs }: { blogs: BlogPreviewItem[] }) {
         {/* 3-Card Grid */}
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-          gap: '28px',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))',
+          gap: '24px',
           textAlign: 'left'
         }}>
           {blogs.slice(0, 3).map((blog) => (
@@ -118,9 +119,9 @@ export default function BlogPreview({ blogs }: { blogs: BlogPreviewItem[] }) {
               style={{
                 textDecoration: 'none',
                 background: '#FFFFFF',
-                borderRadius: '24px',
+                borderRadius: '22px',
                 overflow: 'hidden',
-                border: '1px solid rgba(197, 160, 89, 0.28)',
+                border: '1px solid rgba(197, 160, 89, 0.22)',
                 boxShadow: '0 8px 30px rgba(99, 59, 44, 0.04)',
                 display: 'flex',
                 flexDirection: 'column',
@@ -129,7 +130,7 @@ export default function BlogPreview({ blogs }: { blogs: BlogPreviewItem[] }) {
               className="blog-inspiration-card"
             >
               {/* Photo */}
-              <div style={{ position: 'relative', height: '210px', background: '#F5EFE6', overflow: 'hidden' }}>
+              <div style={{ position: 'relative', aspectRatio: '16 / 10', background: '#F5EFE6', overflow: 'hidden' }}>
                 <Image
                   src={blog.coverImage || '/academy-images/laser-device-training.png'}
                   alt={blog.coverAlt}
@@ -167,8 +168,10 @@ export default function BlogPreview({ blogs }: { blogs: BlogPreviewItem[] }) {
                 <span style={{
                   fontFamily: '"General Sans", sans-serif',
                   fontSize: '12px',
-                  color: '#a08a80',
-                  fontWeight: 500,
+                  color: '#8a5f36',
+                  fontWeight: 600,
+                  letterSpacing: '0.04em',
+                  textTransform: 'uppercase',
                   marginBottom: '10px'
                 }}>
                   {blog.date} · {blog.readTime || '5 min read'}
@@ -176,10 +179,11 @@ export default function BlogPreview({ blogs }: { blogs: BlogPreviewItem[] }) {
 
                 <h3 style={{
                   fontFamily: '"Hedvig Letters Serif", Georgia, serif',
-                  fontSize: '18px',
+                  fontSize: '20px',
                   color: '#633b2c',
                   fontWeight: 400,
-                  lineHeight: 1.35,
+                  lineHeight: 1.3,
+                  letterSpacing: '-0.01em',
                   margin: '0 0 12px 0'
                 }}>
                   {blog.title}
@@ -187,11 +191,15 @@ export default function BlogPreview({ blogs }: { blogs: BlogPreviewItem[] }) {
 
                 <p style={{
                   fontFamily: '"General Sans", sans-serif',
-                  fontSize: '13.5px',
-                  color: '#8c776e',
+                  fontSize: '14px',
+                  color: '#756860',
                   lineHeight: 1.6,
                   margin: '0 0 18px 0',
-                  flexGrow: 1
+                  flexGrow: 1,
+                  display: '-webkit-box',
+                  WebkitLineClamp: 3,
+                  WebkitBoxOrient: 'vertical',
+                  overflow: 'hidden'
                 }}>
                   {blog.excerpt}
                 </p>

@@ -147,7 +147,7 @@ export default function Testimonials() {
             <p style={{
               fontFamily: '"Hedvig Letters Serif", Georgia, serif',
               fontSize: 'clamp(1.25rem, 2.1vw, 1.65rem)',
-              color: '#1D130C',
+              color: '#633b2c',
               fontWeight: 400,
               lineHeight: 1.55,
               margin: 0,
@@ -180,7 +180,7 @@ export default function Testimonials() {
                 <strong style={{
                   fontFamily: '"General Sans", sans-serif',
                   fontSize: '14.5px',
-                  color: '#1D130C',
+                  color: '#633b2c',
                   display: 'block',
                   fontWeight: 600
                 }}>
@@ -224,7 +224,7 @@ export default function Testimonials() {
                     width: '42px',
                     height: '42px',
                     borderRadius: '50%',
-                    background: '#1D130C',
+                    background: '#633b2c',
                     color: '#FFFFFF',
                     border: 'none',
                     display: 'flex',
@@ -234,7 +234,7 @@ export default function Testimonials() {
                     transition: 'background 0.25s ease'
                   }}
                   onMouseEnter={e => (e.currentTarget.style.background = '#845E35')}
-                  onMouseLeave={e => (e.currentTarget.style.background = '#1D130C')}
+                  onMouseLeave={e => (e.currentTarget.style.background = '#633b2c')}
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
                 </button>
@@ -246,7 +246,7 @@ export default function Testimonials() {
                     width: '42px',
                     height: '42px',
                     borderRadius: '50%',
-                    background: '#1D130C',
+                    background: '#633b2c',
                     color: '#FFFFFF',
                     border: 'none',
                     display: 'flex',
@@ -256,7 +256,7 @@ export default function Testimonials() {
                     transition: 'background 0.25s ease'
                   }}
                   onMouseEnter={e => (e.currentTarget.style.background = '#845E35')}
-                  onMouseLeave={e => (e.currentTarget.style.background = '#1D130C')}
+                  onMouseLeave={e => (e.currentTarget.style.background = '#633b2c')}
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
                 </button>

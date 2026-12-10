@@ -494,18 +494,21 @@ export default async function CoursePage({ params }: Props) {
         {/* 9 · Final CTA */}
         <section className="cp-cta-band">
           <div className="container">
-            <h2>Ready to start {course.title}?</h2>
-            <p>
-              Tell us a little about yourself and our admissions team will share
-              the next intake, fees and how to enrol.
-            </p>
-            <div className="cp-ctas">
-              <Link href={enquire} className="cp-btn cp-btn--primary">
-                Enquire now
-              </Link>
-              <Link href="/courses" className="cp-btn cp-btn--outline">
-                View all courses
-              </Link>
+            <div className="cp-cta-panel">
+              <span className="cp-kicker">Admissions</span>
+              <h2>Ready to start {course.title}?</h2>
+              <p>
+                Tell us a little about yourself and our admissions team will share
+                the next intake, fees and how to enrol.
+              </p>
+              <div className="cp-ctas">
+                <Link href={enquire} className="cp-btn cp-btn--primary">
+                  Enquire now
+                </Link>
+                <Link href="/courses" className="cp-btn cp-btn--outline">
+                  View all courses
+                </Link>
+              </div>
             </div>
           </div>
         </section>

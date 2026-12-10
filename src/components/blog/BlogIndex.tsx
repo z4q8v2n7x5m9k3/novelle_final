@@ -38,7 +38,9 @@ export default function BlogIndex({ blogs, categories }: { blogs: BlogCard[]; ca
       {/* ── FILTER TABS ──────────────────────── */}
       <section style={{ background: '#FAF8F5', paddingBottom: '0', borderBottom: '1px solid rgba(197, 160, 89, 0.15)' }}>
         <div className="container">
-          <div style={{ display: 'flex', gap: '12px', overflowX: 'auto', paddingBottom: '16px', paddingTop: '16px', whiteSpace: 'nowrap', WebkitOverflowScrolling: 'touch', justifyContent: 'center' }}>
+          {/* `safe center` (globals.css .blog-chip-row): centred when the tabs fit, start-aligned
+              and scrollable when they don't, so the first tabs are never pushed off-screen. */}
+          <div className="blog-chip-row" style={{ display: 'flex', gap: '12px', overflowX: 'auto', paddingBottom: '16px', paddingTop: '16px', whiteSpace: 'nowrap', WebkitOverflowScrolling: 'touch' }}>
             {tabs.map((cat) => (
               <button
                 key={cat}

@@ -580,8 +580,13 @@ test.describe('publish lifecycle (slot swap when the 16-course cap is full)', ()
       expect(html).toContain('"priceCurrency":"AED"');
       expect(html).toContain('"@type":"FAQPage"');
       const listing = await courseLinks(anon, '/courses');
-      expect(listing.indexOf(SLUG)).toBe(listing.indexOf(before) + 1); // right position: 4th
-      expect(listing.indexOf(after)).toBe(listing.indexOf(SLUG) + 1);
+      // The page groups courses by category (DECISIONS #112): categories in order of first
+      // appearance, admin order inside each. The flat admin order still drives the homepage strip.
+      const rows = (await serviceClient().from('courses').select('slug, category, sort_order').eq('status', 'published').order('sort_order')).data ?? [];
+      expect(rows.map((r) => r.slug).slice(2, 5)).toEqual([before, SLUG, after]); // right position: 4th
+      const cats = [...new Set(rows.map((r) => r.category))];
+      const grouped = cats.flatMap((c) => rows.filter((r) => r.category === c).map((r) => r.slug));
+      expect(listing.filter((s) => grouped.includes(s))).toEqual(grouped);
       if (swapped) expect(listing).not.toContain(swapped.row.slug);
       expect(await courseLinks(anon, '/')).toContain(SLUG); // homepage strip (first four)
       expect(await apiSlugs(anon)).toContain(SLUG);
@@ -674,7 +679,7 @@ test.describe('publish lifecycle (slot swap when the 16-course cap is full)', ()
     if (snap) {
       expect(await publishedCount()).toBe(MAX_PUBLISHED);
       await expect.poll(() => publicStatus(anon, `/courses/${snap.row.slug}`), { timeout: 120_000, intervals: [2_000, 5_000] }).toBe(200);
-      await expect.poll(async () => (await courseLinks(anon, '/courses')).at(-1), { timeout: 120_000, intervals: [2_000, 5_000] }).toBe(snap.row.slug);
+      await expect.poll(async () => courseLinks(anon, '/courses'), { timeout: 120_000, intervals: [2_000, 5_000] }).toContain(snap.row.slug); // grouped by category, so not necessarily last
       await expect.poll(async () => apiSlugs(anon), { timeout: 120_000, intervals: [2_000, 5_000] }).toContain(snap.row.slug);
     }
     await anon.dispose();

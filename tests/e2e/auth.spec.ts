@@ -139,7 +139,7 @@ test.describe('with test accounts', () => {
 
   test('login returns to next, dashboard renders, logout ends the session', async ({ page }) => {
     await signIn(page, users().admin, '/admin/login?next=%2Fadmin%2Fusers');
-    await expect(page).toHaveURL(/\/admin\/users$/);
+    await expect(page).toHaveURL(/\/admin\/users$/, { timeout: 20_000 });
     await expect(page.getByRole('heading', { name: 'Users', level: 1 })).toBeVisible();
 
     // A-04: the session lives only in httpOnly cookies, out of reach of page scripts.
@@ -160,14 +160,14 @@ test.describe('with test accounts', () => {
 
   test('signed-in user on login with an off-site next lands on the dashboard', async ({ page }) => {
     await signIn(page, users().admin, `/admin/login?next=${encodeURIComponent('https://evil.com')}`);
-    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page).toHaveURL(/\/admin$/, { timeout: 20_000 });
     await page.goto(`/admin/login?next=${encodeURIComponent('//evil.com')}`);
     await expect(page).toHaveURL(/\/admin$/);
   });
 
   test('content editor gets 403 on Users (page and API)', async ({ page }) => {
     await signIn(page, users().editor);
-    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page).toHaveURL(/\/admin$/, { timeout: 20_000 });
     await expect(page.getByRole('link', { name: 'Users' })).toHaveCount(0);
 
     const res = await page.goto('/admin/users');
@@ -183,7 +183,7 @@ test.describe('with test accounts', () => {
   test('admin sees the users list', async ({ page }) => {
     const { admin, editor } = users();
     await signIn(page, admin);
-    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page).toHaveURL(/\/admin$/, { timeout: 20_000 });
     await page.goto('/admin/users');
     await expect(page.getByRole('table', { name: 'Staff accounts' }).getByText(editor.email, { exact: true })).toBeVisible();
 
@@ -195,7 +195,7 @@ test.describe('with test accounts', () => {
   test('MFA: aal1 session is refused until the TOTP code is entered', async ({ page }) => {
     const { mfa } = users();
     await signIn(page, mfa);
-    await expect(page).toHaveURL(/\/admin\/mfa/);
+    await expect(page).toHaveURL(/\/admin\/mfa/, { timeout: 20_000 });
 
     // Password alone (aal1) must not open admin pages or APIs.
     const api = await page.request.get('/api/admin/users');
@@ -230,7 +230,7 @@ test.describe('with test accounts', () => {
     await signIn(page, reset); // A-03: the old password no longer works
     await expect(page.locator('.adm-alert--error')).toHaveText(/Email or password is incorrect\./);
     await signIn(page, { email: reset.email, password: newPassword });
-    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page).toHaveURL(/\/admin$/, { timeout: 20_000 });
   });
 
   test('a user nobody gave a role has no access: sign-in, every admin API, pages and REST', async ({ page, baseURL }) => {

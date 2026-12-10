@@ -98,11 +98,17 @@
 .cp-related-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 28px; }
 
 /* Final CTA band */
-.cp-cta-band { background: var(--charcoal); padding: 72px 0; text-align: center; }
-.cp-cta-band h2 { font-family: var(--font-heading); font-weight: 400; color: #fff; font-size: clamp(1.6rem, 2.6vw, 2.2rem); margin: 0 0 14px; }
-.cp-cta-band p { color: rgba(255, 255, 255, 0.72); font-size: 16px; line-height: 1.6; margin: 0 auto 28px; max-width: 620px; font-family: var(--font-body); }
+.cp-cta-band { background: transparent; padding: 24px 0 88px; text-align: center; }
+.cp-cta-panel { background: #fff; border: 1px solid rgba(197, 160, 89, 0.28); border-radius: 28px; padding: 56px 32px; }
+.cp-cta-band h2 { font-family: var(--font-heading); font-weight: 400; color: #633b2c; font-size: clamp(1.5rem, 2.6vw, 2.1rem); line-height: 1.2; margin: 10px auto 12px; max-width: 640px; text-wrap: balance; }
+.cp-cta-band p { color: #756860; font-size: 15.5px; line-height: 1.6; margin: 0 auto 26px; max-width: 520px; font-family: var(--font-body); }
 .cp-cta-band .cp-ctas { justify-content: center; }
-.cp-cta-band .cp-btn--outline { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.3); }
+@media (max-width: 640px) {
+  .cp-cta-band { padding: 8px 0 120px; }
+  .cp-cta-panel { padding: 36px 20px; border-radius: 22px; }
+  .cp-cta-band .cp-ctas { flex-direction: column; }
+  .cp-cta-band .cp-btn { width: 100%; }
+}
 
 /* Sticky enquiry bar (mobile/tablet). The page reserves its height so nothing is covered, and the
    floating WhatsApp button moves above it. */
@@ -118,7 +124,7 @@
   .cp-bar-title { display: block; font-family: var(--font-body); font-size: 13.5px; font-weight: 600; color: #633b2c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cp-bar-sub { display: block; font-family: var(--font-body); font-size: 12px; color: #8c776e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cp-bar .cp-btn { min-height: 44px; padding: 10px 20px; flex-shrink: 0; }
-  .cp-floating .whatsapp-float-btn { bottom: calc(88px + env(safe-area-inset-bottom)) !important; }
+  .cp-floating .whatsapp-float-btn { bottom: calc(100px + env(safe-area-inset-bottom)) !important; }
 }
 
 /* Hidden with the page content until the loading screen has gone (globals.css: body.loaded). */
@@ -128,3 +134,25 @@ body:not(.loaded) .cp-floating { opacity: 0; pointer-events: none; }
    button) is on screen, so it never covers the card (CourseWhatsAppButton, DECISIONS #80). */
 .cp-wa .whatsapp-float-btn { transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease !important; }
 .cp-wa--hidden .whatsapp-float-btn { opacity: 0; transform: scale(0.85); pointer-events: none; }
+
+/* Key details: a clean two-up strip that never overlaps the hero image on phones. */
+.cp-btn--primary { background: #633b2c; box-shadow: none; }
+.cp-btn--primary:hover { background: #7a4a38; }
+@media (max-width: 768px) {
+  .cp-details { margin-top: 0; padding-top: 16px; }
+  .cp-details-list { grid-template-columns: 1fr; border-radius: 18px; }
+  .cp-detail { padding: 16px 18px; align-items: center; }
+  .cp-detail-value { font-size: 14.5px; overflow-wrap: anywhere; }
+  .cp-hero { padding-bottom: 24px; }
+}
+
+/* Spacing and control sizes, in step with the rest of the site (globals.css). */
+.cp-hero { padding-top: 124px; }
+.cp-btn { min-height: 42px; padding: 9px 20px; }
+@media (max-width: 768px) {
+  .cp-hero { padding-top: 92px; padding-bottom: 20px; }
+  .cp-btn { min-height: 40px; padding: 8px 18px; font-size: 13.5px; }
+  .cp-tagline { font-size: 15px; margin-bottom: 20px; }
+  .cp-title { margin-bottom: 12px; }
+  .cp-body { padding-top: 32px; }
+}

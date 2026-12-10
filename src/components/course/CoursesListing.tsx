@@ -18,7 +18,6 @@ const ALL = 'All Programmes';
 export function CoursesListing({ courses }: { courses: CourseCardData[] }) {
   const [activeCategory, setActiveCategory] = useState(ALL);
   const CATEGORIES = [ALL, ...categoriesInOrder(courses)];
-
   // Handle direct hash navigation from hero pills (e.g. /courses#facial-skin-care-treatments)
   useEffect(() => {
     if (typeof window !== 'undefined' && window.location.hash) {
@@ -36,9 +35,8 @@ export function CoursesListing({ courses }: { courses: CourseCardData[] }) {
     }
   }, [courses]);
 
-  const filteredCourses = activeCategory === ALL
-    ? courses
-    : courses.filter(c => c.category === activeCategory);
+  const names = activeCategory === ALL ? categoriesInOrder(courses) : [activeCategory];
+  const groups = names.map(name => ({ name, items: courses.filter(c => c.category === name) })).filter(g => g.items.length > 0);
 
   return (
     <main style={{ background: '#FAF6F0' }}>
@@ -100,87 +98,32 @@ export function CoursesListing({ courses }: { courses: CourseCardData[] }) {
         </div>
       </section>
 
-      {/* ── CATEGORY FILTER TABS ─────────────── */}
-      <section style={{ padding: '40px 24px 32px 24px' }}>
+      {/* ── CATEGORY TABS + COURSES, GROUPED BY CATEGORY ─────────
+          "All" shows every category as its own titled group, so the page reads as a catalogue
+          while scrolling; a tab narrows it to one group. Nothing is pinned. */}
+      <section className="courses-browse" style={{ background: '#FAF6F0', padding: '32px 24px 100px 24px' }}>
         <div className="container" style={{ maxWidth: '1260px', margin: '0 auto', padding: '0 24px' }}>
-          {/* Desktop Filter Pills */}
-          <div className="courses-desktop-pills" style={{ 
-            display: 'flex', 
-            gap: '10px', 
-            justifyContent: 'center', 
-            flexWrap: 'wrap' 
-          }}>
+          <div className="courses-tabs" role="group" aria-label="Filter courses by category">
             {CATEGORIES.map(cat => (
-              <button
-                key={cat}
-                onClick={() => setActiveCategory(cat)}
-                style={{
-                  background: activeCategory === cat ? '#633b2c' : '#FFFFFF',
-                  color: activeCategory === cat ? '#FFFFFF' : '#633b2c',
-                  border: activeCategory === cat ? '1px solid #633b2c' : '1px solid rgba(197, 160, 89, 0.25)',
-                  padding: '10px 22px',
-                  borderRadius: '100px',
-                  fontSize: '13px',
-                  fontFamily: '"General Sans", sans-serif',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  transition: 'all 0.3s ease',
-                  boxShadow: activeCategory === cat ? '0 4px 14px rgba(99, 59, 44, 0.15)' : 'none'
-                }}
-              >
+              <button key={cat} type="button" className="courses-tab" aria-pressed={activeCategory === cat} onClick={() => setActiveCategory(cat)}>
                 {cat}
               </button>
             ))}
           </div>
 
-          {/* Mobile Category Dropdown */}
-          <div className="courses-mobile-select" style={{ display: 'none' }}>
-            <div style={{ position: 'relative', width: '100%' }}>
-              <select
-                aria-label="Filter courses by category"
-                value={activeCategory}
-                onChange={e => setActiveCategory(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '14px 20px',
-                  borderRadius: '100px',
-                  border: '1px solid rgba(197, 160, 89, 0.3)',
-                  background: '#FFFFFF',
-                  fontSize: '14px',
-                  color: '#633b2c',
-                  fontFamily: '"General Sans", sans-serif',
-                  fontWeight: 600,
-                  appearance: 'none',
-                  outline: 'none',
-                  cursor: 'pointer'
-                }}
-              >
-                {CATEGORIES.map(cat => (
-                  <option key={cat} value={cat}>{cat}</option>
+          {groups.map(group => (
+            <div key={group.name} className="courses-group">
+              <div className="courses-group-head">
+                <h2 className="courses-group-title">{group.name}</h2>
+                <span className="courses-group-count">{group.items.length} {group.items.length === 1 ? 'course' : 'courses'}</span>
+              </div>
+              <div className="courses-grid">
+                {group.items.map(course => (
+                  <CourseCard key={course.slug} course={course} headingLevel="h3" />
                 ))}
-              </select>
-              <div style={{ 
-                position: 'absolute', right: '16px', top: '50%', 
-                transform: 'translateY(-50%)', 
-                pointerEvents: 'none', color: '#633b2c', fontSize: '10px' 
-              }}>▼</div>
+              </div>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── COURSES GRID ─────────────────────── */}
-      <section style={{ background: '#FAF6F0', padding: '0 24px 100px 24px' }}>
-        <div className="container" style={{ maxWidth: '1260px', margin: '0 auto', padding: '0 24px' }}>
-          <div style={{ 
-            display: 'grid', 
-            gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', 
-            gap: '28px' 
-          }}>
-            {filteredCourses.map((course, i) => (
-              <CourseCard key={course.slug} course={course} index={i} headingLevel="h2" />
-            ))}
-          </div>
+          ))}
         </div>
       </section>
 
@@ -200,14 +143,6 @@ export function CoursesListing({ courses }: { courses: CourseCardData[] }) {
           0% { transform: scale(1); }
           25% { transform: scale(1.02); }
           100% { transform: scale(1); }
-        }
-        @media (max-width: 768px) {
-          .courses-desktop-pills {
-            display: none !important;
-          }
-          .courses-mobile-select {
-            display: block !important;
-          }
         }
       `}} />
     </main>

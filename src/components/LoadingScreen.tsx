@@ -7,7 +7,7 @@ export default function LoadingScreen() {
   const [fadeOut, setFadeOut] = useState(false);
 
   useEffect(() => {
-    if (sessionStorage.getItem('novelle-loader-seen') === 'true') {
+    if (sessionStorage.getItem('novelle-loader-seen') === 'true' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       document.body.classList.add('loaded');
       return;
     }
@@ -26,7 +26,7 @@ export default function LoadingScreen() {
         setVisible(false);
       }, 900);
       return () => clearTimeout(removeTimer);
-    }, 2400);
+    }, 1500);
 
     return () => {
       clearTimeout(timer);
@@ -72,15 +72,14 @@ export default function LoadingScreen() {
           opacity: ${fadeOut ? 0 : 1};
           filter: drop-shadow(0 18px 32px rgba(99, 59, 44, 0.18));
         }
-        /* Reveal website contents smoothly by sliding up and fading in */
+        /* Fade the page in. Opacity only: any transform on <main>, even translateY(0), makes it the
+           containing block for position: fixed and the nav bar then scrolls away with the page. */
         main {
           opacity: 0;
-          transform: translateY(14px);
-          transition: opacity 1.8s cubic-bezier(0.22, 1, 0.36, 1), transform 1.8s cubic-bezier(0.22, 1, 0.36, 1);
+          transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
         }
         body.loaded main {
           opacity: 1;
-          transform: translateY(0);
         }
       `}} />
       <div className="loader-logo-wrap">

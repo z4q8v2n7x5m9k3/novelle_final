@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 
 import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
@@ -14,14 +14,22 @@ export type HeroCourse = { slug: string; title: string; pill_label: string | nul
 
 export default function Hero({ content = DEFAULT_SETTINGS['homepage.content'].hero, courses = [] }: { content?: HomepageContent['hero']; courses?: HeroCourse[] }) {
   const WA_URL = whatsappUrl(useSiteSettings().whatsapp, GENERAL_WA_TEXT);
-  const [scrollY, setScrollY] = useState(0);
+  const bgRef = useRef<HTMLDivElement>(null);
 
+  // Parallax without re-rendering: one transform write per animation frame, skipped for
+  // reduced motion and once the hero has scrolled out of view.
   useEffect(() => {
-    const handleScroll = () => {
-      setScrollY(window.scrollY);
+    const el = bgRef.current;
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const y = window.scrollY;
+      if (y < window.innerHeight * 1.5) el.style.transform = `translate3d(0, ${Math.round(y * 0.18)}px, 0)`;
     };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { window.removeEventListener('scroll', onScroll); if (frame) cancelAnimationFrame(frame); };
   }, []);
 
   // Display the approved catalogue courses in the orbital presentation (16 items)
@@ -30,7 +38,7 @@ export default function Hero({ content = DEFAULT_SETTINGS['homepage.content'].he
   return (
     <section className="framer-1bf1z5p-wrapper" style={{
       backgroundColor: '#FAF8F5',
-      padding: '120px 5% 0 5%',
+      padding: '108px 5% 0 5%',
       display: 'flex',
       justifyContent: 'center',
       alignItems: 'center',
@@ -49,14 +57,14 @@ export default function Hero({ content = DEFAULT_SETTINGS['homepage.content'].he
           100% { transform: rotate(360deg); }
         }
         @keyframes hero-bg-kenburns {
-          from { transform: scale(1.08) translate3d(0, 10px, 0); }
-          to { transform: scale(1) translate3d(0, 0, 0); }
+          from { scale: 1.08; }
+          to { scale: 1; }
         }
         @keyframes hero-rise-in {
           from {
             opacity: 0;
-            transform: translate3d(0, 44px, 0) scale(0.975);
-            filter: blur(12px);
+            transform: translate3d(0, 28px, 0);
+            filter: blur(6px);
           }
           to {
             opacity: 1;
@@ -67,8 +75,8 @@ export default function Hero({ content = DEFAULT_SETTINGS['homepage.content'].he
         @keyframes hero-orbit-pop {
           from {
             opacity: 0;
-            transform: translateX(-50%) translate3d(0, 70px, 0) scale(0.88);
-            filter: blur(12px);
+            transform: translateX(-50%) translate3d(0, 48px, 0) scale(0.94);
+            filter: blur(6px);
           }
           to {
             opacity: 1;
@@ -81,7 +89,7 @@ export default function Hero({ content = DEFAULT_SETTINGS['homepage.content'].he
           max-width: 1820px;
           border-radius: 40px;
           position: relative;
-          padding: 80px 24px 350px 24px;
+          padding: 72px 24px 304px 24px;
           overflow: hidden;
           box-shadow: 0 20px 50px rgba(99, 59, 44, 0.05);
           display: flex;
@@ -133,25 +141,37 @@ export default function Hero({ content = DEFAULT_SETTINGS['homepage.content'].he
         .hero-description { animation-delay: 0.58s; }
         .hero-btn-container { animation-delay: 0.76s; }
         .hero-tagline {
-          font-size: 13px;
+          display: inline-flex;
+          align-items: center;
+          gap: 14px;
+          font-size: 12px;
           font-weight: 600;
-          color: var(--deep-gold) !important;
-          letter-spacing: 2px;
+          color: #e6c890 !important;
+          letter-spacing: 0.24em;
           text-transform: uppercase;
+        }
+        .hero-tagline::before,
+        .hero-tagline::after {
+          content: '';
+          width: 28px;
+          height: 1px;
+          background: rgba(230, 200, 144, 0.6);
         }
         .hero-title {
           font-family: var(--font-heading), Georgia, serif;
-          font-size: clamp(2rem, 3.8vw, 3.2rem);
+          font-size: clamp(2.4rem, 4.6vw, 3.9rem);
           color: #ffffff !important;
-          line-height: 1.18;
+          line-height: 1.06;
           font-weight: 400;
-          letter-spacing: -0.02em;
+          letter-spacing: -0.03em;
+          margin: 4px 0 2px;
         }
         .hero-description {
-          font-size: clamp(15px, 2.2vw, 17px);
-          color: rgba(255, 253, 249, 0.92);
-          line-height: 1.6;
-          max-width: 640px;
+          font-size: clamp(15px, 1.2vw, 16px);
+          color: rgba(255, 253, 249, 0.86);
+          line-height: 1.65;
+          max-width: 500px;
+          text-wrap: pretty;
           margin-bottom: 8px;
         }
         .hero-btn-container {
@@ -207,11 +227,14 @@ export default function Hero({ content = DEFAULT_SETTINGS['homepage.content'].he
         }
         .hero-carousel-wrapper {
           position: absolute;
-          bottom: -270px;
+          /* Orbit geometry: with 16 pills the inner ends sit on a circle of radius
+             (R - top margin - pill height). Its circumference / 16 must exceed the pill width,
+             or neighbouring pills overlap near the centre. 700px keeps ~55px per 48px pill. */
+          bottom: -374px;
           left: 50%;
           transform: translateX(-50%);
-          width: 580px;
-          height: 580px;
+          width: 700px;
+          height: 700px;
           z-index: 3;
           opacity: 0;
           animation: hero-orbit-pop 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.92s both;
@@ -223,7 +246,8 @@ export default function Hero({ content = DEFAULT_SETTINGS['homepage.content'].he
           border-radius: 50%;
           animation: spin 85s linear infinite;
         }
-        .hero-carousel-spin:hover {
+        .hero-carousel-spin:hover,
+        .hero-carousel-spin:focus-within {
           animation-play-state: paused;
         }
         .hero-orbit-item {
@@ -239,10 +263,9 @@ export default function Hero({ content = DEFAULT_SETTINGS['homepage.content'].he
           pointer-events: none;
         }
         .hero-treatment-pill {
-          background: rgba(255, 255, 255, 0.1);
-          border: 1px solid rgba(255, 255, 255, 0.22);
-          backdrop-filter: blur(12px);
-          -webkit-backdrop-filter: blur(12px);
+          /* No backdrop blur: sixteen moving blurred layers made scrolling stutter. */
+          background: rgba(255, 255, 255, 0.16);
+          border: 1px solid rgba(255, 255, 255, 0.26);
           border-radius: 9999px;
           padding: 6px 4px 14px 4px;
           display: flex;
@@ -251,8 +274,8 @@ export default function Hero({ content = DEFAULT_SETTINGS['homepage.content'].he
           justify-content: flex-start;
           gap: 10px;
           width: 48px;
-          height: 184px;
-          margin-top: 15px;
+          height: 186px;
+          margin-top: 25px;
           transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
           pointer-events: auto;
           cursor: pointer;
@@ -352,12 +375,12 @@ export default function Hero({ content = DEFAULT_SETTINGS['homepage.content'].he
         /* Responsive spacing rules */
         @media (min-width: 1200px) {
           .hero-main-card {
-            padding: 88px 40px 360px 40px;
+            padding: 80px 40px 304px 40px;
           }
           .hero-carousel-wrapper {
             width: 700px;
             height: 700px;
-            bottom: -330px;
+            bottom: -374px;
           }
           .hero-orbit-item {
             width: 50px;
@@ -409,13 +432,50 @@ export default function Hero({ content = DEFAULT_SETTINGS['homepage.content'].he
             font-size: 14px;
           }
         }
+        @media (max-width: 900px) {
+          /* The orbit is wider than the card on small screens: fade its sides so pills
+             dissolve at the edge instead of being sliced off. */
+          .hero-carousel-wrapper {
+            -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22%, #000 78%, transparent 100%);
+            mask-image: linear-gradient(90deg, transparent 0, #000 22%, #000 78%, transparent 100%);
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .hero-bg-parallax, .hero-tagline, .hero-title, .hero-description, .hero-btn-container,
+          .hero-carousel-wrapper, .hero-carousel-spin, .hero-badge-logo {
+            animation: none !important;
+            opacity: 1;
+          }
+        }
         @media (max-width: 640px) {
+          .hero-tagline, .hero-title, .hero-description, .hero-btn-container {
+            animation-duration: 0.7s;
+          }
+          /* Two slim, equal buttons stacked; no logomark circle on phones. */
           .hero-btn-container {
             flex-direction: column;
+            align-items: center;
             width: 100%;
-            gap: 12px;
-            padding: 0 20px;
+            gap: 10px !important;
+            padding: 0;
+            margin: 10px auto 18px !important;
           }
+          .hero-btn-container .btn-premium,
+          .hero-btn-container .btn-premium-glass {
+            width: 100%;
+            max-width: 264px;
+            height: 44px;
+            justify-content: center;
+            padding: 0 24px;
+            font-size: 14px;
+            font-weight: 600;
+          }
+          .hero-btn-container .btn-icon-wrapper { display: none; }
+          .hero-content-top { gap: 14px; margin-top: 8px; }
+          .hero-tagline { font-size: 10.5px; letter-spacing: 0.2em; gap: 10px; }
+          .hero-tagline::before, .hero-tagline::after { width: 18px; }
+          .hero-title { font-size: min(2.3rem, 8.5vw); line-height: 1.1; letter-spacing: -0.035em; }
+          .hero-description { font-size: 15px; line-height: 1.6; max-width: 320px; text-wrap: pretty; margin-bottom: 4px; }
           .hero-btn-primary, .hero-btn-secondary {
             width: 100%;
             text-align: center;
@@ -427,12 +487,12 @@ export default function Hero({ content = DEFAULT_SETTINGS['homepage.content'].he
           }
           .hero-main-card {
             border-radius: 20px;
-            padding: 60px 16px 270px 16px;
+            padding: 44px 12px 246px 12px;
           }
           .hero-carousel-wrapper {
-            width: 460px;
-            height: 460px;
-            bottom: -225px;
+            width: 600px;
+            height: 600px;
+            bottom: -348px;
           }
           .hero-orbit-item {
             width: 40px;
@@ -440,9 +500,9 @@ export default function Hero({ content = DEFAULT_SETTINGS['homepage.content'].he
           }
           .hero-treatment-pill {
             width: 36px;
-            height: 140px;
+            height: 150px;
             padding: 4px 3px 10px 3px;
-            margin-top: 10px;
+            margin-top: 12px;
             transform: none;
             transform-origin: center center;
             gap: 8px;
@@ -457,9 +517,9 @@ export default function Hero({ content = DEFAULT_SETTINGS['homepage.content'].he
             flex-shrink: 0;
           }
           .hero-pill-text {
-            font-size: 9px;
+            font-size: 9.5px;
             flex-shrink: 0;
-            max-height: 90px;
+            max-height: 100px;
             overflow: hidden;
             text-overflow: ellipsis;
           }
@@ -486,12 +546,7 @@ export default function Hero({ content = DEFAULT_SETTINGS['homepage.content'].he
       {/* CORE HERO WRAPPER CARD */}
       <div className="hero-main-card">
         {/* HARDWARE-ACCELERATED DYNAMIC PARALLAX BACKGROUND */}
-        <div 
-          className="hero-bg-parallax" 
-          style={{
-            transform: `translate3d(0, ${scrollY * 0.2}px, 0)`
-          }}
-        />
+        <div ref={bgRef} className="hero-bg-parallax" />
         <div className="hero-overlay" />
 
         {/* CENTERED HEADER CONTENT */}
@@ -502,7 +557,7 @@ export default function Hero({ content = DEFAULT_SETTINGS['homepage.content'].he
             {content.titleLine2 && (
               <>
                 <br />
-                <span style={{ display: 'block', fontSize: '0.94em', opacity: 0.96 }}>{content.titleLine2}</span>
+                <span style={{ display: 'block', color: '#f0d9ae' }}>{content.titleLine2}</span>
               </>
             )}
           </h1>

@@ -93,17 +93,17 @@ export default function Navigation() {
       />
 
       <aside className={`mobile-drawer ${mobileMenuOpen ? 'open' : ''}`} aria-hidden={!mobileMenuOpen}>
-        <div className="mobile-menu-kicker"><span>Explore Al Novelle</span><span>Abu Dhabi · UAE</span></div>
         <nav className="mobile-menu-grid" aria-label="Mobile navigation">
-          {links.map(([number, label, href]) => (
+          {links.map(([, label, href]) => (
             <Link href={href} className={`mobile-nav-link ${isActive(href) ? 'active' : ''}`} onClick={() => setMobileMenuOpen(false)} key={href}>
-              <span>{number}</span><strong>{label}</strong>
+              <strong>{label}</strong>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
             </Link>
           ))}
         </nav>
         <div className="mobile-menu-footer">
-          <Link href="/courses" onClick={() => setMobileMenuOpen(false)}>Explore Courses <span>→</span></Link>
-          <a href={withWhatsapp("https://wa.me/971507629543", whatsapp)} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          <Link href="/contact#admissions" className="mobile-menu-primary" onClick={() => setMobileMenuOpen(false)}>Apply today</Link>
+          <a href={withWhatsapp("https://wa.me/971507629543", whatsapp)} className="mobile-menu-secondary" target="_blank" rel="noopener noreferrer">WhatsApp us</a>
         </div>
       </aside>
     </header>
