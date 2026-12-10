@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { useCourseOptions } from '@/lib/courses/useCourseOptions';
 import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
-import { compactAddress, withWhatsapp } from '@/lib/settings/format';
+import { compactAddress, SECOND_PHONE, withWhatsapp } from '@/lib/settings/format';
 import { fieldA11y, useEnquiryForm } from '@/lib/enquiry/useEnquiryForm';
 import { EnquiryErrorPanel, FieldError, Honeypot } from '@/components/enquiry/EnquiryParts';
 import { LOGOMARK_IMG, optimizedImg } from '@/lib/images/optimized';
@@ -370,7 +370,7 @@ export default function BookConsultation() {
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                 <PhoneIcon />
-                <span>{settings.phone}</span>
+                <span>{settings.phone}<br />{SECOND_PHONE}</span>
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                 <MailIcon />

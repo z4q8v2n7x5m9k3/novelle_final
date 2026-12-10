@@ -6,7 +6,7 @@ import Footer from '@/components/Footer';
 import WhatsAppButton from '@/components/WhatsAppButton';
 import { useCourseOptions, usePreselectCourse } from '@/lib/courses/useCourseOptions';
 import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
-import { mapHref, openHoursSummary, shortAddress, telHref, whatsappUrl } from '@/lib/settings/format';
+import { mapHref, openHoursSummary, SECOND_PHONE, shortAddress, telHref, whatsappUrl } from '@/lib/settings/format';
 import { fieldA11y, useEnquiryForm } from '@/lib/enquiry/useEnquiryForm';
 import { EnquiryErrorPanel, FieldError, Honeypot } from '@/components/enquiry/EnquiryParts';
 import { LOGOMARK_IMG, optimizedBackground, optimizedImg } from '@/lib/images/optimized';
@@ -174,6 +174,7 @@ export default function ContactPage() {
                 <h3 style={{ fontFamily: '"Hedvig Letters Serif", Georgia, serif', fontSize: '20px', color: '#633b2c', fontWeight: 400, margin: '0 0 4px 0' }}>Telephone</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                   <a href={telHref(settings.phone)} style={{ fontFamily: '"General Sans", sans-serif', fontSize: '14px', color: '#8c776e', textDecoration: 'none' }}>{settings.phone}</a>
+                  <a href={telHref(SECOND_PHONE)} style={{ fontFamily: '"General Sans", sans-serif', fontSize: '14px', color: '#8c776e', textDecoration: 'none' }}>{SECOND_PHONE}</a>
                 </div>
               </div>
             </div>

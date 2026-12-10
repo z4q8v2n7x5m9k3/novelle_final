@@ -2,7 +2,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
-import { addressLines, hoursLines, telHref } from '@/lib/settings/format';
+import { addressLines, hoursLines, SECOND_PHONE, telHref } from '@/lib/settings/format';
 
 /** Contact details, hours and social links come from site settings (P5). */
 export default function Footer() {
@@ -37,6 +37,7 @@ export default function Footer() {
             <h3>Get in Touch</h3>
             <p>{addressLine1}{addressLine2 && <><br />{addressLine2}</>}</p>
             <a href={telHref(s.phone)}>{s.phone}</a>
+            <a href={telHref(SECOND_PHONE)}>{SECOND_PHONE}</a>
             <a href={`mailto:${s.email}`} style={{ color: '#845E35', fontWeight: 600 }}>{s.email}</a>
             {social.length > 0 && (
               <p className="footer-social" aria-label="Social profiles">
