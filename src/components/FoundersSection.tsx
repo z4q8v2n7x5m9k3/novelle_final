@@ -40,8 +40,8 @@ const specialists: Specialist[] = [
     image: '/founders/dr-azaiba-salim-kara.jpg',
     imagePosition: 'center top',
     leads: [
-      { title: 'Laser Physics & Clinical Safety', meta: 'Full Protocol · Abu Dhabi', href: '/courses#laser-therapies' },
-      { title: 'Advanced Skin Rejuvenation', meta: 'Clinical Bays · Practical', href: '/courses#chemical-peels-science' }
+      { title: 'Laser Physics & Clinical Safety', meta: 'Full Protocol · Abu Dhabi', href: '/courses#laser-hair-reduction' },
+      { title: 'Advanced Skin Rejuvenation', meta: 'Clinical Bays · Practical', href: '/courses#chemical-peels' }
     ],
     consultUrl: 'https://wa.me/971507629543?text=Hello%20Al%20Novelle%2C%20I%20would%20like%20to%20consult%20with%20Dr.%20Azaiba%20Salim%20Kara.',
     aboutHash: '/about#azaiba'
@@ -61,7 +61,7 @@ const specialists: Specialist[] = [
     image: '/founders/dr-seeta-yadav.jpg',
     imagePosition: 'center top',
     leads: [
-      { title: 'Anatomy, Physiology & Skin Science', meta: 'Foundational Science · Abu Dhabi', href: '/courses#facial-skin-care-treatments' },
+      { title: 'Anatomy, Physiology & Skin Science', meta: 'Foundational Science · Abu Dhabi', href: '/courses#anatomy-physiology-skin-care' },
       { title: 'Facial Electrotherapy & Technology', meta: 'Equipped Suites · Practical', href: '/courses#beauty-therapy' }
     ],
     consultUrl: 'https://wa.me/971507629543?text=Hello%20Al%20Novelle%2C%20I%20would%20like%20to%20consult%20with%20Dr.%20Seeta%20Yadav.',

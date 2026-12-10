@@ -18,7 +18,7 @@ const ALL = 'All Programmes';
 export function CoursesListing({ courses }: { courses: CourseCardData[] }) {
   const [activeCategory, setActiveCategory] = useState(ALL);
   const CATEGORIES = [ALL, ...categoriesInOrder(courses)];
-  // Handle direct hash navigation from hero pills (e.g. /courses#facial-skin-care-treatments)
+  // Handle direct hash navigation from hero pills (e.g. /courses#chemical-peels)
   useEffect(() => {
     if (typeof window !== 'undefined' && window.location.hash) {
       const hash = window.location.hash.replace('#', '');

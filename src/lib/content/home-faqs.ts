@@ -16,7 +16,7 @@ export function homeFaqs(s: Pick<PublicSettings, 'address' | 'phone' | 'email' |
     },
     {
       q: 'What types of courses does Al Novelle offer?',
-      a: 'Al Novelle offers approved training across Facial Skin Care, Electrical Facials, Dermaplaning, Body Treatments, Massage Therapy, Beauty Therapy, Skincare Science, and related aesthetic disciplines.',
+      a: 'Al Novelle offers approved training across Chemical Peels, Microneedling, Dermaplaning, Laser Hair Reduction, Body Contouring, Massage Therapy, Beauty Therapy, Skincare Science, and related aesthetic disciplines.',
     },
     {
       q: 'What accreditations does Al Novelle hold?',
