@@ -58,5 +58,3 @@ compare 1/
 # self-hosted TinyMCE, copied from node_modules by scripts/copy-tinymce.mjs
 /public/tinymce/
 
-# Local preview-server config for the Claude desktop app
-.claude/launch.json

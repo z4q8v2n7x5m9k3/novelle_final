@@ -56,4 +56,4 @@ docs/               spec, plan, decisions, progress, runbook, handover, admin gu
 
 ## Rules for changes
 
-See [`CLAUDE.md`](CLAUDE.md): the design must stay pixel-identical to the visual baseline, secrets come only from environment variables, every admin API checks the user's role first, and `npm run verify` must pass before a commit. Decisions are logged in [`docs/DECISIONS.md`](docs/DECISIONS.md).
+See [`docs/PROJECT_RULES.md`](docs/PROJECT_RULES.md): the design must stay pixel-identical to the visual baseline, secrets come only from environment variables, every admin API checks the user's role first, and `npm run verify` must pass before a commit. Decisions are logged in [`docs/DECISIONS.md`](docs/DECISIONS.md).

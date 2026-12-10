@@ -1,6 +1,6 @@
 # Decisions log
 
-Ambiguities resolved under the SCOPE GUARD rule in `CLAUDE.md`. Newest at the bottom.
+Ambiguities resolved under the SCOPE GUARD rule in `docs/PROJECT_RULES.md`. Newest at the bottom.
 
 | # | Date | Prompt | Decision | Why |
 |---|---|---|---|---|

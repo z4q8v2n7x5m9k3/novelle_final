@@ -26,7 +26,7 @@ import { contentSecurityPolicy, securityHeaders } from '@/lib/security/headers';
  *    admin response noindex/no-store.
  *
  * This is NOT the authorisation layer: every page calls requireAdminPage() and every API
- * route / Server Function calls requireRole() itself (CLAUDE.md SECURITY).
+ * route / Server Function calls requireRole() itself (docs/PROJECT_RULES.md, SECURITY).
  */
 const DEV = process.env.NODE_ENV === 'development';
 

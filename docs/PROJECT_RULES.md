@@ -1,5 +1,3 @@
-@AGENTS.md
-
 # Al Novelle Academy website: project rules
 
 These rules apply to every task in this repository (SOW build, Prompts 0–7). The contract is `docs/SOW_SPEC.md`; the delivery map is `docs/PLAN.md`.
