@@ -372,14 +372,6 @@ export default function AboutPage() {
                   }}>
                     Dr. Azaiba Salim Kara
                   </h3>
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '11px', background: 'rgba(197, 160, 89, 0.15)', color: '#845E35', padding: '3px 9px', borderRadius: '100px', fontWeight: 600 }}>
-                      NCLC Certified, USA
-                    </span>
-                    <span style={{ fontSize: '11px', background: '#FAF6F0', color: '#8c776e', padding: '3px 9px', borderRadius: '100px', fontWeight: 600 }}>
-                      10+ Years UAE Experience
-                    </span>
-                  </div>
                 </div>
               </div>
 
@@ -437,7 +429,7 @@ export default function AboutPage() {
                     fontWeight: 700,
                     marginBottom: '4px'
                   }}>
-                    Founder &amp; Academic Director
+                    Co-Founder &amp; Academic Director
                   </span>
                   <h3 style={{
                     fontFamily: '"Hedvig Letters Serif", Georgia, serif',
@@ -448,14 +440,6 @@ export default function AboutPage() {
                   }}>
                     Dr. Seeta Yadav
                   </h3>
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '11px', background: 'rgba(197, 160, 89, 0.15)', color: '#845E35', padding: '3px 9px', borderRadius: '100px', fontWeight: 600 }}>
-                      BAMS &amp; EMS Postgraduate
-                    </span>
-                    <span style={{ fontSize: '11px', background: '#FAF6F0', color: '#8c776e', padding: '3px 9px', borderRadius: '100px', fontWeight: 600 }}>
-                      CIBTAC Beauty Therapy
-                    </span>
-                  </div>
                 </div>
               </div>
 
@@ -468,7 +452,7 @@ export default function AboutPage() {
               </p>
 
               <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '14.5px', color: '#79675e', lineHeight: 1.72, margin: 0 }}>
-                As Founder and Academic Director of Al Novelle, her vision is to provide responsible, science-based aesthetic education that develops confident and knowledgeable practitioners.
+                As Co-Founder and Academic Director of Al Novelle, her vision is to provide responsible, science-based aesthetic education that develops confident and knowledgeable practitioners.
               </p>
             </article>
 
