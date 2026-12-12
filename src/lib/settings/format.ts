@@ -49,7 +49,7 @@ export function whatsappUrl(number: string, text?: string): string {
 }
 
 /** Second contact number, shown under the main one (owner request; fixed, not a site setting). */
-export const SECOND_PHONE = '+971502348625';
+export const SECOND_PHONE = '+971 50 234 8625';
 
 /** tel: link from a display number ("+971 50 762 9543" → "tel:+971507629543"). */
 export function telHref(phone: string): string {

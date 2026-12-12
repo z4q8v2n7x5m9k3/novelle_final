@@ -38,6 +38,20 @@ export default function WhatsAppButton() {
         </svg>
       </a>
       <style dangerouslySetInnerHTML={{__html: `
+        .whatsapp-float-btn { animation: wa-enter 0.7s cubic-bezier(0.16, 1, 0.3, 1) 1.2s both; }
+        .whatsapp-float-btn::before, .whatsapp-float-btn::after {
+          content: ''; position: absolute; inset: 0; border-radius: 50%; background: #25D366; z-index: -1;
+          animation: wa-pulse 2.6s ease-out infinite;
+        }
+        .whatsapp-float-btn::after { animation-delay: 1.3s; }
+        .whatsapp-float-btn svg { animation: wa-nudge 5.2s ease-in-out 2s infinite; }
+        @keyframes wa-enter { from { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.7); } to { opacity: 1; transform: none; } }
+        @keyframes wa-pulse { 0% { transform: scale(1); opacity: 0.45; } 75%, 100% { transform: scale(1.8); opacity: 0; } }
+        @keyframes wa-nudge { 0%, 86%, 100% { transform: rotate(0); } 89% { transform: rotate(-12deg); } 92% { transform: rotate(10deg); } 95% { transform: rotate(-6deg); } 98% { transform: rotate(3deg); } }
+        @media (prefers-reduced-motion: reduce) {
+          .whatsapp-float-btn, .whatsapp-float-btn::before, .whatsapp-float-btn::after, .whatsapp-float-btn svg { animation: none; }
+          .whatsapp-float-btn::before, .whatsapp-float-btn::after { display: none; }
+        }
         .whatsapp-float-btn:hover {
           transform: scale(1.1) translateY(-2px);
           box-shadow: 0 8px 30px rgba(37, 211, 102, 0.5) !important;

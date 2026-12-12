@@ -19,6 +19,88 @@ const standards = [
   ['04', 'UAE-Focused Excellence', 'Professional education shaped for regulatory awareness and long-term career growth in the UAE.'],
 ];
 
+/** Core values, as supplied by the founders (DECISIONS #116). */
+const coreValues = [
+  ['Excellence', 'Setting higher standards.'],
+  ['Knowledge', 'Learning through science and innovation.'],
+  ['Integrity', 'Upholding ethics and professionalism.'],
+  ['Empowerment', 'Building confidence and capability.'],
+  ['Growth', 'Inspiring continuous development.'],
+];
+
+/** "Why We Started Al Novelle", as supplied by the founders (DECISIONS #116). */
+const storyParagraphs = [
+  'Al Novelle was born from a shared belief that the future of the beauty and aesthetics industry depends on the quality of education behind it.',
+  'Through our individual journeys in the industry, we recognised a growing need for education that goes beyond certificates and classroom learning. We saw the importance of bridging the gap between theoretical knowledge and real-world practice, between learning a technique and truly understanding the science behind it.',
+  'We started Al Novelle because we believe that every professional deserves more than just training. They deserve an education that builds confidence, develops competence, encourages critical thinking and prepares them to practise with knowledge, responsibility and integrity.',
+  'Our vision was to create an institution where science meets skill, where internationally recognised qualifications are supported by meaningful hands-on experience, and where education is delivered by professionals who understand the realities and responsibilities of the industry.',
+  'We wanted to build more than a training centre. We wanted to create a learning environment that inspires growth, nurtures talent and raises professional standards.',
+  'At Al Novelle, we believe that beauty education should never stand still. The industry evolves, technology advances and expectations grow. Education must evolve with it.',
+  'Al Novelle is our commitment to shaping a more knowledgeable, skilled and confident generation of beauty and aesthetic professionals.',
+  'Because ultimately, we are not just training professionals to perform treatments. We are empowering them to understand, excel and lead with confidence.',
+];
+
+/** Founder introductions, as supplied by the founders (DECISIONS #116). */
+const azaibaBio = [
+  'With over a decade of experience in the medical aesthetics and beauty industry, Dr. Azaiba Salim Kara brings together clinical expertise, international training experience and a deep passion for advancing professional education.',
+  'Originally from Mumbai, India, she began her journey in aesthetics under the mentorship of renowned aesthetic physicians before establishing her practice and professional career in Dubai in 2013. Since then, she has built extensive hands-on experience in advanced aesthetic treatments, laser technologies, skin rejuvenation, mesotherapy and chemical peels.',
+  'A qualified aesthetic practitioner and NCLC-certified laser specialist, Dr. Azaiba has developed a strong reputation as both a practitioner and an educator. Her work extends beyond clinical practice, having trained and mentored doctors, nurses, laser therapists and beauty professionals from different parts of the world. She has also contributed to the development of professional training programmes and educational curricula, with a particular focus on translating scientific knowledge into safe, effective and practical clinical skills.',
+  'As Founder and Managing Director of Al Novelle Advanced Aesthetic Training, her vision is to elevate the standards of beauty and aesthetic education through internationally recognised qualifications, evidence-informed training and practical excellence.',
+  'She believes that true expertise is not simply about mastering a treatment or technique; it is about understanding the science behind it, respecting the responsibility that comes with it and having the confidence to deliver results with integrity.',
+  'Her philosophy is simple: educate with purpose, train with excellence and empower professionals to make a lasting difference in the industry.',
+];
+
+const seetaBio = [
+  'Dr. Seeta Yadav is a CIBTAC-qualified aesthetic educator and clinical trainer with a strong commitment to advancing professional education in the beauty and aesthetics industry.',
+  'Driven by a science-first approach to aesthetics, she believes that exceptional practitioners are built on a foundation of sound knowledge, structured education and practical competence. Her approach to teaching places equal importance on understanding the science behind treatments, maintaining professional standards and developing the confidence to translate knowledge into practice.',
+  'As Co-Founder and Academic Director of Al Novelle Advanced Aesthetic Training, Dr. Seeta leads the academic vision and educational direction of the institution. She plays a key role in curriculum development, academic planning, training standards and the delivery of high-quality educational programmes designed to meet the evolving needs of the aesthetics and beauty industry.',
+  'Passionate about nurturing the next generation of beauty and aesthetic professionals, she is committed to creating an educational environment where learning goes beyond theory, encouraging critical thinking, practical excellence, ethical practice and lifelong professional development.',
+  'Her vision is to make education the foundation of excellence, empowering professionals with the knowledge, skills and confidence to grow, excel and make a meaningful contribution to the industry.',
+  'Her philosophy: Teach with science, lead with integrity and empower through education.',
+];
+
+/**
+ * Long supplied text, formatted for reading: a slightly stronger opening paragraph, quieter body
+ * paragraphs and the closing line set apart as a serif pull-quote. The words are unchanged.
+ */
+function Prose({ paragraphs, size = 14.5 }: { paragraphs: string[]; size?: number }) {
+  const last = paragraphs.length - 1;
+  return (
+    <div className="about-prose">
+      {paragraphs.map((text, i) => {
+        if (i === last) {
+          return (
+            <p key={i} style={{
+              fontFamily: '"Hedvig Letters Serif", Georgia, serif',
+              fontSize: `${size + 1.5}px`,
+              fontStyle: 'italic',
+              color: '#633b2c',
+              lineHeight: 1.55,
+              margin: '22px 0 0 0',
+              padding: '2px 0 2px 18px',
+              borderLeft: '2px solid #c5a059'
+            }}>
+              {text}
+            </p>
+          );
+        }
+        return (
+          <p key={i} style={{
+            fontFamily: '"General Sans", sans-serif',
+            fontSize: `${i === 0 ? size + 0.5 : size}px`,
+            color: i === 0 ? '#6b574d' : '#8c776e',
+            fontWeight: i === 0 ? 500 : 400,
+            lineHeight: 1.7,
+            margin: '0 0 12px 0'
+          }}>
+            {text}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function AboutPage() {
   const { whatsapp } = useSiteSettings();
   return (
@@ -68,6 +150,17 @@ export default function AboutPage() {
             </h1>
 
             <p style={{
+              fontFamily: '"Hedvig Letters Serif", Georgia, serif',
+              fontSize: 'clamp(1.05rem, 1.5vw, 1.3rem)',
+              color: '#986A3E',
+              fontStyle: 'italic',
+              lineHeight: 1.3,
+              margin: '0 0 14px 0'
+            }}>
+              Elevating Skills. Empowering Futures.
+            </p>
+
+            <p style={{
               fontFamily: '"General Sans", sans-serif',
               fontSize: '16px',
               color: '#8c776e',
@@ -98,21 +191,20 @@ export default function AboutPage() {
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))',
             gap: '56px',
-            alignItems: 'center'
+            alignItems: 'start'
           }}>
-            <div style={{
+            <div className="about-story-photo" style={{
               borderRadius: '28px',
               overflow: 'hidden',
               height: '460px',
               border: '1px solid rgba(197, 160, 89, 0.3)',
               boxShadow: '0 16px 48px rgba(99, 59, 44, 0.08)',
-              position: 'relative',
               background: '#F5EFE6'
             }}>
               <img 
-                {...optimizedImg('/academy-images/al-novelle-training-centre-interior.png', '(max-width: 768px) 100vw, 50vw')}
-                alt="Al Novelle training space in Abu Dhabi"
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                {...optimizedImg('/founders/al-novelle-founders.jpg', '(max-width: 768px) 100vw, 50vw')}
+                alt="Dr. Azaiba Salim Kara and Dr. Seeta Yadav, founders of Al Novelle"
+                style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 20%' }}
               />
               <div style={{
                 position: 'absolute',
@@ -160,19 +252,19 @@ export default function AboutPage() {
                 color: '#633b2c',
                 fontWeight: 400,
                 lineHeight: 1.2,
-                margin: '0 0 18px 0',
+                margin: '0 0 12px 0',
                 letterSpacing: '-0.02em'
               }}>
                 Why We Started Al Novelle
               </h2>
 
-              <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '15.5px', color: '#8c776e', lineHeight: 1.75, margin: '0 0 16px 0', fontWeight: 500 }}>
-                Aesthetic and beauty treatments are growing fast in the UAE, but training quality varies widely. Too often, people begin to practise without a firm grounding in skin science, safety and professional standards.
+              <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '12px', letterSpacing: '1.4px', textTransform: 'uppercase', color: '#986A3E', fontWeight: 600, lineHeight: 1.6, margin: '0 0 20px 0' }}>
+                An idea born from experience. A vision built on education.
               </p>
 
-              <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '15.5px', color: '#8c776e', lineHeight: 1.75, margin: '0 0 28px 0', fontWeight: 400 }}>
-                We started Al Novelle to change that. As clinicians and educators who value science, quality and patient safety, we built an academy where learners are taught properly, assessed fairly and prepared to practise responsibly. Our aim is simple: to help set a higher, consistent standard for beauty and aesthetic education, starting in Abu Dhabi.
-              </p>
+              <div style={{ maxWidth: '600px', marginBottom: '28px' }}>
+                <Prose paragraphs={storyParagraphs} size={15} />
+              </div>
 
               <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                 <span style={{ background: '#FFFFFF', border: '1px solid rgba(197, 160, 89, 0.25)', padding: '6px 14px', borderRadius: '100px', fontSize: '12px', fontWeight: 600, color: '#633b2c' }}>
@@ -228,48 +320,33 @@ export default function AboutPage() {
             </h2>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))', gap: '32px' }}>
-            
-            {/* Vision Card */}
-            <div style={{
-              background: '#FFFFFF',
-              borderRadius: '28px',
-              padding: '40px 36px',
-              border: '1px solid rgba(197, 160, 89, 0.35)',
-              boxShadow: '0 12px 40px rgba(99, 59, 44, 0.04)',
-              textAlign: 'left'
-            }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '2px', color: '#986A3E', textTransform: 'uppercase', fontFamily: '"General Sans", sans-serif', display: 'block', marginBottom: '14px' }}>
-                OUR VISION
-              </span>
-              <h3 style={{ fontFamily: '"Hedvig Letters Serif", Georgia, serif', fontSize: '23px', color: '#633b2c', fontWeight: 400, lineHeight: 1.25, margin: '0 0 14px 0' }}>
-                A Recognised Benchmark for Aesthetic Education
-              </h3>
-              <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '15px', color: '#8c776e', lineHeight: 1.75, margin: 0 }}>
-                To help build a recognised, internationally benchmarked standard for beauty and aesthetic education in the UAE, where every practitioner is trained in science, safety and skill.
+          <div className="about-vm-grid">
+            <article className="about-vm-card scroll-reveal reveal-delay-1">
+              <span className="about-vm-label">Our Vision</span>
+              <p className="about-vm-text">
+                To be a leading centre of excellence in beauty and aesthetic education, shaping skilled, confident and future-ready professionals who elevate industry standards.
               </p>
-            </div>
+            </article>
 
-            {/* Mission Card */}
-            <div style={{
-              background: '#FFFFFF',
-              borderRadius: '28px',
-              padding: '40px 36px',
-              border: '1px solid rgba(197, 160, 89, 0.35)',
-              boxShadow: '0 12px 40px rgba(99, 59, 44, 0.04)',
-              textAlign: 'left'
-            }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '2px', color: '#845E35', textTransform: 'uppercase', fontFamily: '"General Sans", sans-serif', display: 'block', marginBottom: '14px' }}>
-                OUR MISSION (PROPOSED)
-              </span>
-              <h3 style={{ fontFamily: '"Hedvig Letters Serif", Georgia, serif', fontSize: '23px', color: '#633b2c', fontWeight: 400, lineHeight: 1.25, margin: '0 0 14px 0' }}>
-                Turn Scientific Knowledge into Confident Practice
-              </h3>
-              <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '15px', color: '#8c776e', lineHeight: 1.75, margin: 0 }}>
-                To deliver structured, practical, science-based and safety-led training that equips aspiring practitioners with verified competence, patient safety discipline, and professional confidence.
+            <article className="about-vm-card scroll-reveal reveal-delay-2">
+              <span className="about-vm-label">Our Mission</span>
+              <p className="about-vm-text">
+                To deliver quality, science-led and industry-relevant education through recognised qualifications, expert guidance and practical training, empowering individuals to excel in their professions.
               </p>
-            </div>
+            </article>
+          </div>
 
+          <div className="about-values">
+            <h3 className="about-values-title">Our Core Values</h3>
+            <div className="about-values-grid">
+              {coreValues.map(([name, line], i) => (
+                <article key={name} className={`about-value scroll-reveal reveal-delay-${i + 1}`}>
+                  <span className="about-value-number">{String(i + 1).padStart(2, '0')}</span>
+                  <h4>{name}</h4>
+                  <p>{line}</p>
+                </article>
+              ))}
+            </div>
           </div>
         </div>
       </section>
@@ -321,7 +398,7 @@ export default function AboutPage() {
           }}>
             
             {/* Founder 1: Dr. Azaiba Salim Kara */}
-            <article id="azaiba" style={{
+            <article id="azaiba" className="about-founder-card scroll-reveal reveal-delay-1" style={{
               background: '#FFFFFF',
               borderRadius: '28px',
               padding: '40px 36px',
@@ -331,7 +408,7 @@ export default function AboutPage() {
               flexDirection: 'column',
               textAlign: 'left'
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '22px', marginBottom: '22px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '22px', marginBottom: '22px', paddingBottom: '22px', borderBottom: '1px solid rgba(197, 160, 89, 0.22)' }}>
                 <div style={{
                   width: '92px',
                   height: '92px',
@@ -361,7 +438,7 @@ export default function AboutPage() {
                     fontWeight: 700,
                     marginBottom: '4px'
                   }}>
-                    Co-Founder &amp; Managing Director
+                    Founder &amp; Managing Director
                   </span>
                   <h3 style={{
                     fontFamily: '"Hedvig Letters Serif", Georgia, serif',
@@ -372,24 +449,17 @@ export default function AboutPage() {
                   }}>
                     Dr. Azaiba Salim Kara
                   </h3>
+                  <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '12.5px', color: '#8c776e', margin: 0, fontWeight: 500 }}>
+                    Clinical Aesthetic Expert · International Educator
+                  </p>
                 </div>
               </div>
 
-              <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '14.5px', color: '#79675e', lineHeight: 1.72, margin: '0 0 14px 0' }}>
-                Dr. Azaiba Salim Kara is an aesthetic practitioner, laser specialist, clinical trainer, educator and international speaker with over a decade of clinical experience in medical aesthetics and laser technology in the UAE.
-              </p>
-
-              <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '14.5px', color: '#79675e', lineHeight: 1.72, margin: '0 0 14px 0' }}>
-                Originally from Mumbai with a background in Homeopathic Medicine, she holds an NCLC qualification from the United States and has directed clinical training collaborations involving Alma, Fotona, Candela/Calium and VILAFORTUNY.
-              </p>
-
-              <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '14.5px', color: '#79675e', lineHeight: 1.72, margin: 0 }}>
-                At Al Novelle, her vision focuses on combining scientific knowledge, patient safety, technical understanding, and practical clinical skills in aesthetic education.
-              </p>
+              <Prose paragraphs={azaibaBio} size={14} />
             </article>
 
             {/* Founder 2: Dr. Seeta Yadav */}
-            <article id="seeta" style={{
+            <article id="seeta" className="about-founder-card scroll-reveal reveal-delay-2" style={{
               background: '#FFFFFF',
               borderRadius: '28px',
               padding: '40px 36px',
@@ -399,7 +469,7 @@ export default function AboutPage() {
               flexDirection: 'column',
               textAlign: 'left'
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '22px', marginBottom: '22px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '22px', marginBottom: '22px', paddingBottom: '22px', borderBottom: '1px solid rgba(197, 160, 89, 0.22)' }}>
                 <div style={{
                   width: '92px',
                   height: '92px',
@@ -440,20 +510,13 @@ export default function AboutPage() {
                   }}>
                     Dr. Seeta Yadav
                   </h3>
+                  <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '12.5px', color: '#8c776e', margin: 0, fontWeight: 500 }}>
+                    Clinical Aesthetic Educator
+                  </p>
                 </div>
               </div>
 
-              <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '14.5px', color: '#79675e', lineHeight: 1.72, margin: '0 0 14px 0' }}>
-                Dr. Seeta Yadav is a beauty, laser and aesthetics educator with a medical and clinical background. She holds a Bachelor of Ayurvedic Medicine and Surgery (BAMS), postgraduate training in Emergency Medical Services, and CIBTAC certification in Beauty Therapy.
-              </p>
-
-              <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '14.5px', color: '#79675e', lineHeight: 1.72, margin: '0 0 14px 0' }}>
-                Her extensive career includes clinical practice and serving as a regional laser trainer across the GCC, specializing in skin science, laser safety protocols, treatment planning, and practical demonstrations.
-              </p>
-
-              <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '14.5px', color: '#79675e', lineHeight: 1.72, margin: 0 }}>
-                As Co-Founder and Academic Director of Al Novelle, her vision is to provide responsible, science-based aesthetic education that develops confident and knowledgeable practitioners.
-              </p>
+              <Prose paragraphs={seetaBio} size={14} />
             </article>
 
           </div>
@@ -499,7 +562,7 @@ export default function AboutPage() {
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '28px' }}>
             {standards.map(([number, title, body]) => (
-              <article key={number} style={{
+              <article key={number} className="about-standard-card scroll-reveal" style={{
                 background: '#FFFFFF',
                 borderRadius: '24px',
                 padding: '32px 28px',

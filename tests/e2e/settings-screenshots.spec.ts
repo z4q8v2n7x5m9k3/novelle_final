@@ -36,7 +36,7 @@ test('site settings, SEO settings and contact form errors', async ({ page, brows
   await pub.goto('/contact');
   await expect(pub.locator('body.loaded')).toBeAttached({ timeout: 15_000 });
   const form = pub.locator('#enquiry-form');
-  await form.getByRole('button', { name: 'Send Enquiry' }).click();
+  await form.getByRole('button', { name: 'Chat on WhatsApp' }).click();
   await expect(form.getByTestId('field-error-name')).toBeVisible();
   await form.scrollIntoViewIfNeeded();
   await pub.waitForTimeout(800);

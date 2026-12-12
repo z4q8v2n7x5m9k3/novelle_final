@@ -3,6 +3,7 @@ import React from 'react';
 import Link from 'next/link';
 import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
 import { addressLines, hoursLines, SECOND_PHONE, telHref } from '@/lib/settings/format';
+import InstagramIcon, { instagramHandle } from '@/components/icons/InstagramIcon';
 
 /** Contact details, hours and social links come from site settings (P5). */
 export default function Footer() {
@@ -16,6 +17,7 @@ export default function Footer() {
         <div className="footer-grid">
           <div className="footer-brand">
             <img src="/logos/wordmark_%20gold1.svg" alt="Al Novelle" />
+            <p className="footer-tagline">Elevating Skills. Empowering Futures.</p>
             <p>Practical aesthetic education shaped by clinical science, safety standards, and supervised training in Abu Dhabi.</p>
             <div className="footer-values">
               <span>CIBTAC Accredited Centre</span>
@@ -41,7 +43,12 @@ export default function Footer() {
             <a href={`mailto:${s.email}`} style={{ color: '#845E35', fontWeight: 600 }}>{s.email}</a>
             {social.length > 0 && (
               <p className="footer-social" aria-label="Social profiles">
-                {social.map(([network, url]) => (
+                {social.map(([network, url]) => network === 'instagram' ? (
+                  <a key={network} href={url} target="_blank" rel="noopener noreferrer me" aria-label="Al Novelle on Instagram" className="footer-instagram">
+                    <InstagramIcon size={18} brand />
+                    {instagramHandle(url) ?? 'Instagram'}
+                  </a>
+                ) : (
                   <a key={network} href={url} target="_blank" rel="noopener noreferrer me" style={{ marginRight: '12px', textTransform: 'capitalize' }}>
                     {network === 'tiktok' ? 'TikTok' : network === 'linkedin' ? 'LinkedIn' : network === 'youtube' ? 'YouTube' : network}
                   </a>
@@ -61,9 +68,9 @@ export default function Footer() {
         {/* Footer Bottom */}
         <div className="footer-bottom">
           <span>© 2026 Al Novelle Advanced Aesthetic Training LLC. Licence No. CN-6573432. All rights reserved.</span>
-          <a className="footer-credit" href="https://repixelx.com" target="_blank" rel="noopener noreferrer" aria-label="Designed and developed by RepixelX Studio">
+          <a className="footer-credit" href="https://repixelx.com" target="_blank" rel="noopener noreferrer" aria-label="Designed and developed by Repixelx Studio (opens repixelx.com)">
             <span>Designed &amp; developed by</span>
-            <strong>repixelx studio</strong>
+            <img src="/logos/repixelx-studio.png" alt="Repixelx Studio" width={846} height={227} loading="lazy" />
           </a>
         </div>
       </div>

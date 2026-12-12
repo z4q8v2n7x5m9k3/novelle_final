@@ -2587,3 +2587,117 @@ main > section.courses-browse, main > section.gallery-wall { padding-top: 36px !
 /* Breathing room between the hero card and the first section. */
 main > section.big-statement-section { padding-top: 120px !important; }
 @media (max-width: 768px) { main > section.big-statement-section { padding-top: 72px !important; } }
+
+/* About, "Why We Started": the photo stays beside the longer story text on desktop only (in the
+   one-column layout a sticky photo would slide over the text). */
+.about-story-photo { position: relative; }
+@media (min-width: 900px) {
+  .about-story-photo { position: sticky; top: 110px; }
+}
+
+/* ══ 12 Dec polish (DECISIONS #116) ═══════════════════════════════════════════════════════════ */
+
+/* Navbar: Instagram sits centred beside the Apply button. */
+@media (min-width: 769px) {
+  .navbar-cta { display: flex; align-items: center; gap: 12px; }
+}
+.navbar-instagram {
+  width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: #fff; border: 1px solid rgba(197, 160, 89, 0.4);
+  transition: transform .3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow .3s ease, border-color .3s ease;
+}
+.navbar-instagram:hover { transform: translateY(-2px); border-color: #c5a059; box-shadow: 0 8px 20px rgba(99, 59, 44, 0.12); }
+
+/* Motion: staggered items, headings that rise with their section, and a title rise on page open. */
+.scroll-reveal.is-visible { transition-delay: var(--reveal-delay, 0s); }
+.scroll-reveal.is-visible :is(h2, h2 + p) { animation: reveal-rise .85s cubic-bezier(0.16, 1, 0.3, 1) .08s both; }
+.scroll-reveal.is-visible h2 + p { animation-delay: .18s; }
+body.loaded main h1:not(.hero-title) { animation: reveal-rise .9s cubic-bezier(0.16, 1, 0.3, 1) .12s both; }
+body.loaded main h1:not(.hero-title) ~ p { animation: reveal-rise .9s cubic-bezier(0.16, 1, 0.3, 1) .26s both; }
+@media (prefers-reduced-motion: reduce) {
+  .scroll-reveal.is-visible :is(h2, h2 + p), body.loaded main h1, body.loaded main h1 ~ p { animation: none !important; }
+}
+
+/* About: vision, mission and core values. */
+.about-vm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+.about-vm-card {
+  position: relative; overflow: hidden; background: #fff; border-radius: 28px; padding: 40px 38px;
+  border: 1px solid rgba(197, 160, 89, 0.35); box-shadow: 0 12px 40px rgba(99, 59, 44, 0.04);
+}
+.about-vm-card::before { content: ''; position: absolute; left: 38px; top: 0; width: 56px; height: 3px; border-radius: 0 0 3px 3px; background: #c5a059; }
+.about-vm-label { display: block; margin-bottom: 16px; font-family: "General Sans", sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #986a3e; }
+.about-vm-text { margin: 0; font-family: "Hedvig Letters Serif", Georgia, serif; font-size: clamp(1.1rem, 1.5vw, 1.32rem); line-height: 1.5; color: #633b2c; }
+.about-values { margin-top: 64px; }
+.about-values-title { margin: 0 0 24px; font-family: "General Sans", sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #986a3e; display: flex; align-items: center; gap: 16px; }
+.about-values-title::after { content: ''; flex: 1; height: 1px; background: rgba(197, 160, 89, 0.3); }
+.about-values-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+.about-value { background: #fff; border-radius: 20px; padding: 24px 20px; border: 1px solid rgba(197, 160, 89, 0.28); }
+.about-value-number { display: block; margin-bottom: 14px; font-size: 11.5px; font-weight: 700; letter-spacing: 2px; color: #c5a059; }
+.about-value h4 { margin: 0 0 8px; font-family: "Hedvig Letters Serif", Georgia, serif; font-size: 19px; font-weight: 400; color: #633b2c; }
+.about-value p { margin: 0; font-size: 13.5px; line-height: 1.55; color: #8c776e; }
+.about-vm-card.is-visible, .about-value.is-visible, .about-founder-card.is-visible, .about-standard-card.is-visible {
+  transition: opacity .7s cubic-bezier(0.22, 1, 0.36, 1), transform .45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow .35s ease, border-color .35s ease;
+}
+@media (hover: hover) {
+  .about-vm-card.is-visible:hover, .about-value.is-visible:hover, .about-founder-card.is-visible:hover, .about-standard-card.is-visible:hover {
+    transform: translate3d(0, -4px, 0) !important; border-color: rgba(197, 160, 89, 0.6) !important; box-shadow: 0 18px 44px rgba(99, 59, 44, 0.09) !important;
+  }
+}
+@media (max-width: 1040px) { .about-values-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 768px) {
+  .about-vm-grid { grid-template-columns: 1fr; gap: 18px; }
+  .about-vm-card { padding: 30px 24px; border-radius: 22px; }
+  .about-vm-card::before { left: 24px; }
+  .about-values { margin-top: 44px; }
+  .about-values-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .about-value { padding: 20px 16px; }
+  .about-value:last-child { grid-column: 1 / -1; }
+}
+
+/* Footer: tagline, link hovers, Instagram and the studio credit. */
+.site-footer { background: linear-gradient(180deg, #fff 0%, #fdfaf5 100%); }
+.footer-tagline { margin: 0 0 12px !important; font-family: "Hedvig Letters Serif", Georgia, serif; font-style: italic; font-size: 17px !important; color: #986a3e !important; }
+.footer-grid nav a, .footer-contact > a { position: relative; transition: color .25s ease; }
+.footer-grid nav a::after { content: ''; position: absolute; left: 0; bottom: -3px; width: 100%; height: 1px; background: #c5a059; transform: scaleX(0); transform-origin: left; transition: transform .35s cubic-bezier(0.16, 1, 0.3, 1); }
+.footer-grid nav a:hover::after { transform: scaleX(1); }
+.footer-social { margin: 6px 0 0 !important; }
+.footer-instagram {
+  display: inline-flex; align-items: center; gap: 9px; margin-right: 12px; padding: 8px 15px 8px 11px; border-radius: 999px;
+  background: #fff; border: 1px solid rgba(197, 160, 89, 0.4); font-weight: 600; line-height: 1;
+  transition: transform .3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow .3s ease, border-color .3s ease;
+}
+.footer-instagram:hover { transform: translateY(-2px); border-color: #c5a059; box-shadow: 0 8px 20px rgba(99, 59, 44, 0.1); }
+.footer-credit { align-items: center; gap: 12px; transition: opacity .25s ease; }
+.footer-credit span { font-family: "General Sans", sans-serif; font-size: 12.5px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #7d6e65; }
+.footer-credit img { display: block; height: 26px; width: auto; transition: transform .3s cubic-bezier(0.16, 1, 0.3, 1); }
+.footer-credit:hover img { transform: translateY(-1px) scale(1.03); }
+@media (max-width: 640px) {
+  .footer-credit img { height: 22px; }
+}
+@media (min-width: 641px) {
+  .footer-bottom { padding-right: 76px; } /* keeps the studio credit clear of the floating WhatsApp button */
+}
+
+/* Navigation bar: frosted glass. The blur lives on a pseudo-element so the bar itself does not
+   become the containing block for the fixed mobile menu. */
+.navbar, .navbar.scrolled {
+  background: transparent !important;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 8px 30px rgba(99, 59, 44, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+}
+.navbar::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: rgba(255, 255, 255, 0.66);
+  -webkit-backdrop-filter: saturate(180%) blur(22px); backdrop-filter: saturate(180%) blur(22px);
+  transition: background .3s ease;
+}
+.navbar.scrolled::before { background: rgba(255, 255, 255, 0.74); }
+.navbar.mobile-menu-active::before { background: #fff; }
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .navbar::before { background: rgba(255, 255, 255, 0.95); }
+}
+@media (max-width: 768px) {
+  .navbar, .navbar.scrolled, .navbar.mobile-menu-active { background: transparent !important; }
+  .mobile-menu-backdrop { z-index: -2; } /* stays behind the bar's glass layer */
+}

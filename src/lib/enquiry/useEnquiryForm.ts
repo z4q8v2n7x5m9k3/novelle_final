@@ -2,24 +2,43 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EnquirySource } from './schema';
+import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
+import { whatsappUrl } from '@/lib/settings/format';
 
 /**
- * Shared behaviour for every enquiry form (D-02): the homepage "Book your visit" form and the
- * contact page form (with ?course pre-selection). Keeps each form's existing design; adds:
- *  - inline field errors (checked in the browser with the server's own schema, then by the server),
- *  - a sending state and double-submit prevention,
- *  - focus moved to the first invalid field, the success message or the error message,
- *  - success only when the server confirms the email was sent; any other outcome is an error
- *    with WhatsApp and phone fallbacks (rendered by the form),
- *  - the honeypot and fill-time trap values.
+ * Shared behaviour for every enquiry form: the homepage "Book your visit" form and the contact
+ * page form (with ?course pre-selection). Since DECISIONS #118 the forms hand over to WhatsApp:
+ * the details are checked in the browser with the enquiry schema (inline field errors, focus on
+ * the first invalid field), then WhatsApp opens with a ready-to-send message to the academy's
+ * number from site settings. Nothing is emailed or stored.
  */
 
 export type EnquiryStatus = 'idle' | 'sending' | 'sent' | 'error';
 export type FormError = { code: string; message: string };
 
-const FALLBACK_MESSAGE = 'Sorry, we could not send your enquiry right now. Please contact us on WhatsApp or by phone and we will help straight away.';
+const OPENING: Record<EnquirySource, string> = {
+  contact: 'Hello Al Novelle, I would like to enquire about your courses.',
+  visit: 'Hello Al Novelle, I would like to book a visit to the academy.',
+};
+
+const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+
+/** The WhatsApp message for a completed form: an opening line, then one line per filled field. */
+export function enquiryWhatsappText(source: EnquirySource, values: Record<string, unknown>, courseTitle?: string): string {
+  const rows: [string, string][] = [
+    ['Name', text(values.name)],
+    ['Phone', text(values.phone)],
+    ['Email', text(values.email)],
+    ['Course', courseTitle?.trim() || text(values.course)],
+    ['Preferred date', text(values.preferredDate)],
+    ['Message', text(values.message)],
+  ];
+  return [OPENING[source], '', ...rows.filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`)].join('\n');
+}
 
 export function useEnquiryForm(source: EnquirySource) {
+  const { whatsapp } = useSiteSettings();
+  const [whatsappLink, setWhatsappLink] = useState('');
   const [status, setStatus] = useState<EnquiryStatus>('idle');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<FormError | null>(null);
@@ -60,7 +79,7 @@ export function useEnquiryForm(source: EnquirySource) {
     });
   }, []);
 
-  const submit = async (values: Record<string, unknown>) => {
+  const submit = async (values: Record<string, unknown>, options: { courseTitle?: string } = {}) => {
     if (inFlight.current) return; // double-submit prevention (also covers double clicks before re-render)
     inFlight.current = true;
     setFormError(null);
@@ -80,31 +99,14 @@ export function useEnquiryForm(source: EnquirySource) {
         return;
       }
 
-      setStatus('sending');
-      const res = await fetch('/api/inquiries', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; code?: string; fieldErrors?: Record<string, string> };
-      if (res.ok && data.ok === true) {
-        setFieldErrors({});
-        setStatus('sent');
-        return;
-      }
-      if (res.status === 400 && data.fieldErrors && Object.keys(data.fieldErrors).length) {
-        setStatus('idle');
-        showFieldErrors(data.fieldErrors);
-        return;
-      }
-      setFormError({
-        code: data.code ?? `HTTP_${res.status}`,
-        message: res.status === 429 && data.error ? data.error : FALLBACK_MESSAGE,
-      });
-      setStatus('error');
-    } catch {
-      setFormError({ code: 'NETWORK', message: FALLBACK_MESSAGE });
-      setStatus('error');
+      const url = whatsappUrl(whatsapp, enquiryWhatsappText(source, values, options.courseTitle));
+      setFieldErrors({});
+      setWhatsappLink(url);
+      // A new tab where the browser allows it; otherwise this tab goes to WhatsApp.
+      const opened = window.open(url, '_blank');
+      if (opened) opened.opener = null;
+      else window.location.assign(url);
+      setStatus('sent');
     } finally {
       inFlight.current = false;
     }
@@ -113,6 +115,8 @@ export function useEnquiryForm(source: EnquirySource) {
   return {
     status,
     sending: status === 'sending',
+    /** The WhatsApp link built from the completed form (for the "open WhatsApp again" button). */
+    whatsappLink,
     fieldErrors,
     formError,
     clearFieldError,

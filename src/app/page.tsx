@@ -4,7 +4,6 @@ import Navigation from '@/components/Navigation';
 import Hero from '@/components/Hero';
 import BigStatement from '@/components/BigStatement';
 import HomeCoursesStrip from '@/components/HomeCoursesStrip';
-import FoundersSection from '@/components/FoundersSection';
 import VisionMission from '@/components/VisionMission';
 import Testimonials from '@/components/Testimonials';
 import GalleryPreview from '@/components/GalleryPreview';
@@ -74,9 +73,6 @@ export default async function Home() {
 
       {/* Discover Our Signature Aesthetic Tracks (Image 3 Inspiration) */}
       <HomeCoursesStrip tracks={tracks} />
-
-      {/* Clinical Leadership, One Academy — Specialists Switcher (Image 5 Inspiration) */}
-      <FoundersSection />
 
       {/* Supervised Clinical Practice — Concise 1-line title & authentic workstation photography */}
       <VisionMission />

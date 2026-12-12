@@ -188,9 +188,9 @@ Open **SEO Settings** (admins and content editors). This controls how the main p
 - **One card per page** (Home, About, Courses, Blog, Gallery, Contact): SEO title, meta description, an optional social image and **Show in search results**. Leave a field empty to keep the built-in text, shown greyed out. The counters turn red outside the recommended lengths (titles 50–60, descriptions 120–160 characters), and the Google preview under each card updates as you type. Switching **Show in search results** off hides the page from Google and from the sitemap.
 
 ## Enquiries
-The contact page form and the homepage **Book a Visit** form email each enquiry to the admissions inbox. Reply to the email to answer the person directly. The subject says which course they asked about, e.g. "New enquiry: Dermaplaning — Layla Haddad".
+The contact page form and the homepage visit form do not send email. When a visitor fills one in and presses **Chat on WhatsApp**, WhatsApp opens with their details (name, phone, email, course, preferred date, message) already written as a message to the academy's WhatsApp number; they press send and the conversation continues there. The number is the WhatsApp number in **Settings**.
 
-If an enquiry can't be sent (for example the email service is down), the visitor sees a message with WhatsApp and phone buttons instead; the form never pretends it worked. Spam protection is automatic: obvious bots are silently ignored, and one connection can send at most 5 enquiries in 10 minutes (one email address at most 3 per hour).
+The form checks the details first and shows any mistakes under the field. Nothing is stored on the website.
 
 ![Contact form with errors](screenshots/contact-form-errors.png)
 

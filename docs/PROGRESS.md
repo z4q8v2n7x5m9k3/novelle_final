@@ -2,6 +2,13 @@
 
 Updated after every task. The newest entry is at the top.
 
+## Client content changes (2026-12-10 to 2026-12-12)
+- [x] Second phone number, About founder cards, course list change (DECISIONS #113, #114, #115)
+- [x] 12 Dec requests (DECISIONS #116): founders section off the homepage; About photo, tagline, story text and founder introductions; FAQ items no longer vanish when clicked; Instagram in navbar, mobile menu and footer
+- [x] Design pass (DECISIONS #117): About vision, mission and core values, FAQ, footer with studio logo, frosted navbar, shutter loading screen, scroll and page-open motion, WhatsApp pulse, spaced second phone number
+- [x] Enquiry forms hand over to WhatsApp instead of emailing (DECISIONS #118)
+- [ ] "Advanced Aesthetic Techniques" is renamed and ready as a draft; publishing waits on the owner (16-course cap, C-11)
+
 ## Design polish and full verification (2026-12-10)
 - [x] Test fix committed (`bfbee65`): image-picker specs select their own upload
 - [x] Full gate on a clean tree: build, lint, typecheck, unit, e2e (port 3200), `test:db`; live data identical afterwards

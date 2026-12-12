@@ -1,9 +1,8 @@
 /**
- * P5 enquiry forms (D-02) against the preview-mode test server, which sends through a local mock
- * of Resend (tests/support/mock-resend.mjs): success with the course pre-selected, inline errors,
- * double-submit prevention, honeypot (fake success, nothing sent), rate limit on the 6th submit,
- * and a forced send failure that shows an error with WhatsApp and phone instead of success.
- * Every enquiry is addressed to delivered@resend.dev and named with this run's id.
+ * Enquiry forms against the preview-mode test server. Since DECISIONS #118 a completed form opens
+ * WhatsApp with the details ready to send and emails nothing: the forms are checked for inline
+ * errors, the WhatsApp link they build, and that no email leaves. The enquiry API itself is still
+ * covered below (rate limit, validation, honeypot) through the local mock of Resend.
  */
 import { expect, request, test, type Browser, type Page } from '@playwright/test';
 import { randomIp, runId } from './support/blog';
@@ -24,10 +23,24 @@ async function mails(q: string): Promise<Mail[]> {
   return items;
 }
 
-/** A fresh visitor (own IP, so per-IP limits never leak between tests) on the preview server. */
+/** A fresh visitor on the preview server. `window.open` is recorded instead of leaving the site. */
 async function visitor(browser: Browser): Promise<Page> {
   const ctx = await browser.newContext({ baseURL: PREVIEW, extraHTTPHeaders: { 'x-forwarded-for': randomIp() }, reducedMotion: 'reduce' });
+  await ctx.addInitScript(() => {
+    const opened: string[] = [];
+    (window as unknown as { __opened: string[] }).__opened = opened;
+    window.open = ((url?: string | URL) => {
+      opened.push(String(url));
+      return {} as Window;
+    }) as typeof window.open;
+  });
   return ctx.newPage();
+}
+
+/** The WhatsApp links the page opened, with the message text decoded. */
+async function openedWhatsapp(page: Page): Promise<{ url: string; text: string }[]> {
+  const urls = await page.evaluate(() => (window as unknown as { __opened: string[] }).__opened);
+  return urls.map((url) => ({ url, text: new URL(url).searchParams.get('text') ?? '' }));
 }
 
 /** The fill-time trap needs a few seconds between showing the form and sending it. */
@@ -42,7 +55,7 @@ async function fillContact(page: Page, name: string, email: string) {
   await form.locator('[name="consent"]').check();
 }
 
-test('contact form: course pre-selected, sent once (double-click), accessible success', async ({ browser }) => {
+test('contact form: course pre-selected, opens WhatsApp once (double-click) with the details, emails nothing', async ({ browser }) => {
   const course = await realPublishedCourse();
   const page = await visitor(browser);
   await page.goto(`/contact?course=${course.slug}#enquiry-form`);
@@ -51,31 +64,34 @@ test('contact form: course pre-selected, sent once (double-click), accessible su
   const name = `E2E Enquiry ${run}`;
   await fillContact(page, name, `e2e-${run}@example.com`);
   await humanPause(page);
-  await form.getByRole('button', { name: 'Send Enquiry' }).dblclick();
+  await form.getByRole('button', { name: 'Chat on WhatsApp' }).dblclick();
 
   const success = page.getByTestId('enquiry-success').first();
   await expect(success).toBeVisible();
   await expect(success).toHaveAttribute('role', 'status');
-  await expect(success.getByRole('heading', { name: 'Enquiry Received' })).toBeFocused();
+  await expect(success.getByRole('heading', { name: 'Continue on WhatsApp' })).toBeFocused();
 
-  await expect.poll(async () => (await mails(name)).length, { timeout: 10_000 }).toBe(1);
-  const [mail] = await mails(name);
-  expect(mail.subject).toBe(`New enquiry: ${course.title} — ${name}`);
-  expect(mail.to).toEqual(['delivered@resend.dev']);
-  expect(mail.reply_to).toBe(`e2e-${run}@example.com`);
-  expect(mail.from).toBe('Al Novelle Website <onboarding@resend.dev>');
-  expect(mail.html).toContain('&lt;b&gt;not html&lt;/b&gt;');
-  expect(mail.html).not.toContain('<b>not html</b>');
-  expect(mail.text).toContain('Phone: +971501234567');
+  const opened = await openedWhatsapp(page);
+  expect(opened).toHaveLength(1);
+  expect(opened[0].url).toMatch(/^https:\/\/wa\.me\/\d+\?text=/);
+  expect(opened[0].text).toContain(`Name: ${name}`);
+  expect(opened[0].text).toContain('Phone: 050 123 4567');
+  expect(opened[0].text).toContain(`Email: e2e-${run}@example.com`);
+  expect(opened[0].text).toContain(`Course: ${course.title}`);
+  expect(opened[0].text).toContain('Message: Please send me the next intake dates.');
+  await expect(success.getByRole('link', { name: 'Open WhatsApp' })).toHaveAttribute('href', opened[0].url);
+
+  await page.waitForTimeout(1_000);
+  expect(await mails(name)).toHaveLength(0);
   await page.context().close();
 });
 
-test('contact form: inline errors, focus on the first invalid field, nothing sent', async ({ browser }) => {
+test('contact form: inline errors, focus on the first invalid field, WhatsApp not opened', async ({ browser }) => {
   const page = await visitor(browser);
   await page.goto('/contact');
   const form = page.locator('#enquiry-form');
   await form.locator('[name="email"]').fill('not-an-email');
-  await form.getByRole('button', { name: 'Send Enquiry' }).click();
+  await form.getByRole('button', { name: 'Chat on WhatsApp' }).click();
   await expect(form.getByTestId('field-error-name')).toBeVisible();
   await expect(form.getByTestId('field-error-email')).toBeVisible();
   await expect(form.getByTestId('field-error-phone')).toBeVisible();
@@ -87,65 +103,30 @@ test('contact form: inline errors, focus on the first invalid field, nothing sen
   await form.locator('[name="name"]').fill('Layla');
   await expect(form.getByTestId('field-error-name')).toHaveCount(0);
   await expect(page.getByTestId('enquiry-success')).toHaveCount(0);
+  expect(await openedWhatsapp(page)).toHaveLength(0);
   await page.context().close();
 });
 
-test('honeypot: looks successful, sends nothing', async ({ browser }) => {
-  const page = await visitor(browser);
-  await page.goto('/contact');
-  const name = `E2E Honeypot ${run}`;
-  await fillContact(page, name, `e2e-hp-${run}@example.com`);
-  await page.locator('#enquiry-form input[name="website"]').evaluate((el: HTMLInputElement) => {
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
-    setter.call(el, 'https://spam.example');
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-  });
-  await humanPause(page);
-  await page.locator('#enquiry-form').getByRole('button', { name: 'Send Enquiry' }).click();
-  await expect(page.getByTestId('enquiry-success').first()).toBeVisible();
-  await page.waitForTimeout(1_000);
-  expect(await mails(name)).toHaveLength(0);
-  await page.context().close();
-});
-
-test('send failure: error with WhatsApp and phone, never success', async ({ browser }) => {
-  const page = await visitor(browser);
-  await page.goto('/contact');
-  const name = `E2E force-fail ${run}`;
-  await fillContact(page, name, `e2e-ff-${run}@example.com`);
-  await humanPause(page);
-  await page.locator('#enquiry-form').getByRole('button', { name: 'Send Enquiry' }).click();
-  const error = page.locator('#enquiry-form').getByTestId('enquiry-error');
-  await expect(error).toBeVisible();
-  await expect(error).toHaveAttribute('role', 'alert');
-  await expect(error).toHaveAttribute('data-code', 'SEND_FAILED');
-  await expect(error).toBeFocused();
-  await expect(error.getByRole('link', { name: 'WhatsApp us' })).toHaveAttribute('href', /^https:\/\/wa\.me\/\d+\?text=/);
-  await expect(error.getByRole('link', { name: /^Call / })).toHaveAttribute('href', /^tel:\+\d+$/);
-  await expect(page.getByTestId('enquiry-success')).toHaveCount(0);
-  // The form keeps the visitor's input for a retry.
-  await expect(page.locator('#enquiry-form [name="name"]')).toHaveValue(name);
-  await page.context().close();
-});
-
-test('homepage "Book a Visit" form sends with the same protections', async ({ browser }) => {
+test('homepage visit form: errors first, then WhatsApp with the visit details', async ({ browser }) => {
   const page = await visitor(browser);
   await page.goto('/');
   const form = page.getByTestId('visit-form');
   await form.scrollIntoViewIfNeeded();
-  await form.getByRole('button', { name: 'Book a Visit' }).click();
+  await form.getByRole('button', { name: 'Chat on WhatsApp' }).click();
   await expect(form.getByTestId('field-error-name')).toBeVisible();
   const name = `E2E Visit ${run}`;
   await form.locator('[name="name"]').fill(name);
   await form.locator('[name="phone"]').fill('+44 20 7946 0958');
   await form.locator('[name="email"]').fill(`e2e-visit-${run}@example.com`);
   await humanPause(page);
-  await form.getByRole('button', { name: 'Book a Visit' }).click();
+  await form.getByRole('button', { name: 'Chat on WhatsApp' }).click();
   await expect(page.getByTestId('enquiry-success')).toBeVisible();
-  await expect.poll(async () => (await mails(name)).length, { timeout: 10_000 }).toBe(1);
-  const [mail] = await mails(name);
-  expect(mail.subject).toBe(`New enquiry: General — ${name}`);
-  expect(mail.text).toContain('Form: Book your visit form');
+  const opened = await openedWhatsapp(page);
+  expect(opened).toHaveLength(1);
+  expect(opened[0].text).toContain('I would like to book a visit');
+  expect(opened[0].text).toContain(`Name: ${name}`);
+  await page.waitForTimeout(1_000);
+  expect(await mails(name)).toHaveLength(0);
   await page.context().close();
 });
 

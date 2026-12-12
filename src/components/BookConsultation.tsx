@@ -4,7 +4,7 @@ import { useCourseOptions } from '@/lib/courses/useCourseOptions';
 import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
 import { compactAddress, SECOND_PHONE, withWhatsapp } from '@/lib/settings/format';
 import { fieldA11y, useEnquiryForm } from '@/lib/enquiry/useEnquiryForm';
-import { EnquiryErrorPanel, FieldError, Honeypot } from '@/components/enquiry/EnquiryParts';
+import { FieldError, Honeypot } from '@/components/enquiry/EnquiryParts';
 import { LOGOMARK_IMG, optimizedImg } from '@/lib/images/optimized';
 
 const FORM_ID = 'visit-form';
@@ -48,7 +48,7 @@ export default function BookConsultation() {
     preferredDate: ''
   });
   const settings = useSiteSettings();
-  const { formRef, successRef, errorRef, ...form } = useEnquiryForm('visit');
+  const { formRef, successRef, ...form } = useEnquiryForm('visit');
   const isPending = form.sending;
   const isSubmitted = form.status === 'sent';
 
@@ -58,7 +58,7 @@ export default function BookConsultation() {
     form.clearFieldError(name);
   };
 
-  // D-02: success only when the server confirms the email was sent (no WhatsApp hand-off).
+  // The completed form opens WhatsApp with the details ready to send (DECISIONS #118).
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     void form.submit({
@@ -67,7 +67,7 @@ export default function BookConsultation() {
       email: formData.email,
       course: formData.course,
       preferredDate: formData.preferredDate,
-    });
+    }, { courseTitle: courseOptions.find((c) => c.slug === formData.course)?.title });
   };
 
   const inputStyle: React.CSSProperties = {
@@ -262,10 +262,6 @@ export default function BookConsultation() {
                   <FieldError formId={FORM_ID} name="preferredDate" errors={form.fieldErrors} />
                 </div>
 
-                {form.status === 'error' && form.formError && (
-                  <EnquiryErrorPanel ref={errorRef} error={form.formError} whatsappText={WA_TEXT} />
-                )}
-
                 {/* Form Buttons with Icons */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap', marginTop: '6px' }}>
                   <button
@@ -275,41 +271,8 @@ export default function BookConsultation() {
                     className="btn-premium-dark"
                   >
                     <span className="btn-icon-wrapper"><img {...LOGOMARK_IMG} alt="" /></span>
-                    <span>{isPending ? 'Booking...' : 'Book a Visit'}</span>
+                    <span>Chat on WhatsApp</span>
                   </button>
-
-                  <a
-                    href={withWhatsapp(WA_URL, settings.whatsapp)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      background: '#FFFFFF',
-                      border: '1px solid rgba(37, 211, 102, 0.45)',
-                      padding: '12px 22px',
-                      borderRadius: '100px',
-                      color: '#633b2c',
-                      fontSize: '13px',
-                      fontWeight: 600,
-                      textDecoration: 'none',
-                      fontFamily: '"General Sans", sans-serif',
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                      transition: 'all 0.25s ease'
-                    }}
-                    onMouseEnter={e => {
-                      e.currentTarget.style.borderColor = '#25D366';
-                      e.currentTarget.style.background = '#F6FFF9';
-                    }}
-                    onMouseLeave={e => {
-                      e.currentTarget.style.borderColor = 'rgba(37, 211, 102, 0.45)';
-                      e.currentTarget.style.background = '#FFFFFF';
-                    }}
-                  >
-                    <WhatsAppIcon />
-                    <span>WhatsApp Admissions</span>
-                  </a>
                 </div>
               </form>
             ) : (
@@ -324,13 +287,13 @@ export default function BookConsultation() {
               }}>
                 <span aria-hidden="true" style={{ fontSize: '24px', color: '#845E35' }}>✓</span>
                 <h3 ref={successRef} tabIndex={-1} style={{ fontFamily: '"Hedvig Letters Serif", Georgia, serif', fontSize: '20px', color: '#633b2c', margin: 0, outline: 'none' }}>
-                  Visit Request Received
+                  Continue on WhatsApp
                 </h3>
                 <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '14px', color: '#60554a', margin: 0 }}>
-                  Thank you, <strong>{formData.name}</strong>. Our admissions desk has received your request and will confirm your academy visit schedule shortly.
+                  Thank you, <strong>{formData.name}</strong>. WhatsApp has opened with your details ready to send. If it did not open, use the button below.
                 </p>
                 <a
-                  href={withWhatsapp(WA_URL, settings.whatsapp)}
+                  href={form.whatsappLink || withWhatsapp(WA_URL, settings.whatsapp)}
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{

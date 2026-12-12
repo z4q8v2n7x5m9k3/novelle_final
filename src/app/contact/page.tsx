@@ -8,7 +8,7 @@ import { useCourseOptions, usePreselectCourse } from '@/lib/courses/useCourseOpt
 import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
 import { mapHref, openHoursSummary, SECOND_PHONE, shortAddress, telHref, whatsappUrl } from '@/lib/settings/format';
 import { fieldA11y, useEnquiryForm } from '@/lib/enquiry/useEnquiryForm';
-import { EnquiryErrorPanel, FieldError, Honeypot } from '@/components/enquiry/EnquiryParts';
+import { FieldError, Honeypot } from '@/components/enquiry/EnquiryParts';
 import { LOGOMARK_IMG, optimizedBackground, optimizedImg } from '@/lib/images/optimized';
 
 const FORM_ID = 'enquiry-form';
@@ -33,7 +33,7 @@ export default function ContactPage() {
   });
   const settings = useSiteSettings();
   const WA_URL = whatsappUrl(settings.whatsapp, WA_TEXT);
-  const { formRef, successRef, errorRef, ...form } = useEnquiryForm('contact');
+  const { formRef, successRef, ...form } = useEnquiryForm('contact');
   const isPending = form.sending;
   const isSubmitted = form.status === 'sent';
   // C-08: course list from the database; /contact?course=<slug> pre-selects that course.
@@ -51,10 +51,10 @@ export default function ContactPage() {
     form.clearFieldError(name);
   };
 
-  // D-02: success only when the server confirms the email was sent (no WhatsApp hand-off).
+  // The completed form opens WhatsApp with the details ready to send (DECISIONS #118).
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    void form.submit({ ...formData });
+    void form.submit({ ...formData }, { courseTitle: courseOptions.find((c) => c.slug === formData.course)?.title });
   };
 
   const inputStyle: React.CSSProperties = {
@@ -258,7 +258,7 @@ export default function ContactPage() {
               lineHeight: 1.65,
               fontWeight: 500
             }}>
-              Submit your enquiry below and our admissions team will contact you — or message us directly on WhatsApp.
+              Fill in your details below and continue the conversation with our admissions team on WhatsApp.
             </p>
           </div>
 
@@ -392,10 +392,6 @@ export default function ContactPage() {
 
                     <Honeypot {...form.honeypot} />
 
-                    {form.status === 'error' && form.formError && (
-                      <EnquiryErrorPanel ref={errorRef} error={form.formError} whatsappText={WA_TEXT} />
-                    )}
-
                     <div className="form-submit-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '8px', gap: '16px', flexWrap: 'wrap' }}>
                       <button 
                         type="submit" 
@@ -403,18 +399,8 @@ export default function ContactPage() {
                         className="btn-premium-dark"
                       >
                         <span className="btn-icon-wrapper"><img {...LOGOMARK_IMG} alt="" /></span>
-                        <span>{isPending ? 'Sending…' : 'Send Enquiry'}</span>
-                      </button>
-
-                      <a 
-                        href={WA_URL} 
-                        target="_blank" 
-                        rel="noopener noreferrer" 
-                        className="btn-premium-light"
-                      >
-                        <span className="btn-icon-wrapper"><img {...LOGOMARK_IMG} alt="" /></span>
                         <span>Chat on WhatsApp</span>
-                      </a>
+                      </button>
                     </div>
                   </form>
                 </>
@@ -424,13 +410,13 @@ export default function ContactPage() {
                     <img {...LOGOMARK_IMG} alt="" style={{ width: '38px', height: '38px', objectFit: 'contain' }} />
                   </div>
                   <div>
-                    <h3 ref={successRef} tabIndex={-1} style={{ fontFamily: '"Hedvig Letters Serif", Georgia, serif', fontSize: '26px', color: '#633b2c', fontWeight: 400, margin: '0 0 10px 0', outline: 'none' }}>Enquiry Received</h3>
+                    <h3 ref={successRef} tabIndex={-1} style={{ fontFamily: '"Hedvig Letters Serif", Georgia, serif', fontSize: '26px', color: '#633b2c', fontWeight: 400, margin: '0 0 10px 0', outline: 'none' }}>Continue on WhatsApp</h3>
                     <p style={{ fontFamily: '"General Sans", sans-serif', fontSize: '15px', color: '#60554a', maxWidth: '380px', margin: '0 auto', lineHeight: 1.6 }}>
-                      Thank you, <strong>{formData.name}</strong>. Our admissions team has received your enquiry and will respond to <strong>{formData.email}</strong> shortly.
+                      Thank you, <strong>{formData.name}</strong>. WhatsApp has opened with your details ready to send. If it did not open, use the button below.
                     </p>
                   </div>
-                  <a href={WA_URL} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: '#25D366', color: '#FFFFFF', padding: '12px 28px', borderRadius: '100px', fontSize: '14px', fontWeight: 600, textDecoration: 'none', fontFamily: '"General Sans", sans-serif' }}>
-                    Chat Directly on WhatsApp
+                  <a href={form.whatsappLink || WA_URL} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: '#25D366', color: '#FFFFFF', padding: '12px 28px', borderRadius: '100px', fontSize: '14px', fontWeight: 600, textDecoration: 'none', fontFamily: '"General Sans", sans-serif' }}>
+                    Open WhatsApp
                   </a>
                 </div>
               )}

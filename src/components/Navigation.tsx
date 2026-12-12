@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useSiteSettings } from '@/components/settings/SiteSettingsProvider';
 import { withWhatsapp } from '@/lib/settings/format';
 import { LOGOMARK_IMG } from '@/lib/images/optimized';
+import InstagramIcon from '@/components/icons/InstagramIcon';
 
 const links = [
   ['01', 'Home', '/'],
@@ -17,7 +18,8 @@ const links = [
 ];
 
 export default function Navigation() {
-  const { whatsapp } = useSiteSettings();
+  const { whatsapp, social } = useSiteSettings();
+  const instagram = social.instagram;
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -63,6 +65,17 @@ export default function Navigation() {
         </nav>
 
         <div className="navbar-cta desktop-only">
+          {instagram && (
+            <a
+              href={instagram}
+              target="_blank"
+              rel="noopener noreferrer me"
+              aria-label="Al Novelle on Instagram"
+              className="navbar-instagram"
+            >
+              <InstagramIcon size={19} brand />
+            </a>
+          )}
           <Link href="/contact#admissions" className="btn-premium">
             <span className="btn-icon-wrapper"><img {...LOGOMARK_IMG} alt="" /></span>
             Apply Today
@@ -104,6 +117,11 @@ export default function Navigation() {
         <div className="mobile-menu-footer">
           <Link href="/contact#admissions" className="mobile-menu-primary" onClick={() => setMobileMenuOpen(false)}>Apply today</Link>
           <a href={withWhatsapp("https://wa.me/971507629543", whatsapp)} className="mobile-menu-secondary" target="_blank" rel="noopener noreferrer">WhatsApp us</a>
+          {instagram && (
+            <a href={instagram} className="mobile-menu-secondary" target="_blank" rel="noopener noreferrer me" style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '9px' }}>
+              <InstagramIcon size={17} brand /> Instagram
+            </a>
+          )}
         </div>
       </aside>
     </header>

@@ -166,21 +166,23 @@ export default function FAQs() {
               return (
                 <div 
                   key={index} 
-                  className={`faq-accordion-item scroll-reveal reveal-from-right reveal-delay-${Math.min(index + 1, 6)} ${isOpen ? 'active' : ''}`}
+                  // The class list must not change on toggle: the scroll-reveal script adds
+                  // `is-visible` to this element, and a re-rendered className would wipe it and
+                  // hide the item. The open state goes in a data attribute instead.
+                  className={`faq-accordion-item scroll-reveal reveal-from-right reveal-delay-${Math.min(index + 1, 6)}`}
+                  data-open={isOpen}
                   onClick={() => handleToggle(index)}
                   style={{ 
-                    background: '#FFFFFF', 
-                    borderRadius: '24px',
-                    padding: '24px 28px',
-                    cursor: 'pointer',
-                    border: '1px solid rgba(197, 160, 89, 0.2)',
-                    boxShadow: isOpen ? '0 12px 40px rgba(99, 59, 44, 0.08)' : '0 4px 15px rgba(99, 59, 44, 0.03)',
-                    transition: 'all 0.4s cubic-bezier(0.16, 1, 0.3, 1)'
+                    borderRadius: '22px',
+                    padding: '22px 26px',
+                    cursor: 'pointer'
                   }}
                 >
                   {/* Header Row */}
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '20px' }}>
+                    <span className="faq-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
                     <h3 style={{ 
+                      flex: 1,
                       fontFamily: '"Hedvig Letters Serif", Georgia, serif',
                       fontSize: '18px',
                       fontWeight: 400,
@@ -192,44 +194,27 @@ export default function FAQs() {
                       {item.q}
                     </h3>
 
-                    {/* Toggle Button */}
-                    <span style={{ 
-                      width: '40px', 
-                      height: '40px', 
-                      borderRadius: '50%', 
-                      background: isOpen ? '#633b2c' : 'transparent',
-                      color: isOpen ? '#FFFFFF' : '#633b2c',
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      justifyContent: 'center',
-                      fontSize: isOpen ? '20px' : '24px',
-                      fontWeight: isOpen ? 400 : 300,
-                      border: isOpen ? 'none' : '1px solid rgba(197, 160, 89, 0.4)',
-                      transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-                      flexShrink: 0
-                    }}>
-                      {isOpen ? '×' : '+'}
+                    {/* Toggle: a plus that turns into a cross */}
+                    <span className="faq-toggle" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M8 2.5v11M2.5 8h11" /></svg>
                     </span>
                   </div>
 
-                  {/* Body Content with smooth reveal height transition */}
-                  <div style={{ 
-                    maxHeight: isOpen ? '250px' : '0px', 
-                    opacity: isOpen ? 1 : 0, 
-                    overflow: 'hidden', 
-                    transition: 'all 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
-                    marginTop: isOpen ? '20px' : '0px'
-                  }}>
-                    <p style={{ 
-                      fontFamily: '"General Sans", sans-serif',
-                      fontSize: '14.5px',
-                      color: '#8c776e', 
-                      lineHeight: 1.7, 
-                      fontWeight: 500,
-                      margin: 0 
-                    }}>
-                      {item.a}
-                    </p>
+                  {/* Body: the grid row opens to the answer's own height */}
+                  <div className="faq-body">
+                    <div>
+                      <p style={{ 
+                        fontFamily: '"General Sans", sans-serif',
+                        fontSize: '14.5px',
+                        color: '#8c776e', 
+                        lineHeight: 1.7, 
+                        fontWeight: 500,
+                        margin: 0,
+                        paddingTop: '16px'
+                      }}>
+                        {item.a}
+                      </p>
+                    </div>
                   </div>
 
                 </div>
@@ -242,10 +227,32 @@ export default function FAQs() {
       </div>
 
       <style dangerouslySetInnerHTML={{__html: `
-        .faq-accordion-item:hover {
-          transform: translateY(-2px);
-          border-color: rgba(152, 106, 62, 0.3) !important;
-          box-shadow: 0 8px 25px rgba(140, 118, 98, 0.06) !important;
+        .faq-accordion-item {
+          background: #FFFFFF;
+          border: 1px solid rgba(197, 160, 89, 0.2);
+          box-shadow: 0 4px 15px rgba(99, 59, 44, 0.03);
+        }
+        .faq-accordion-item.is-visible { transition: opacity .7s cubic-bezier(0.22, 1, 0.36, 1), transform .7s cubic-bezier(0.22, 1, 0.36, 1), border-color .3s ease, box-shadow .3s ease, background .3s ease; }
+        .faq-accordion-item:hover { border-color: rgba(152, 106, 62, 0.4); box-shadow: 0 8px 25px rgba(140, 118, 98, 0.07); }
+        .faq-accordion-item[data-open="true"] {
+          background: linear-gradient(180deg, #FFFFFF 0%, #FFFCF6 100%);
+          border-color: rgba(197, 160, 89, 0.55);
+          box-shadow: 0 14px 40px rgba(99, 59, 44, 0.08);
+        }
+        .faq-index { font-family: "General Sans", sans-serif; font-size: 11.5px; font-weight: 600; letter-spacing: 0.12em; color: #c5a059; flex-shrink: 0; width: 22px; }
+        .faq-toggle {
+          width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+          display: flex; align-items: center; justify-content: center;
+          color: #633b2c; border: 1px solid rgba(197, 160, 89, 0.4);
+          transition: transform .4s cubic-bezier(0.16, 1, 0.3, 1), background .3s ease, color .3s ease, border-color .3s ease;
+        }
+        .faq-accordion-item[data-open="true"] .faq-toggle { transform: rotate(45deg); background: #633b2c; color: #FFFFFF; border-color: #633b2c; }
+        .faq-body { display: grid; grid-template-rows: 0fr; opacity: 0; padding-left: 42px; transition: grid-template-rows .45s cubic-bezier(0.16, 1, 0.3, 1), opacity .35s ease; }
+        .faq-body > div { overflow: hidden; min-height: 0; }
+        .faq-accordion-item[data-open="true"] .faq-body { grid-template-rows: 1fr; opacity: 1; }
+        @media (max-width: 640px) {
+          .faq-body { padding-left: 0; }
+          .faq-index { display: none; }
         }
         .faq-contact-btn:hover {
           background: #986A3E !important;
