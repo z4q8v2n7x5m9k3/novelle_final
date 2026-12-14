@@ -131,6 +131,12 @@ body.loaded .adm-root main {
   color: var(--adm-ink); text-decoration: none; font-weight: 500; font-size: 14px;
   transition: background-color var(--adm-fast) var(--adm-ease), color var(--adm-fast) var(--adm-ease);
 }
+.adm-nav-pending {
+  margin-left: auto; flex: none; width: 13px; height: 13px; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent; color: var(--adm-gold-text);
+  opacity: 0; transition: opacity var(--adm-fast) var(--adm-ease); animation: adm-spin 0.7s linear infinite;
+}
+.adm-nav-pending[data-pending='true'] { opacity: 1; transition-delay: 80ms; }
 .adm-nav a .adm-icon { color: var(--adm-subtle); transition: color var(--adm-fast) var(--adm-ease); }
 .adm-nav a:hover { background: var(--adm-info-soft); color: var(--adm-brown); }
 .adm-nav a:hover .adm-icon { color: var(--adm-brown); }

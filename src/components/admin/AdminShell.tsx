@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ToastProvider } from '@/components/admin/ui';
@@ -13,6 +13,12 @@ import type { Role } from '@/lib/auth/roles';
  * the drawer and back to the toggle), sticky top bar with the current section, and a short
  * fade-in when the page changes. Server-rendered content comes in via `topbar` and `children`.
  */
+/** Spins on the clicked sidebar link until the next page arrives, so a slow load never looks frozen. */
+function NavPending() {
+  const { pending } = useLinkStatus();
+  return <span className="adm-nav-pending" data-pending={pending} aria-hidden="true" />;
+}
+
 export function AdminShell({ role, topbar, banner, children }: { role: Role; topbar: ReactNode; banner?: ReactNode; children: ReactNode }) {
   const pathname = usePathname() ?? '/admin';
   const [open, setOpen] = useState(false);
@@ -69,6 +75,7 @@ export function AdminShell({ role, topbar, banner, children }: { role: Role; top
                         <Link href={item.href} aria-current={active ? 'page' : undefined}>
                           <Icon name={item.icon} />
                           <span>{item.label}</span>
+                          <NavPending />
                         </Link>
                       </li>
                     );
